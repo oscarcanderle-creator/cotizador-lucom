@@ -329,6 +329,7 @@ type EquipoRespuesta = {
   totales: EquipoIndicadores
   porVendedor: Record<string, EquipoIndicadores>
   diarios: Record<string, EquipoIndicadores>
+  nombresVendedores: Record<string, string>
   diariosPlanes: DetallePlanes['diarios']
   composicion: { baf: Record<string, EquipoIndicadores>; movil: Record<string, EquipoIndicadores> }
 }
@@ -662,6 +663,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
     return () => controlador.abort()
   }, [periodo, canal, puedeVerTodos, esEquipo])
 
+  const nombreVendedor = (clave: string) => equipo?.nombresVendedores?.[clave] || clave.replace(/^[A-Z0-9]{2}\s+/, '')
   const oscuro = tema === 'oscuro'
   const fondo = oscuro ? 'bg-[#101827] text-white' : 'bg-gray-50 text-gray-900'
   const tarjeta = oscuro
@@ -1404,7 +1406,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
               <div className="mt-3 space-y-2">
                 {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
                   <div key={canalDetalle.nombre} className="flex items-center gap-2 text-xs">
-                    <span className="w-28 shrink-0 truncate" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>
+                    <span className="w-28 shrink-0 truncate" title={esEquipo ? nombreVendedor(canalDetalle.nombre) : canalDetalle.nombre}>{esEquipo ? nombreVendedor(canalDetalle.nombre) : canalDetalle.nombre}</span>
                     <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
                       <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? canalDetalle.totales.cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
                     </div>
@@ -1420,7 +1422,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por canales comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
-            {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombre}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
+            {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
             <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada canal para consultar sus vendedores. Referidos incluye N1, C1, T1, P1, J1, F1, B1 y el histórico R1.</p>
             {datos && canalesOrdenados.length ? (
               <div className="mt-3 space-y-2">
