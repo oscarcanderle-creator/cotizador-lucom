@@ -131,6 +131,17 @@ export async function GET(request: Request) {
 
     const admin = createAdminClient()
 
+    const { data: grupoComercial, error: errorGrupo } = await admin
+      .from('grupos_comerciales')
+      .select('nombre,activo')
+      .eq('sigla', sigla)
+      .maybeSingle()
+
+    if (errorGrupo) throw errorGrupo
+
+    // El catálogo aporta la denominación, no los permisos.
+    const nombreGrupo = grupoComercial?.nombre?.trim() || sigla
+
     const totales = indicadoresVacios()
     const porVendedor: Record<string, Indicadores> =
       Object.create(null)
@@ -435,6 +446,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       grupo: sigla,
+      nombreGrupo,
       vendedorActual: norm(perfil.vendedor),
       desde,
       hasta,
