@@ -8,6 +8,10 @@ function norm(valor: unknown): string {
   return String(valor ?? '').trim().toUpperCase().replace(/\s+/g, ' ')
 }
 
+function claveVendedor(valor: unknown): string {
+  return norm(String(valor ?? '').replace(/\s*<[^<>]*>\s*$/, ''))
+}
+
 function siglaVendedor(valor: unknown): string | null {
   const sigla = norm(valor).split(' ')[0]
   return /^[A-Z0-9]{2}$/.test(sigla) ? sigla : null
@@ -142,6 +146,7 @@ export async function GET(request: Request) {
     // El catálogo aporta la denominación, no los permisos.
     const nombreGrupo = grupoComercial?.nombre?.trim() || sigla
 
+    const nombresVendedores: Record<string, string> = Object.create(null)
     const totales = indicadoresVacios()
     const porVendedor: Record<string, Indicadores> =
       Object.create(null)
@@ -205,7 +210,7 @@ export async function GET(request: Request) {
     for (let offset = 0; ; offset += LOTE) {
       const { data, error } = await admin
         .from('profiles')
-        .select('id,vendedor')
+        .select('id,vendedor,nombre')
         .eq('activo', true)
         .in('rol', ['VENDEDOR', 'TERRENO'])
         .ilike('vendedor', `${sigla} %`)
@@ -216,8 +221,9 @@ export async function GET(request: Request) {
 
       for (const fila of data ?? []) {
         if (siglaVendedor(fila.vendedor) !== sigla) continue
-        porVendedor[norm(fila.vendedor)] ??=
-          indicadoresVacios()
+        const clave = claveVendedor(fila.vendedor)
+        nombresVendedores[clave] = fila.nombre?.trim() || clave.replace(/^[A-Z0-9]{2}\s+/, '')
+        porVendedor[clave] ??= indicadoresVacios()
       }
 
       if (!data || data.length < LOTE) break
@@ -240,7 +246,7 @@ export async function GET(request: Request) {
         if (siglaVendedor(fila.vendedor) !== sigla) continue
 
         operaciones.set(String(fila.id_operacion), {
-          vendedor: norm(fila.vendedor),
+          vendedor: claveVendedor(fila.vendedor),
           fecha: fechaArgentina(fila.fecha_hora),
         })
       }
@@ -456,7 +462,8 @@ export async function GET(request: Request) {
       diariosPlanes,
       grupo: sigla,
       nombreGrupo,
-      vendedorActual: norm(perfil.vendedor),
+      vendedorActual: claveVendedor(perfil.vendedor),
+      nombresVendedores,
       desde,
       hasta,
       totales,
