@@ -330,6 +330,7 @@ type EquipoRespuesta = {
   porVendedor: Record<string, EquipoIndicadores>
   diarios: Record<string, EquipoIndicadores>
   nombresVendedores: Record<string, string>
+  nombresVendedores?: Record<string, string>
   diariosPlanes: DetallePlanes['diarios']
   composicion: { baf: Record<string, EquipoIndicadores>; movil: Record<string, EquipoIndicadores> }
 }
