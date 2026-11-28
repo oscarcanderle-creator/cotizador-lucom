@@ -24,7 +24,7 @@ export default async function ReportesPage() {
   if (!profile?.activo) redirect('/ventas')
 
   const puedeMantenimiento = ROLES_MANTENIMIENTO.includes(profile.rol)
-  const puedeDashboard = ['ADMIN', 'SUPERVISOR', 'BBOO', 'VENDEDOR'].includes(profile.rol)
+  const puedeDashboard = ['ADMIN', 'SUPERVISOR', 'BBOO', 'VENDEDOR', 'TERRENO'].includes(profile.rol)
   const nombreUsuario = profile.nombre?.trim() || user.email || 'Usuario'
 
   return (
