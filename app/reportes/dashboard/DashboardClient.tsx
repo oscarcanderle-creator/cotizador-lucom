@@ -764,7 +764,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
             <h2 className="text-2xl font-bold leading-tight">
               {vistaDashboard === 'agencia' ? 'Ventas y Activaciones' : vistaDashboard === 'call' ? 'Gestión de Ventas' : 'Gestión BAF'}
             </h2>
-            <p className="text-sm text-blue-100">
+            <p className={esEquipo ? 'text-sm font-bold text-blue-100' : 'text-sm text-blue-100'}>
               {esEquipo ? (equipo?.nombreGrupo || 'Grupo comercial') : vistaDashboard === 'agencia' ? 'Call Lucom + Puntos de Venta' : vistaDashboard === 'call' ? 'Call Lucom' : 'Agencia · CALL + PDV · Internet'}
             </p>
           </div>
