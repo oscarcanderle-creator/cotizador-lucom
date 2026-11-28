@@ -115,8 +115,8 @@ function ComposicionMovil({ detalle, negocio, fondo }: {
   )
 }
 
-function EvolucionMovil({ detalle, negocio, oscuro }: {
-  detalle: DetallePlanes; negocio: 'porta' | 'ln'; oscuro: boolean
+function EvolucionMovil({ detalle, negocio, oscuro, esEquipo = false }: {
+  detalle: DetallePlanes; negocio: 'porta' | 'ln'; oscuro: boolean; esEquipo?: boolean
 }) {
   const [ocultos, setOcultos] = useState<string[]>([])
   const [diaSeleccionado, setDiaSeleccionado] = useState<string | null>(null)
@@ -139,7 +139,7 @@ function EvolucionMovil({ detalle, negocio, oscuro }: {
   return (
     <div className="min-w-0">
       <h3 className={'font-bold ' + (oscuro ? 'text-sky-300' : 'text-[#1b5594]')}>{negocio === 'porta' ? 'PORTA' : 'Línea Nueva'} · Evolución diaria por plan</h3>
-      <p className={'mt-1 text-xs ' + (oscuro ? 'text-slate-300' : 'text-gray-500')}>CARGADO STL · Fecha Carga STL · Hacé clic en la leyenda para mostrar u ocultar planes.</p>
+      <p className={'mt-1 text-xs ' + (oscuro ? 'text-slate-300' : 'text-gray-500')}>{esEquipo ? (negocio === 'porta' ? 'Activa Nro Portado · Fecha Porta' : 'Línea Nueva Activa · Fecha Carga STL') : 'CARGADO STL · Fecha Carga STL'} · Hacé clic en la leyenda para mostrar u ocultar planes.</p>
       {fechas.length && planes.length ? (
         <>
           <svg viewBox={`0 0 ${ancho} ${alto}`} className="mt-3 w-full" role="img" aria-label={'Gráfico de líneas de ' + (negocio === 'porta' ? 'PORTA' : 'Línea Nueva') + ' por día y plan'}>
@@ -764,7 +764,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
             <h2 className="text-2xl font-bold leading-tight">
               {vistaDashboard === 'agencia' ? 'Ventas y Activaciones' : vistaDashboard === 'call' ? 'Gestión de Ventas' : 'Gestión BAF'}
             </h2>
-            <p className={esEquipo ? 'text-sm font-bold text-blue-100' : 'text-sm text-blue-100'}>
+            <p className={esEquipo ? 'text-base font-bold text-blue-100' : 'text-sm text-blue-100'}>
               {esEquipo ? (equipo?.nombreGrupo || 'Grupo comercial') : vistaDashboard === 'agencia' ? 'Call Lucom + Puntos de Venta' : vistaDashboard === 'call' ? 'Call Lucom' : 'Agencia · CALL + PDV · Internet'}
             </p>
           </div>
@@ -897,7 +897,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
         {cargando && <p className={'' + secundario + ' mb-4 text-sm'}>Consultando indicadores BAF...</p>}
 
         {/* Tarjetas comunes Call y PDV */}
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <div className={"mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 " + (esEquipo ? "lg:grid-cols-4" : "lg:grid-cols-3 2xl:grid-cols-6")}>
           {productos.map(producto => (
             <div key={producto.nombre}
               className={tarjeta + ' relative overflow-hidden rounded-xl border shadow-sm ' +
@@ -1291,14 +1291,14 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
           {(['porta', 'ln'] as const).map(negocio => (
             <div key={negocio} className={tarjeta + ' min-w-0 rounded-xl border p-4'}>
               {errorPlanes ? <p role="alert" className="text-sm text-red-600">{errorPlanes}</p>
-                : detallePlanes ? <EvolucionMovil detalle={detallePlanes} negocio={negocio} oscuro={oscuro} />
+                : detallePlanes ? <EvolucionMovil detalle={detallePlanes} negocio={negocio} oscuro={oscuro} esEquipo={esEquipo} />
                 : <p className={secundario + ' text-sm'}>Consultando evolución de planes...</p>}
             </div>
           ))}
         </div>
         <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
-            <h3 className={'font-bold ' + tituloSeccion}>Evolución diaria · BAF Call Lucom</h3>
+            <h3 className={'font-bold ' + tituloSeccion}>Evolución diaria · BAF {esEquipo ? (equipo?.nombreGrupo || 'Grupo comercial') : 'Call Lucom'}</h3>
             <p className={'' + secundario + ' mt-1 text-xs'}>Cargadas por fecha de gestión; finalizadas y canceladas por fecha de cierre.</p>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {coloresDiarios.map(serie => (
