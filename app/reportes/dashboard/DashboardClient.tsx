@@ -329,6 +329,7 @@ type EquipoRespuesta = {
   totales: EquipoIndicadores
   porVendedor: Record<string, EquipoIndicadores>
   diarios: Record<string, EquipoIndicadores>
+  diariosPlanes: DetallePlanes['diarios']
   composicion: { baf: Record<string, EquipoIndicadores>; movil: Record<string, EquipoIndicadores> }
 }
 function adaptarEquipo(e: EquipoRespuesta): Respuesta {
@@ -351,7 +352,7 @@ function adaptarMovilEquipo(e: EquipoRespuesta): DetallePlanes {
     totales: { porta: e.totales.porta_activadas, ln: e.totales.ln_activadas },
     fwa: e.totales.fwa_cargadas,
     planes: Object.entries(e.composicion.movil).map(([plan,v]) => ({plan, porta:v.porta_activadas, ln:v.ln_activadas})),
-    diarios: {},
+    diarios: e.diariosPlanes ?? {},
   }
 }
 
@@ -1372,19 +1373,25 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
 
         <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
-            <h3 className={'font-bold ' + tituloSeccion}>Estado de ventas · BAF Call Lucom</h3>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <h3 className={'font-bold ' + tituloSeccion}>Estado de ventas · BAF {esEquipo ? equipo?.nombreGrupo : 'Call Lucom'}</h3>
+            <div className={"mt-3 grid grid-cols-2 gap-2 " + (esEquipo ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
                   <div className={'' + secundario + ' text-xs'}>{indicador.titulo.replace('BAF ', '')}</div>
                   <div className="mt-1 text-2xl font-bold tabular-nums">{canal === 'call' && datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
                   {indicador.clave === 'canceladas' && canal === 'call' && datos && (
-                    <div className="mt-1 text-xs font-semibold text-red-600">
-                      {(datos.totales.finalizadas + datos.totales.canceladas) > 0
+                    <div className={"mt-1 text-xs font-semibold " + (esEquipo && datos.totales.canceladas === 0 ? secundario : "text-red-600")}>
+                      {esEquipo ? (datos.totales.cargadas ? (datos.totales.canceladas / datos.totales.cargadas * 100).toLocaleString('es-AR', {maximumFractionDigits: 1}) + '% sobre cargadas' : 'Sin cargadas en el período') : (datos.totales.finalizadas + datos.totales.canceladas) > 0
                         ? (datos.totales.canceladas / (datos.totales.canceladas + datos.totales.finalizadas) * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '% de cancelación'
                         : 'Sin base para calcular'}
                     </div>
                   )}
+                </div>
+              ))}
+              {esEquipo && equipo && ([['Asignadas del período', equipo.totales.baf_asignadas], ['Asignadas pendientes', equipo.totales.baf_backlog]] as const).map(([titulo, valor]) => (
+                <div key={titulo} className={'rounded-lg border p-3 text-center ' + borde}>
+                  <div className={secundario + ' text-xs'}>{titulo}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{formatoNumero.format(valor)}</div>
                 </div>
               ))}
             </div>
@@ -1392,10 +1399,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
           </div>
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
             <h3 className={'font-bold ' + tituloSeccion}>Distribución comercial BAF · Cargadas</h3>
-            <p className={'' + secundario + ' mt-1 text-xs'}>Participación de cada canal sobre las BAF cargadas del período.</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de cada vendedor sobre las BAF cargadas del período.' : 'Participación de cada canal sobre las BAF cargadas del período.'}</p>
             {datos ? (
               <div className="mt-3 space-y-2">
-                {canalesOrdenados.map(canalDetalle => (
+                {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
                   <div key={canalDetalle.nombre} className="flex items-center gap-2 text-xs">
                     <span className="w-28 shrink-0 truncate" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>
                     <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
@@ -1404,7 +1411,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
                     <span className="w-10 text-right font-semibold tabular-nums">{formatoNumero.format(canalDetalle.totales.cargadas)}</span>
                   </div>
                 ))}
-                <p className={'' + secundario + ' pt-1 text-[11px]'}>{concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
+                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Ranking de BAF cargadas por vendedor.' : concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
               </div>
             ) : <div className={'' + secundario + ' mt-3 p-5 text-center text-sm'}>Sin datos del período.</div>}
           </div>
@@ -1412,7 +1419,8 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
 
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
-            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>Detalle por canales comerciales · BAF</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
+            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por canales comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
+            {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombre}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
             <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada canal para consultar sus vendedores. Referidos incluye N1, C1, T1, P1, J1, F1, B1 y el histórico R1.</p>
             {datos && canalesOrdenados.length ? (
               <div className="mt-3 space-y-2">
@@ -1447,10 +1455,11 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
                 {cargando ? 'Consultando canales...' : datos ? 'Sin ventas en el período.' : 'Seleccioná Call Lucom y un período.'}
               </div>
             )}
+            </>}
           </details>
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>Detalle Planes Porta - LN</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
-            <p className={'' + secundario + ' mt-1 text-xs'}>Ventas con Estado BBOO CARGADO STL, por Fecha Carga STL. MASIVO y PYME consolidados. FWA excluido.</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'PORTA activadas por Fecha Porta y LN activadas por Fecha Carga STL. FWA excluido.' : 'Ventas con Estado BBOO CARGADO STL, por Fecha Carga STL. MASIVO y PYME consolidados. FWA excluido.'}</p>
             {errorPlanes ? (
               <p className="mt-3 rounded-lg border border-red-200 p-4 text-sm text-red-600">{errorPlanes}</p>
             ) : detallePlanes ? (
