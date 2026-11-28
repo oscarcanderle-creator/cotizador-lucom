@@ -323,10 +323,44 @@ function rangoPeriodo(periodo: string) {
   return { desde: fecha.toISOString().slice(0, 10), hasta: hoy }
 }
 
-export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
+type EquipoIndicadores = Record<string, number>
+type EquipoRespuesta = {
+  grupo: string; nombreGrupo: string; vendedorActual: string; desde: string; hasta: string
+  totales: EquipoIndicadores
+  porVendedor: Record<string, EquipoIndicadores>
+  diarios: Record<string, EquipoIndicadores>
+  composicion: { baf: Record<string, EquipoIndicadores>; movil: Record<string, EquipoIndicadores> }
+}
+function adaptarEquipo(e: EquipoRespuesta): Respuesta {
+  const convertir = (v: EquipoIndicadores) => ({
+    ingresadas: v.baf_ingresadas ?? 0, cargadas: v.baf_cargadas ?? 0,
+    finalizadas: v.baf_finalizadas ?? 0, canceladas: v.baf_canceladas ?? 0,
+  })
+  const totales = convertir(e.totales)
+  const porVendedor = Object.fromEntries(Object.entries(e.porVendedor).map(([n,v]) => [n, convertir(v)]))
+  return { desde: e.desde, hasta: e.hasta, totales, porVendedor,
+    categorias: Object.fromEntries(indicadores.map(i => [i.clave,
+      Object.fromEntries(categorias.map(c => [c, e.composicion.baf[c]?.['baf_' + i.clave] ?? 0]))
+    ])) as Respuesta['categorias'],
+    diarios: Object.fromEntries(Object.entries(e.diarios).map(([d,v]) => [d, convertir(v)])),
+    porCanal: {},
+  }
+}
+function adaptarMovilEquipo(e: EquipoRespuesta): DetallePlanes {
+  return { desde: e.desde, hasta: e.hasta,
+    totales: { porta: e.totales.porta_activadas, ln: e.totales.ln_activadas },
+    fwa: e.totales.fwa_cargadas,
+    planes: Object.entries(e.composicion.movil).map(([plan,v]) => ({plan, porta:v.porta_activadas, ln:v.ln_activadas})),
+    diarios: {},
+  }
+}
+
+export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEquipo = false }: {
   puedeVerTodos: boolean
   puedeVerGestion: boolean
+  esEquipo?: boolean
 }) {
+  const [equipo, setEquipo] = useState<EquipoRespuesta | null>(null)
   const [vistaDashboard, setVistaDashboard] = useState<'agencia' | 'call' | 'baf'>('agencia')
   const [mostrarObjetivos, setMostrarObjetivos] = useState(false)
   const [versionObjetivos, setVersionObjetivos] = useState(0)
@@ -438,6 +472,15 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
     setComparacion(null)
     setDetallePlanes(null)
     setErrorPlanes('')
+    if (esEquipo) {
+      setEquipo(null)
+      fetch(`/api/dashboard/equipo?desde=${desde}&hasta=${hasta}`, {signal: controlador.signal, cache: 'no-store'})
+        .then(async r => { const json = await r.json(); if (!r.ok) throw new Error(json.error); return json as EquipoRespuesta })
+        .then(e => { if (!controlador.signal.aborted) { setEquipo(e); setDatos(adaptarEquipo(e)); setDetallePlanes(adaptarMovilEquipo(e)) } })
+        .catch(err => { if (!controlador.signal.aborted) setError(err instanceof Error ? err.message : 'Error al consultar equipo.') })
+        .finally(() => { if (!controlador.signal.aborted) setCargando(false) })
+      return () => controlador.abort()
+    }
     if (canal === 'pdv' || canal === 'todos') {
       const consultaPdv = fetch(`/api/dashboard/baf-pdv?desde=${desde}&hasta=${hasta}`, {
         signal: controlador.signal, cache: 'no-store',
@@ -539,7 +582,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
       })
       .finally(() => { if (!controlador.signal.aborted) setCargando(false) })
     return () => controlador.abort()
-  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos])
+  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, esEquipo])
 
   useEffect(() => {
     setComparacion(null)
@@ -565,6 +608,14 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
       return respuesta.json() as Promise<T>
     }
 
+    if (esEquipo) {
+      consultar<EquipoRespuesta>('equipo').then(e => {
+        if (controlador.signal.aborted) return
+        setComparacion(adaptarEquipo(e))
+        setComparacionComercial({baf:e.totales.baf_cargadas, porta:e.totales.porta_activadas, ln:e.totales.ln_activadas, ...anterior})
+      }).catch(() => { if (!controlador.signal.aborted) setErrorComparacion('Comparación histórica no disponible.') })
+      return () => controlador.abort()
+    }
     Promise.allSettled([
       canal !== 'pdv' ? consultar<Respuesta>('baf') : Promise.resolve(null),
       canal !== 'call' ? consultar<RespuestaPdv>('baf-pdv') : Promise.resolve(null),
@@ -608,7 +659,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
     })
 
     return () => controlador.abort()
-  }, [periodo, canal, puedeVerTodos])
+  }, [periodo, canal, puedeVerTodos, esEquipo])
 
   const oscuro = tema === 'oscuro'
   const fondo = oscuro ? 'bg-[#101827] text-white' : 'bg-gray-50 text-gray-900'
@@ -630,7 +681,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
     { nombre: 'FWA', icono: '⌁', color: 'bg-[#fa9800]', activo: true },
     { nombre: 'CATER / EQUIPOS', icono: '▣', color: 'bg-[#008c84]', activo: true },
     { nombre: '1175', icono: '▤', color: 'bg-[#657b24]', activo: true },
-  ]
+  ].filter(p => !esEquipo || !['CATER / EQUIPOS', '1175'].includes(p.nombre))
   const bafTodosListo = canal === 'todos' && !!datos && !!datosPdv
   const bafTodos2 = (datos?.categorias.cargadas['2PLAY'] ?? 0) + (datosPdv?.totales['2PLAY'] ?? 0)
   const bafTodos3 = (datos?.categorias.cargadas['3PLAY'] ?? 0) + (datosPdv?.totales['3PLAY'] ?? 0)
@@ -714,7 +765,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
               {vistaDashboard === 'agencia' ? 'Ventas y Activaciones' : vistaDashboard === 'call' ? 'Gestión de Ventas' : 'Gestión BAF'}
             </h2>
             <p className="text-sm text-blue-100">
-              {vistaDashboard === 'agencia' ? 'Call Lucom + Puntos de Venta' : vistaDashboard === 'call' ? 'Call Lucom' : 'Agencia · CALL + PDV · Internet'}
+              {esEquipo ? (equipo?.nombreGrupo || 'Grupo comercial') : vistaDashboard === 'agencia' ? 'Call Lucom + Puntos de Venta' : vistaDashboard === 'call' ? 'Call Lucom' : 'Agencia · CALL + PDV · Internet'}
             </p>
           </div>
         </div>
@@ -753,7 +804,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
           <div className="text-right text-xs text-blue-100">
           <div>Origen de información</div>
           <div className="mt-1 font-semibold text-white">PGL · datos en consulta</div>
-          {vistaDashboard === 'agencia' && (
+          {!esEquipo && vistaDashboard === 'agencia' && (
             <div className="text-blue-200">Claro · reportes importados</div>
           )}
           </div>
@@ -815,11 +866,11 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
             </span>
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
-            Canal principal
+            {esEquipo ? 'Grupo comercial' : 'Canal principal'}
             <select value={canal} onChange={e => setCanal(e.target.value)} className={'' + control + ' rounded-lg border px-3 py-2 font-normal'}>
-              <option value="call">Call Lucom</option>
+              <option value="call">{esEquipo ? (equipo?.nombreGrupo || "Mi grupo") : "Call Lucom"}</option>
               {puedeVerTodos && <option value="todos">Todos los canales</option>}
-              <option value="pdv">Puntos de Venta</option>
+              {!esEquipo && <option value="pdv">Puntos de Venta</option>}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -941,7 +992,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
                   <div className="px-1 text-left text-4xl font-bold tracking-tight tabular-nums">{producto.nombre === '1175' ? (canal === 'call' ? '—' : r3 ? formatoNumero.format(r3.total) : '—') : producto.nombre === 'CATER / EQUIPOS' ? (canal === 'call' ? '—' : cater ? formatoNumero.format(cater.total) : '—') : bafTodosListo && producto.nombre === 'BAF' ? formatoNumero.format(datos!.totales.cargadas + datosPdv!.totales.total) : canal === 'pdv' && producto.nombre === 'BAF' && datosPdv ? formatoNumero.format(datosPdv.totales.total) : canal === 'todos' && movilPdv && detallePlanes && producto.nombre === 'PORTA' ? formatoNumero.format(movilPdv.totales.porta + detallePlanes.totales.porta) : canal === 'todos' && movilPdv && detallePlanes && producto.nombre === 'LÍNEA NUEVA' ? formatoNumero.format(movilPdv.totales.ln + detallePlanes.totales.ln) : canal === 'pdv' && producto.nombre === 'PORTA' && movilPdv ? formatoNumero.format(movilPdv.totales.porta) : canal === 'pdv' && producto.nombre === 'LÍNEA NUEVA' && movilPdv ? formatoNumero.format(movilPdv.totales.ln) : canal === 'call' && producto.nombre === 'BAF' && datos ? formatoNumero.format(datos.totales.cargadas) : canal === 'call' && detallePlanes && producto.nombre === 'PORTA' ? formatoNumero.format(detallePlanes.totales.porta) : canal === 'call' && detallePlanes && producto.nombre === 'LÍNEA NUEVA' ? formatoNumero.format(detallePlanes.totales.ln) : canal === 'todos' && movilPdv && detallePlanes && producto.nombre === 'FWA' && Number.isFinite(movilPdv.totales.fwa) && Number.isFinite(detallePlanes.fwa) ? formatoNumero.format(movilPdv.totales.fwa + detallePlanes.fwa) : canal === 'pdv' && movilPdv && producto.nombre === 'FWA' && Number.isFinite(movilPdv.totales.fwa) ? formatoNumero.format(movilPdv.totales.fwa) : canal === 'call' && detallePlanes && producto.nombre === 'FWA' ? formatoNumero.format(Number.isFinite(detallePlanes.fwa) ? detallePlanes.fwa : 0) : '—'}</div>
                 )
                 )}
-                <div className={'' + secundario + ' mt-1 text-[10px] leading-3'}>{producto.nombre === '1175' ? (canal === 'call' ? 'No aplica' : errorR3 ? 'No disponible' : 'R3 · Fecha primera carga · PDV') : producto.nombre === 'CATER / EQUIPOS' ? (canal === 'call' ? 'No aplica' : errorCater ? 'No disponible' : 'DIST · Fecha migración · PDV') : producto.nombre === 'BAF' ? (canal === 'todos' ? 'Call cargadas + PDV activadas' : canal === 'pdv' ? 'Activaciones · Fecha activación' : 'BAF cargadas · SDS validada') : canal === 'pdv' && producto.nombre === 'PORTA' ? 'Claro Trámites · Dia ID · Activado' : canal === 'pdv' && producto.nombre === 'LÍNEA NUEVA' ? 'Activaciones móviles − PORTA · mismo período' : canal === 'todos' && ['PORTA', 'LÍNEA NUEVA'].includes(producto.nombre) ? 'Call cargadas + PDV activadas' : canal === 'todos' && producto.nombre === 'FWA' ? 'Call cargadas + PDV activadas' : canal === 'pdv' && producto.nombre === 'FWA' ? 'Activaciones · Fecha activación' : ['PORTA', 'LÍNEA NUEVA', 'FWA'].includes(producto.nombre) ? 'CARGADO STL · Fecha Carga STL' : 'Pendiente de integración'}</div>
+                <div className={'' + secundario + ' mt-1 text-[10px] leading-3'}>{producto.nombre === '1175' ? (canal === 'call' ? 'No aplica' : errorR3 ? 'No disponible' : 'R3 · Fecha primera carga · PDV') : producto.nombre === 'CATER / EQUIPOS' ? (canal === 'call' ? 'No aplica' : errorCater ? 'No disponible' : 'DIST · Fecha migración · PDV') : producto.nombre === 'BAF' ? (canal === 'todos' ? 'Call cargadas + PDV activadas' : canal === 'pdv' ? 'Activaciones · Fecha activación' : 'BAF cargadas · SDS validada') : canal === 'pdv' && producto.nombre === 'PORTA' ? 'Claro Trámites · Dia ID · Activado' : canal === 'pdv' && producto.nombre === 'LÍNEA NUEVA' ? 'Activaciones móviles − PORTA · mismo período' : canal === 'todos' && ['PORTA', 'LÍNEA NUEVA'].includes(producto.nombre) ? 'Call cargadas + PDV activadas' : canal === 'todos' && producto.nombre === 'FWA' ? 'Call cargadas + PDV activadas' : canal === 'pdv' && producto.nombre === 'FWA' ? 'Activaciones · Fecha activación' : ['PORTA', 'LÍNEA NUEVA', 'FWA'].includes(producto.nombre) ? (esEquipo && producto.nombre !== 'FWA' ? 'Activadas · Fecha correspondiente' : 'CARGADO STL · Fecha Carga STL') : 'Pendiente de integración'}</div>
                 {canal === 'call' && detallePlanes && (producto.nombre === 'PORTA' || producto.nombre === 'LÍNEA NUEVA') && (
                   <ComposicionMovil
                     detalle={detallePlanes}
