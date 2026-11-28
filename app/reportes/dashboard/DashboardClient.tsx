@@ -329,6 +329,7 @@ type EquipoRespuesta = {
   totales: EquipoIndicadores
   porVendedor: Record<string, EquipoIndicadores>
   diarios: Record<string, EquipoIndicadores>
+  diariosPorVendedor: Record<string, Record<string, EquipoIndicadores>>
   nombresVendedores: Record<string, string>
   diariosPlanes: DetallePlanes['diarios']
   composicion: { baf: Record<string, EquipoIndicadores>; movil: Record<string, EquipoIndicadores> }
@@ -362,6 +363,8 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
   puedeVerGestion: boolean
   esEquipo?: boolean
 }) {
+  const [vendedorDetalle, setVendedorDetalle] = useState('')
+  const [rankingEquipo, setRankingEquipo] = useState('baf_cargadas')
   const [equipo, setEquipo] = useState<EquipoRespuesta | null>(null)
   const [vistaDashboard, setVistaDashboard] = useState<'agencia' | 'call' | 'baf'>('agencia')
   const [mostrarObjetivos, setMostrarObjetivos] = useState(false)
@@ -1406,7 +1409,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
               <div className="mt-3 space-y-2">
                 {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
                   <div key={canalDetalle.nombre} className="flex items-center gap-2 text-xs">
-                    <span className="w-28 shrink-0 truncate" title={esEquipo ? nombreVendedor(canalDetalle.nombre) : canalDetalle.nombre}>{esEquipo ? nombreVendedor(canalDetalle.nombre) : canalDetalle.nombre}</span>
+                    {esEquipo ? <button type="button" className="w-28 shrink-0 truncate text-left hover:underline" title={nombreVendedor(canalDetalle.nombre)} onClick={() => setVendedorDetalle(canalDetalle.nombre)}>{nombreVendedor(canalDetalle.nombre)}</button> : <span className="w-28 shrink-0 truncate" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>}
                     <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
                       <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? canalDetalle.totales.cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
                     </div>
@@ -1419,7 +1422,56 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        {esEquipo && equipo && (() => {
+          const opciones = [
+            ['baf_cargadas', 'BAF cargadas'], ['porta_activadas', 'PORTA activadas'],
+            ['ln_activadas', 'Línea Nueva activadas'], ['movil_activadas', 'Total móvil activadas'],
+            ['baf_canceladas', 'BAF canceladas'], ['ratio', 'Cancelaciones sobre cargadas'],
+          ]
+          const valor = (t: EquipoIndicadores): number | null => rankingEquipo === 'ratio'
+            ? (t.baf_cargadas > 0 ? t.baf_canceladas / t.baf_cargadas * 100 : null)
+            : (t[rankingEquipo] ?? 0)
+          const filas = Object.entries(equipo.porVendedor).sort((a,b) =>
+            (valor(b[1]) ?? -1) - (valor(a[1]) ?? -1) || nombreVendedor(a[0]).localeCompare(nombreVendedor(b[0])))
+          const seleccionado = equipo.porVendedor[vendedorDetalle]
+          const metricas = [
+            ['baf_ingresadas','BAF ingresadas'], ['baf_cargadas','BAF cargadas'],
+            ['baf_finalizadas','BAF finalizadas'], ['baf_canceladas','BAF canceladas'],
+            ['baf_asignadas','Asignadas del período'], ['baf_backlog','Asignadas pendientes'],
+            ['porta_ingresadas','PORTA ingresadas'], ['porta_activadas','PORTA activadas'],
+            ['ln_ingresadas','LN ingresadas'], ['ln_activadas','LN activadas'],
+            ['movil_activadas','Total móvil activadas'], ['fwa_cargadas','FWA cargadas'],
+          ]
+          return <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
+            <div className={tarjeta + ' rounded-xl border p-4'}>
+              <h3 className={'font-bold ' + tituloSeccion}>Ranking de vendedores</h3>
+              <select aria-label="Indicador del ranking" value={rankingEquipo} onChange={e => setRankingEquipo(e.target.value)} className={control + ' mt-3 w-full rounded-lg border px-3 py-2 text-sm'}>
+                {opciones.map(([clave,titulo]) => <option key={clave} value={clave}>{titulo}</option>)}
+              </select>
+              <p className={secundario + ' mt-2 text-xs'}>{rankingEquipo.startsWith('baf_canceladas') || rankingEquipo === 'ratio' ? 'Mayor a menor cantidad o proporción de cancelaciones. No es una tasa de cohorte.' : 'Mayor a menor resultado. Seleccioná un vendedor para ver su gestión.'}</p>
+              <div className="mt-3 space-y-1">
+                {filas.map(([clave,t],i) => {
+                  const v = valor(t)
+                  const puesto = v === null ? '—' : filas.findIndex(([,otro]) => valor(otro) === v) + 1
+                  return <button type="button" key={clave} onClick={() => setVendedorDetalle(clave)} className={'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm ' + (vendedorDetalle === clave ? 'border-blue-500' : borde)}>
+                    <span className="w-7 shrink-0 font-semibold tabular-nums">{puesto}</span>
+                    <span className="flex-1">{nombreVendedor(clave)}{clave === equipo.vendedorActual ? ' (Vos)' : ''}</span>
+                    <span className="font-bold tabular-nums">{v === null ? 'Sin base' : rankingEquipo === 'ratio' ? v.toLocaleString('es-AR',{maximumFractionDigits:1}) + '%' : formatoNumero.format(v)}</span>
+                  </button>
+                })}
+              </div>
+            </div>
+            <div className={tarjeta + ' rounded-xl border p-4'}>
+              <h3 className={'font-bold ' + tituloSeccion}>Gestión individual</h3>
+              <select aria-label="Vendedor" value={seleccionado ? vendedorDetalle : ''} onChange={e => setVendedorDetalle(e.target.value)} className={control + ' mt-3 w-full rounded-lg border px-3 py-2 text-sm'}>
+                <option value="">Seleccionar vendedor</option>
+                {Object.keys(equipo.porVendedor).sort((a,b) => nombreVendedor(a).localeCompare(nombreVendedor(b))).map(clave => <option key={clave} value={clave}>{nombreVendedor(clave)}</option>)}
+              </select>
+              {seleccionado ? <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{metricas.map(([clave,titulo]) => <div key={clave} className={'rounded-lg border p-2 text-center ' + borde}><div className={secundario + ' text-xs'}>{titulo}</div><div className="mt-1 text-xl font-bold tabular-nums">{formatoNumero.format(seleccionado[clave] ?? 0)}</div></div>)}</div> : <p className={secundario + ' mt-4 text-sm'}>Seleccioná un integrante del grupo para consultar sus indicadores.</p>}
+            </div>
+          </div>
+        })()}
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por canales comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
             {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
