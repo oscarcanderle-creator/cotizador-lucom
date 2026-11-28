@@ -154,6 +154,12 @@ export async function GET(request: Request) {
     const composicionBaf: Record<string, Indicadores> =
       Object.create(null)
 
+    const diariosPlanes: Record<string, Record<string, { porta: number; ln: number }>> = {}
+    function contarPlanDia(fecha: string, plan: string, negocio: 'porta' | 'ln') {
+      const dia = diariosPlanes[fecha] ??= {}
+      const fila = dia[plan] ??= { porta: 0, ln: 0 }
+      fila[negocio]++
+    }
     const planesMovil: Record<string, Indicadores> =
       Object.create(null)
 
@@ -419,6 +425,7 @@ export async function GET(request: Request) {
               enPeriodo(porta)
             ) {
               sumar('porta_activadas', porta)
+              contarPlanDia(porta, plan, 'porta')
               sumar('movil_activadas', porta)
             }
           } else {
@@ -435,6 +442,7 @@ export async function GET(request: Request) {
               enPeriodo(carga)
             ) {
               sumar('ln_activadas', carga)
+              contarPlanDia(carga, plan, 'ln')
               sumar('movil_activadas', carga)
             }
           }
@@ -445,6 +453,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
+      diariosPlanes,
       grupo: sigla,
       nombreGrupo,
       vendedorActual: norm(perfil.vendedor),
