@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { createClient } from '../../../utils/supabase/server'
 import AppHeader from '../../../components/AppHeader'
 import DashboardClient from './DashboardClient'
-import DashboardEquipoClient from './DashboardEquipoClient'
 
 const ROLES_DASHBOARD = ['ADMIN', 'SUPERVISOR', 'BBOO', 'VENDEDOR', 'TERRENO']
 
@@ -64,7 +63,7 @@ export default async function DashboardPage() {
 
         <div className="mt-8">
           {esEquipo ? (
-            <DashboardEquipoClient />
+            <DashboardClient puedeVerTodos={false} puedeVerGestion={false} esEquipo />
           ) : (
             <DashboardClient
               puedeVerTodos={['ADMIN', 'SUPERVISOR', 'BBOO'].includes(profile.rol)}
