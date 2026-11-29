@@ -1400,28 +1400,36 @@ export default async function DetalleVentaPage({
                         )}
 
                         <fieldset disabled={!puedeEditarProducto}>
-                          <div className="mb-4 rounded-lg border border-gray-200 bg-white px-3 py-2">
-                            {profile.rol === 'BBOO' && !esBaf ? (
-                              <>
-                                <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">BBOO asignado</div>
-                                <div className="mt-1 text-sm font-semibold text-gray-800">
-                                  {nombreBbooProducto(gestion?.bboo_id)}
-                                </div>
-                                <div className="mt-2 text-xs text-gray-500">
-                                  Responsable comercial: <span className="font-semibold text-gray-700">{nombreResponsableProducto(responsableActual)}</span>
-                                </div>
-                              </>
-                            ) : (
-                              <>
-                                <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Responsable</div>
-                                <div className="mt-1 text-sm font-semibold text-gray-800">
-                                  {nombreResponsableProducto(responsableActual)}
-                                </div>
-                                <p className="mt-1 text-xs text-gray-500">
-                                  Al iniciar la gestión, el Responsable se asigna automáticamente al usuario gestor.
-                                </p>
-                              </>
-                            )}
+                          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-lg border border-gray-200 bg-white px-3 py-2">
+                            <div>
+                              {profile.rol === 'BBOO' && !esBaf ? (
+                                <>
+                                  <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">BBOO asignado</div>
+                                  <div className="mt-1 text-sm font-semibold text-gray-800">
+                                    {nombreBbooProducto(gestion?.bboo_id)}
+                                  </div>
+                                  <div className="mt-2 text-xs text-gray-500">
+                                    Responsable comercial: <span className="font-semibold text-gray-700">{nombreResponsableProducto(responsableActual)}</span>
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Responsable</div>
+                                  <div className="mt-1 text-sm font-semibold text-gray-800">
+                                    {nombreResponsableProducto(responsableActual)}
+                                  </div>
+                                  <p className="mt-1 text-xs text-gray-500">
+                                    Al iniciar la gestión, el Responsable se asigna automáticamente al usuario gestor.
+                                  </p>
+                                </>
+                              )}
+                            </div>
+                            <div>
+                              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Vendedor</div>
+                              <div className="mt-1 break-words text-sm font-semibold text-gray-800">
+                                {op.vendedor?.trim() || "Sin vendedor"}
+                              </div>
+                            </div>
                           </div>
 
                           {esBaf ? (
