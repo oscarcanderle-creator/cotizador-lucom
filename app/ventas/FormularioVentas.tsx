@@ -282,7 +282,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
    </section>
   {consultaLista&&<>
   {domiciliosBuscados.length>0&&<section className="mb-3 rounded-xl border-2 border-blue-400 bg-blue-50 dark:bg-blue-950/35 p-4">
-    <label className="block text-sm font-bold text-blue-950">📍 Domicilio para esta venta
+    <label className="block text-sm font-bold text-blue-950 dark:text-blue-200">📍 Domicilio para esta venta
       <select className={`${inputClass} border-2 border-blue-400 bg-white dark:bg-slate-800 font-semibold shadow-sm`} value={domicilioElegido} onChange={e=>setDomicilioElegido(e.target.value)}>
         <option value="">+ Cargar nuevo domicilio / completar manualmente</option>
         {domiciliosBuscados.map(d=><option key={d.id} value={String(d.id)}>{[d.calle_nro,d.barrio,d.localidad].filter(Boolean).join(' · ')}</option>)}
@@ -299,7 +299,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
     </div>
     {operacionesBuscadas.length===0?<p className="mt-3 text-sm text-gray-600 dark:text-slate-300">No hay operaciones anteriores registradas.</p>:
     <div className="mt-3 space-y-3">{operacionesBuscadas.map(op=><article key={op.id_operacion} className="overflow-hidden rounded-xl border border-blue-300 dark:border-blue-800 bg-blue-100 dark:bg-blue-950/50">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-blue-300 dark:border-blue-800 bg-blue-200/80 px-3 py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-blue-300 dark:border-blue-800 bg-blue-200/80 dark:bg-slate-700 px-3 py-3">
         <div className="min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Operación</div>
           <div className="break-all font-mono text-xs font-semibold text-gray-900 dark:text-slate-100 sm:text-sm">{op.id_operacion}</div>
@@ -685,7 +685,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
   )}
   </Seccion>
   {resultado&&<div className={`mb-3 rounded-xl border px-3 py-3 text-sm font-medium ${resultado.ok?'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/35 text-green-700 dark:text-green-300':'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/35 text-red-700 dark:text-red-300'}`}>{resultado.mensaje}{resultado.idOperacion&&<div className="font-mono text-xs mt-1">ID: {resultado.idOperacion}</div>}</div>}
-  <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 p-2.5 sm:sticky sm:bg-gray-100/95"><button type="submit" disabled={guardando} className="mx-auto block w-full max-w-6xl sm:w-auto sm:min-w-56 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl px-6 py-3 disabled:opacity-50">{guardando?'Guardando...':'Guardar venta'}</button></div>
+  <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 dark:border-slate-700 dark:bg-slate-800/95 p-2.5 sm:sticky sm:bg-gray-100/95 dark:sm:bg-slate-800/95"><button type="submit" disabled={guardando} className="mx-auto block w-full max-w-6xl sm:w-auto sm:min-w-56 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl px-6 py-3 disabled:opacity-50">{guardando?'Guardando...':'Guardar venta'}</button></div>
 
   </>}
   {mostrarConfirmacionItec && (
