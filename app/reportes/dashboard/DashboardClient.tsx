@@ -115,8 +115,8 @@ function ComposicionMovil({ detalle, negocio, fondo }: {
   )
 }
 
-function EvolucionMovil({ detalle, negocio, oscuro }: {
-  detalle: DetallePlanes; negocio: 'porta' | 'ln'; oscuro: boolean
+function EvolucionMovil({ detalle, negocio, oscuro, esEquipo = false }: {
+  detalle: DetallePlanes; negocio: 'porta' | 'ln'; oscuro: boolean; esEquipo?: boolean
 }) {
   const [ocultos, setOcultos] = useState<string[]>([])
   const [diaSeleccionado, setDiaSeleccionado] = useState<string | null>(null)
@@ -139,7 +139,7 @@ function EvolucionMovil({ detalle, negocio, oscuro }: {
   return (
     <div className="min-w-0">
       <h3 className={'font-bold ' + (oscuro ? 'text-sky-300' : 'text-[#1b5594]')}>{negocio === 'porta' ? 'PORTA' : 'Línea Nueva'} · Evolución diaria por plan</h3>
-      <p className={'mt-1 text-xs ' + (oscuro ? 'text-slate-300' : 'text-gray-500')}>CARGADO STL · Fecha Carga STL · Hacé clic en la leyenda para mostrar u ocultar planes.</p>
+      <p className={'mt-1 text-xs ' + (oscuro ? 'text-slate-300' : 'text-gray-500')}>{esEquipo ? (negocio === 'porta' ? 'Activa Nro Portado · Fecha Porta' : 'Línea Nueva Activa · Fecha Carga STL') : 'CARGADO STL · Fecha Carga STL'} · Hacé clic en la leyenda para mostrar u ocultar planes.</p>
       {fechas.length && planes.length ? (
         <>
           <svg viewBox={`0 0 ${ancho} ${alto}`} className="mt-3 w-full" role="img" aria-label={'Gráfico de líneas de ' + (negocio === 'porta' ? 'PORTA' : 'Línea Nueva') + ' por día y plan'}>
@@ -323,10 +323,50 @@ function rangoPeriodo(periodo: string) {
   return { desde: fecha.toISOString().slice(0, 10), hasta: hoy }
 }
 
-export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
+type EquipoIndicadores = Record<string, number>
+type EquipoRespuesta = {
+  grupo: string; nombreGrupo: string; vendedorActual: string; desde: string; hasta: string
+  totales: EquipoIndicadores
+  porVendedor: Record<string, EquipoIndicadores>
+  diarios: Record<string, EquipoIndicadores>
+  diariosPorVendedor: Record<string, Record<string, EquipoIndicadores>>
+  nombresVendedores: Record<string, string>
+  diariosPlanes: DetallePlanes['diarios']
+  composicion: { baf: Record<string, EquipoIndicadores>; movil: Record<string, EquipoIndicadores> }
+}
+function adaptarEquipo(e: EquipoRespuesta): Respuesta {
+  const convertir = (v: EquipoIndicadores) => ({
+    ingresadas: v.baf_ingresadas ?? 0, cargadas: v.baf_cargadas ?? 0,
+    finalizadas: v.baf_finalizadas ?? 0, canceladas: v.baf_canceladas ?? 0,
+  })
+  const totales = convertir(e.totales)
+  const porVendedor = Object.fromEntries(Object.entries(e.porVendedor).map(([n,v]) => [n, convertir(v)]))
+  return { desde: e.desde, hasta: e.hasta, totales, porVendedor,
+    categorias: Object.fromEntries(indicadores.map(i => [i.clave,
+      Object.fromEntries(categorias.map(c => [c, e.composicion.baf[c]?.['baf_' + i.clave] ?? 0]))
+    ])) as Respuesta['categorias'],
+    diarios: Object.fromEntries(Object.entries(e.diarios).map(([d,v]) => [d, convertir(v)])),
+    porCanal: {},
+  }
+}
+function adaptarMovilEquipo(e: EquipoRespuesta): DetallePlanes {
+  return { desde: e.desde, hasta: e.hasta,
+    totales: { porta: e.totales.porta_activadas, ln: e.totales.ln_activadas },
+    fwa: e.totales.fwa_cargadas,
+    planes: Object.entries(e.composicion.movil).map(([plan,v]) => ({plan, porta:v.porta_activadas, ln:v.ln_activadas})),
+    diarios: e.diariosPlanes ?? {},
+  }
+}
+
+export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEquipo = false }: {
   puedeVerTodos: boolean
   puedeVerGestion: boolean
+  esEquipo?: boolean
 }) {
+  const [vendedorDetalle, setVendedorDetalle] = useState('')
+  const [rankingEquipo, setRankingEquipo] = useState('baf_cargadas')
+  const [negocioEvolutivo, setNegocioEvolutivo] = useState<'baf' | 'porta' | 'ln'>('baf')
+  const [equipo, setEquipo] = useState<EquipoRespuesta | null>(null)
   const [vistaDashboard, setVistaDashboard] = useState<'agencia' | 'call' | 'baf'>('agencia')
   const [mostrarObjetivos, setMostrarObjetivos] = useState(false)
   const [versionObjetivos, setVersionObjetivos] = useState(0)
@@ -366,6 +406,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia' || esEquipo) return
     setCater(null)
     setErrorCater('')
     if (!puedeVerTodos || (canal !== 'pdv' && canal !== 'todos')) return
@@ -384,9 +425,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
       if (!controlador.signal.aborted) setErrorCater(err instanceof Error ? err.message : 'Error al consultar CATER.')
     })
     return () => controlador.abort()
-  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos])
+  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, vistaDashboard, esEquipo])
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia' || esEquipo) return
     setR3(null)
     setErrorR3('')
     if (!puedeVerTodos || (canal !== 'pdv' && canal !== 'todos')) return
@@ -405,9 +447,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
       if (!controlador.signal.aborted) setErrorR3(err instanceof Error ? err.message : 'Error al consultar 1175.')
     })
     return () => controlador.abort()
-  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos])
+  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, vistaDashboard, esEquipo])
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia') return
     if (canal === 'todos' && !puedeVerTodos) {
       setError('No tenés permisos para consultar todos los canales.')
       setDatosPdv(null)
@@ -438,6 +481,15 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
     setComparacion(null)
     setDetallePlanes(null)
     setErrorPlanes('')
+    if (esEquipo) {
+      setEquipo(null)
+      fetch(`/api/dashboard/equipo?desde=${desde}&hasta=${hasta}`, {signal: controlador.signal, cache: 'no-store'})
+        .then(async r => { const json = await r.json(); if (!r.ok) throw new Error(json.error); return json as EquipoRespuesta })
+        .then(e => { if (!controlador.signal.aborted) { setEquipo(e); setDatos(adaptarEquipo(e)); setDetallePlanes(adaptarMovilEquipo(e)) } })
+        .catch(err => { if (!controlador.signal.aborted) setError(err instanceof Error ? err.message : 'Error al consultar equipo.') })
+        .finally(() => { if (!controlador.signal.aborted) setCargando(false) })
+      return () => controlador.abort()
+    }
     if (canal === 'pdv' || canal === 'todos') {
       const consultaPdv = fetch(`/api/dashboard/baf-pdv?desde=${desde}&hasta=${hasta}`, {
         signal: controlador.signal, cache: 'no-store',
@@ -539,9 +591,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
       })
       .finally(() => { if (!controlador.signal.aborted) setCargando(false) })
     return () => controlador.abort()
-  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos])
+  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, esEquipo, vistaDashboard])
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia') return
     setComparacion(null)
     setComparacionComercial(null)
     setErrorComparacion('')
@@ -565,6 +618,14 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
       return respuesta.json() as Promise<T>
     }
 
+    if (esEquipo) {
+      consultar<EquipoRespuesta>('equipo').then(e => {
+        if (controlador.signal.aborted) return
+        setComparacion(adaptarEquipo(e))
+        setComparacionComercial({baf:e.totales.baf_cargadas, porta:e.totales.porta_activadas, ln:e.totales.ln_activadas, ...anterior})
+      }).catch(() => { if (!controlador.signal.aborted) setErrorComparacion('Comparación histórica no disponible.') })
+      return () => controlador.abort()
+    }
     Promise.allSettled([
       canal !== 'pdv' ? consultar<Respuesta>('baf') : Promise.resolve(null),
       canal !== 'call' ? consultar<RespuestaPdv>('baf-pdv') : Promise.resolve(null),
@@ -608,8 +669,9 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
     })
 
     return () => controlador.abort()
-  }, [periodo, canal, puedeVerTodos])
+  }, [periodo, canal, puedeVerTodos, esEquipo, vistaDashboard])
 
+  const nombreVendedor = (clave: string) => equipo?.nombresVendedores?.[clave] || clave.replace(/^[A-Z0-9]{2}\s+/, '')
   const oscuro = tema === 'oscuro'
   const fondo = oscuro ? 'bg-[#101827] text-white' : 'bg-gray-50 text-gray-900'
   const tarjeta = oscuro
@@ -630,7 +692,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
     { nombre: 'FWA', icono: '⌁', color: 'bg-[#fa9800]', activo: true },
     { nombre: 'CATER / EQUIPOS', icono: '▣', color: 'bg-[#008c84]', activo: true },
     { nombre: '1175', icono: '▤', color: 'bg-[#657b24]', activo: true },
-  ]
+  ].filter(p => !esEquipo || !['CATER / EQUIPOS', '1175'].includes(p.nombre))
   const bafTodosListo = canal === 'todos' && !!datos && !!datosPdv
   const bafTodos2 = (datos?.categorias.cargadas['2PLAY'] ?? 0) + (datosPdv?.totales['2PLAY'] ?? 0)
   const bafTodos3 = (datos?.categorias.cargadas['3PLAY'] ?? 0) + (datosPdv?.totales['3PLAY'] ?? 0)
@@ -713,8 +775,8 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
             <h2 className="text-2xl font-bold leading-tight">
               {vistaDashboard === 'agencia' ? 'Ventas y Activaciones' : vistaDashboard === 'call' ? 'Gestión de Ventas' : 'Gestión BAF'}
             </h2>
-            <p className="text-sm text-blue-100">
-              {vistaDashboard === 'agencia' ? 'Call Lucom + Puntos de Venta' : vistaDashboard === 'call' ? 'Call Lucom' : 'Agencia · CALL + PDV · Internet'}
+            <p className={esEquipo ? 'text-base font-bold text-blue-100' : 'text-sm text-blue-100'}>
+              {esEquipo ? (equipo?.nombreGrupo || 'Grupo comercial') : vistaDashboard === 'agencia' ? 'Call Lucom + Puntos de Venta' : vistaDashboard === 'call' ? 'Call Lucom' : 'Agencia · CALL + PDV · Internet'}
             </p>
           </div>
         </div>
@@ -753,7 +815,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
           <div className="text-right text-xs text-blue-100">
           <div>Origen de información</div>
           <div className="mt-1 font-semibold text-white">PGL · datos en consulta</div>
-          {vistaDashboard === 'agencia' && (
+          {!esEquipo && vistaDashboard === 'agencia' && (
             <div className="text-blue-200">Claro · reportes importados</div>
           )}
           </div>
@@ -815,11 +877,11 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
             </span>
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
-            Canal principal
+            {esEquipo ? 'Grupo comercial' : 'Canal principal'}
             <select value={canal} onChange={e => setCanal(e.target.value)} className={'' + control + ' rounded-lg border px-3 py-2 font-normal'}>
-              <option value="call">Call Lucom</option>
+              <option value="call">{esEquipo ? (equipo?.nombreGrupo || "Mi grupo") : "Call Lucom"}</option>
               {puedeVerTodos && <option value="todos">Todos los canales</option>}
-              <option value="pdv">Puntos de Venta</option>
+              {!esEquipo && <option value="pdv">Puntos de Venta</option>}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -846,7 +908,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
         {cargando && <p className={'' + secundario + ' mb-4 text-sm'}>Consultando indicadores BAF...</p>}
 
         {/* Tarjetas comunes Call y PDV */}
-        <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <div className={"mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 " + (esEquipo ? "lg:grid-cols-4" : "lg:grid-cols-3 2xl:grid-cols-6")}>
           {productos.map(producto => (
             <div key={producto.nombre}
               className={tarjeta + ' relative overflow-hidden rounded-xl border shadow-sm ' +
@@ -941,7 +1003,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
                   <div className="px-1 text-left text-4xl font-bold tracking-tight tabular-nums">{producto.nombre === '1175' ? (canal === 'call' ? '—' : r3 ? formatoNumero.format(r3.total) : '—') : producto.nombre === 'CATER / EQUIPOS' ? (canal === 'call' ? '—' : cater ? formatoNumero.format(cater.total) : '—') : bafTodosListo && producto.nombre === 'BAF' ? formatoNumero.format(datos!.totales.cargadas + datosPdv!.totales.total) : canal === 'pdv' && producto.nombre === 'BAF' && datosPdv ? formatoNumero.format(datosPdv.totales.total) : canal === 'todos' && movilPdv && detallePlanes && producto.nombre === 'PORTA' ? formatoNumero.format(movilPdv.totales.porta + detallePlanes.totales.porta) : canal === 'todos' && movilPdv && detallePlanes && producto.nombre === 'LÍNEA NUEVA' ? formatoNumero.format(movilPdv.totales.ln + detallePlanes.totales.ln) : canal === 'pdv' && producto.nombre === 'PORTA' && movilPdv ? formatoNumero.format(movilPdv.totales.porta) : canal === 'pdv' && producto.nombre === 'LÍNEA NUEVA' && movilPdv ? formatoNumero.format(movilPdv.totales.ln) : canal === 'call' && producto.nombre === 'BAF' && datos ? formatoNumero.format(datos.totales.cargadas) : canal === 'call' && detallePlanes && producto.nombre === 'PORTA' ? formatoNumero.format(detallePlanes.totales.porta) : canal === 'call' && detallePlanes && producto.nombre === 'LÍNEA NUEVA' ? formatoNumero.format(detallePlanes.totales.ln) : canal === 'todos' && movilPdv && detallePlanes && producto.nombre === 'FWA' && Number.isFinite(movilPdv.totales.fwa) && Number.isFinite(detallePlanes.fwa) ? formatoNumero.format(movilPdv.totales.fwa + detallePlanes.fwa) : canal === 'pdv' && movilPdv && producto.nombre === 'FWA' && Number.isFinite(movilPdv.totales.fwa) ? formatoNumero.format(movilPdv.totales.fwa) : canal === 'call' && detallePlanes && producto.nombre === 'FWA' ? formatoNumero.format(Number.isFinite(detallePlanes.fwa) ? detallePlanes.fwa : 0) : '—'}</div>
                 )
                 )}
-                <div className={'' + secundario + ' mt-1 text-[10px] leading-3'}>{producto.nombre === '1175' ? (canal === 'call' ? 'No aplica' : errorR3 ? 'No disponible' : 'R3 · Fecha primera carga · PDV') : producto.nombre === 'CATER / EQUIPOS' ? (canal === 'call' ? 'No aplica' : errorCater ? 'No disponible' : 'DIST · Fecha migración · PDV') : producto.nombre === 'BAF' ? (canal === 'todos' ? 'Call cargadas + PDV activadas' : canal === 'pdv' ? 'Activaciones · Fecha activación' : 'BAF cargadas · SDS validada') : canal === 'pdv' && producto.nombre === 'PORTA' ? 'Claro Trámites · Dia ID · Activado' : canal === 'pdv' && producto.nombre === 'LÍNEA NUEVA' ? 'Activaciones móviles − PORTA · mismo período' : canal === 'todos' && ['PORTA', 'LÍNEA NUEVA'].includes(producto.nombre) ? 'Call cargadas + PDV activadas' : canal === 'todos' && producto.nombre === 'FWA' ? 'Call cargadas + PDV activadas' : canal === 'pdv' && producto.nombre === 'FWA' ? 'Activaciones · Fecha activación' : ['PORTA', 'LÍNEA NUEVA', 'FWA'].includes(producto.nombre) ? 'CARGADO STL · Fecha Carga STL' : 'Pendiente de integración'}</div>
+                <div className={'' + secundario + ' mt-1 text-[10px] leading-3'}>{producto.nombre === '1175' ? (canal === 'call' ? 'No aplica' : errorR3 ? 'No disponible' : 'R3 · Fecha primera carga · PDV') : producto.nombre === 'CATER / EQUIPOS' ? (canal === 'call' ? 'No aplica' : errorCater ? 'No disponible' : 'DIST · Fecha migración · PDV') : producto.nombre === 'BAF' ? (canal === 'todos' ? 'Call cargadas + PDV activadas' : canal === 'pdv' ? 'Activaciones · Fecha activación' : 'BAF cargadas · SDS validada') : canal === 'pdv' && producto.nombre === 'PORTA' ? 'Claro Trámites · Dia ID · Activado' : canal === 'pdv' && producto.nombre === 'LÍNEA NUEVA' ? 'Activaciones móviles − PORTA · mismo período' : canal === 'todos' && ['PORTA', 'LÍNEA NUEVA'].includes(producto.nombre) ? 'Call cargadas + PDV activadas' : canal === 'todos' && producto.nombre === 'FWA' ? 'Call cargadas + PDV activadas' : canal === 'pdv' && producto.nombre === 'FWA' ? 'Activaciones · Fecha activación' : ['PORTA', 'LÍNEA NUEVA', 'FWA'].includes(producto.nombre) ? (esEquipo && producto.nombre !== 'FWA' ? 'Activadas · Fecha correspondiente' : 'CARGADO STL · Fecha Carga STL') : 'Pendiente de integración'}</div>
                 {canal === 'call' && detallePlanes && (producto.nombre === 'PORTA' || producto.nombre === 'LÍNEA NUEVA') && (
                   <ComposicionMovil
                     detalle={detallePlanes}
@@ -1240,14 +1302,14 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
           {(['porta', 'ln'] as const).map(negocio => (
             <div key={negocio} className={tarjeta + ' min-w-0 rounded-xl border p-4'}>
               {errorPlanes ? <p role="alert" className="text-sm text-red-600">{errorPlanes}</p>
-                : detallePlanes ? <EvolucionMovil detalle={detallePlanes} negocio={negocio} oscuro={oscuro} />
+                : detallePlanes ? <EvolucionMovil detalle={detallePlanes} negocio={negocio} oscuro={oscuro} esEquipo={esEquipo} />
                 : <p className={secundario + ' text-sm'}>Consultando evolución de planes...</p>}
             </div>
           ))}
         </div>
         <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
-            <h3 className={'font-bold ' + tituloSeccion}>Evolución diaria · BAF Call Lucom</h3>
+            <h3 className={'font-bold ' + tituloSeccion}>Evolución diaria · BAF {esEquipo ? (equipo?.nombreGrupo || 'Grupo comercial') : 'Call Lucom'}</h3>
             <p className={'' + secundario + ' mt-1 text-xs'}>Cargadas por fecha de gestión; finalizadas y canceladas por fecha de cierre.</p>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {coloresDiarios.map(serie => (
@@ -1321,19 +1383,25 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
 
         <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
-            <h3 className={'font-bold ' + tituloSeccion}>Estado de ventas · BAF Call Lucom</h3>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <h3 className={'font-bold ' + tituloSeccion}>Estado de ventas · BAF {esEquipo ? equipo?.nombreGrupo : 'Call Lucom'}</h3>
+            <div className={"mt-3 grid grid-cols-2 gap-2 " + (esEquipo ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
                   <div className={'' + secundario + ' text-xs'}>{indicador.titulo.replace('BAF ', '')}</div>
                   <div className="mt-1 text-2xl font-bold tabular-nums">{canal === 'call' && datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
                   {indicador.clave === 'canceladas' && canal === 'call' && datos && (
-                    <div className="mt-1 text-xs font-semibold text-red-600">
-                      {(datos.totales.finalizadas + datos.totales.canceladas) > 0
+                    <div className={"mt-1 text-xs font-semibold " + (esEquipo && datos.totales.canceladas === 0 ? secundario : "text-red-600")}>
+                      {esEquipo ? (datos.totales.cargadas ? (datos.totales.canceladas / datos.totales.cargadas * 100).toLocaleString('es-AR', {maximumFractionDigits: 1}) + '% sobre cargadas' : 'Sin cargadas en el período') : (datos.totales.finalizadas + datos.totales.canceladas) > 0
                         ? (datos.totales.canceladas / (datos.totales.canceladas + datos.totales.finalizadas) * 100).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '% de cancelación'
                         : 'Sin base para calcular'}
                     </div>
                   )}
+                </div>
+              ))}
+              {esEquipo && equipo && ([['Asignadas del período', equipo.totales.baf_asignadas], ['Asignadas pendientes', equipo.totales.baf_backlog]] as const).map(([titulo, valor]) => (
+                <div key={titulo} className={'rounded-lg border p-3 text-center ' + borde}>
+                  <div className={secundario + ' text-xs'}>{titulo}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{formatoNumero.format(valor)}</div>
                 </div>
               ))}
             </div>
@@ -1341,27 +1409,111 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
           </div>
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
             <h3 className={'font-bold ' + tituloSeccion}>Distribución comercial BAF · Cargadas</h3>
-            <p className={'' + secundario + ' mt-1 text-xs'}>Participación de cada canal sobre las BAF cargadas del período.</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de cada vendedor sobre las BAF cargadas del período.' : 'Participación de cada canal sobre las BAF cargadas del período.'}</p>
             {datos ? (
               <div className="mt-3 space-y-2">
-                {canalesOrdenados.map(canalDetalle => (
+                {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
                   <div key={canalDetalle.nombre} className="flex items-center gap-2 text-xs">
-                    <span className="w-28 shrink-0 truncate" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>
+                    {esEquipo ? <button type="button" className="w-28 shrink-0 truncate text-left hover:underline" title={nombreVendedor(canalDetalle.nombre)} onClick={() => setVendedorDetalle(canalDetalle.nombre)}>{nombreVendedor(canalDetalle.nombre)}</button> : <span className="w-28 shrink-0 truncate" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>}
                     <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
                       <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? canalDetalle.totales.cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
                     </div>
                     <span className="w-10 text-right font-semibold tabular-nums">{formatoNumero.format(canalDetalle.totales.cargadas)}</span>
                   </div>
                 ))}
-                <p className={'' + secundario + ' pt-1 text-[11px]'}>{concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
+                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Ranking de BAF cargadas por vendedor.' : concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
               </div>
             ) : <div className={'' + secundario + ' mt-3 p-5 text-center text-sm'}>Sin datos del período.</div>}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        {esEquipo && equipo && (() => {
+          const opciones = [
+            ['baf_cargadas', 'BAF cargadas'], ['porta_activadas', 'PORTA activadas'],
+            ['ln_activadas', 'Línea Nueva activadas'], ['movil_activadas', 'Total móvil activadas'],
+            ['baf_canceladas', 'BAF canceladas'], ['ratio', 'Cancelaciones sobre cargadas'],
+          ]
+          const valor = (t: EquipoIndicadores): number | null => rankingEquipo === 'ratio'
+            ? (t.baf_cargadas > 0 ? t.baf_canceladas / t.baf_cargadas * 100 : null)
+            : (t[rankingEquipo] ?? 0)
+          const filas = Object.entries(equipo.porVendedor).sort((a,b) =>
+            (valor(b[1]) ?? -1) - (valor(a[1]) ?? -1) || nombreVendedor(a[0]).localeCompare(nombreVendedor(b[0])))
+          const seleccionado = equipo.porVendedor[vendedorDetalle]
+          const metricas = [
+            ['baf_ingresadas','BAF ingresadas'], ['baf_cargadas','BAF cargadas'],
+            ['baf_finalizadas','BAF finalizadas'], ['baf_canceladas','BAF canceladas'],
+            ['baf_asignadas','Asignadas del período'], ['baf_backlog','Asignadas pendientes'],
+            ['porta_ingresadas','PORTA ingresadas'], ['porta_activadas','PORTA activadas'],
+            ['ln_ingresadas','LN ingresadas'], ['ln_activadas','LN activadas'],
+            ['movil_activadas','Total móvil activadas'], ['fwa_cargadas','FWA cargadas'],
+          ]
+          return <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-2">
+            <div className={tarjeta + ' rounded-xl border p-4'}>
+              <h3 className={'font-bold ' + tituloSeccion}>Ranking de vendedores</h3>
+              <select aria-label="Indicador del ranking" value={rankingEquipo} onChange={e => setRankingEquipo(e.target.value)} className={control + ' mt-3 w-full rounded-lg border px-3 py-2 text-sm'}>
+                {opciones.map(([clave,titulo]) => <option key={clave} value={clave}>{titulo}</option>)}
+              </select>
+              <p className={secundario + ' mt-2 text-xs'}>{rankingEquipo.startsWith('baf_canceladas') || rankingEquipo === 'ratio' ? 'Mayor a menor cantidad o proporción de cancelaciones. No es una tasa de cohorte.' : 'Mayor a menor resultado. Seleccioná un vendedor para ver su gestión.'}</p>
+              <div className="mt-3 space-y-1">
+                {filas.map(([clave,t],i) => {
+                  const v = valor(t)
+                  const puesto = v === null ? '—' : filas.findIndex(([,otro]) => valor(otro) === v) + 1
+                  return <button type="button" key={clave} onClick={() => setVendedorDetalle(clave)} className={'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm ' + (vendedorDetalle === clave ? 'border-blue-500' : borde)}>
+                    <span className="w-7 shrink-0 font-semibold tabular-nums">{puesto}</span>
+                    <span className="flex-1">{nombreVendedor(clave)}{clave === equipo.vendedorActual ? ' (Vos)' : ''}</span>
+                    <span className="font-bold tabular-nums">{v === null ? 'Sin base' : rankingEquipo === 'ratio' ? v.toLocaleString('es-AR',{maximumFractionDigits:1}) + '%' : formatoNumero.format(v)}</span>
+                  </button>
+                })}
+              </div>
+            </div>
+            <div className={tarjeta + ' rounded-xl border p-4'}>
+              <h3 className={'font-bold ' + tituloSeccion}>Gestión individual</h3>
+              <select aria-label="Vendedor" value={seleccionado ? vendedorDetalle : ''} onChange={e => setVendedorDetalle(e.target.value)} className={control + ' mt-3 w-full rounded-lg border px-3 py-2 text-sm'}>
+                <option value="">Seleccionar vendedor</option>
+                {Object.keys(equipo.porVendedor).sort((a,b) => nombreVendedor(a).localeCompare(nombreVendedor(b))).map(clave => <option key={clave} value={clave}>{nombreVendedor(clave)}</option>)}
+              </select>
+              {seleccionado ? <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{metricas.map(([clave,titulo]) => <div key={clave} className={'rounded-lg border p-2 text-center ' + borde}><div className={secundario + ' text-xs'}>{titulo}</div><div className="mt-1 text-xl font-bold tabular-nums">{formatoNumero.format(seleccionado[clave] ?? 0)}</div></div>)}</div> : <p className={secundario + ' mt-4 text-sm'}>Seleccioná un integrante del grupo para consultar sus indicadores.</p>}
+            </div>
+            {seleccionado && (() => {
+              const series = negocioEvolutivo === 'baf'
+                ? [['baf_ingresadas','Ingresadas','#94a3b8'],['baf_cargadas','Cargadas','#2563eb'],['baf_finalizadas','Finalizadas','#0d9488'],['baf_canceladas','Canceladas','#dc2626']]
+                : [[negocioEvolutivo + '_ingresadas','Ingresadas','#94a3b8'],[negocioEvolutivo + '_activadas','Activadas','#0d9488']]
+              const diarios = equipo.diariosPorVendedor?.[vendedorDetalle] ?? {}
+              const fechas: string[] = []
+              const cursor = new Date(equipo.desde + 'T12:00:00Z')
+              while (cursor.toISOString().slice(0,10) <= equipo.hasta && fechas.length < 3660) {
+                fechas.push(cursor.toISOString().slice(0,10))
+                cursor.setUTCDate(cursor.getUTCDate() + 1)
+              }
+              const maximo = Math.max(1,...fechas.flatMap(d => series.map(([k]) => diarios[d]?.[k] ?? 0)))
+              return <div className={tarjeta + ' rounded-xl border p-4 xl:col-span-2'}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className={'font-bold ' + tituloSeccion}>Evolución diaria · {nombreVendedor(vendedorDetalle)}</h3>
+                  <select aria-label="Negocio del evolutivo individual" value={negocioEvolutivo} onChange={e => setNegocioEvolutivo(e.target.value as 'baf' | 'porta' | 'ln')} className={control + ' rounded-lg border px-3 py-2 text-sm'}>
+                    <option value="baf">BAF</option><option value="porta">PORTA</option><option value="ln">Línea Nueva</option>
+                  </select>
+                </div>
+                <p className={secundario + ' mt-1 text-xs'}>Cada indicador utiliza su fecha comercial correspondiente.</p>
+                <div className="mt-3 flex flex-wrap gap-3 text-xs">{series.map(([k,n,c]) => <span key={k} className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{backgroundColor:c}}/>{n}</span>)}</div>
+                <div className="mt-3 overflow-x-auto">
+                  <div className="flex items-end gap-1" style={{minWidth: Math.max(300, fechas.length * 22)}}>
+                    {fechas.map(d => <div key={d} className="min-w-0 flex-1">
+                      <div className="flex h-36 items-end justify-center gap-px border-b" title={d + ' · ' + series.map(([k,n]) => n + ': ' + (diarios[d]?.[k] ?? 0)).join(' · ')}>
+                        {series.map(([k,n,c]) => <div key={k} aria-label={n + ': ' + (diarios[d]?.[k] ?? 0)} className="w-full max-w-4 rounded-t-sm" style={{backgroundColor:c,height: ((diarios[d]?.[k] ?? 0)/maximo*100) + '%'}}/>)}
+                      </div>
+                      <div className={secundario + ' mt-1 text-center text-[10px]'}>{d.slice(8)}/{d.slice(5,7)}</div>
+                    </div>)}
+                  </div>
+                </div>
+                <p className={secundario + ' mt-2 text-xs'}>Pasá el cursor sobre las barras para consultar los valores diarios.</p>
+              </div>
+            })()}
+          </div>
+        })()}
+                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
-            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>Detalle por canales comerciales · BAF</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
+            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por canales comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
+            {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
             <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada canal para consultar sus vendedores. Referidos incluye N1, C1, T1, P1, J1, F1, B1 y el histórico R1.</p>
             {datos && canalesOrdenados.length ? (
               <div className="mt-3 space-y-2">
@@ -1396,10 +1548,11 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion }: {
                 {cargando ? 'Consultando canales...' : datos ? 'Sin ventas en el período.' : 'Seleccioná Call Lucom y un período.'}
               </div>
             )}
+            </>}
           </details>
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>Detalle Planes Porta - LN</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
-            <p className={'' + secundario + ' mt-1 text-xs'}>Ventas con Estado BBOO CARGADO STL, por Fecha Carga STL. MASIVO y PYME consolidados. FWA excluido.</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'PORTA activadas por Fecha Porta y LN activadas por Fecha Carga STL. FWA excluido.' : 'Ventas con Estado BBOO CARGADO STL, por Fecha Carga STL. MASIVO y PYME consolidados. FWA excluido.'}</p>
             {errorPlanes ? (
               <p className="mt-3 rounded-lg border border-red-200 p-4 text-sm text-red-600">{errorPlanes}</p>
             ) : detallePlanes ? (

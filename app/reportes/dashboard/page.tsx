@@ -4,7 +4,7 @@ import { createClient } from '../../../utils/supabase/server'
 import AppHeader from '../../../components/AppHeader'
 import DashboardClient from './DashboardClient'
 
-const ROLES_DASHBOARD = ['ADMIN', 'SUPERVISOR', 'BBOO', 'VENDEDOR']
+const ROLES_DASHBOARD = ['ADMIN', 'SUPERVISOR', 'BBOO', 'VENDEDOR', 'TERRENO']
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -17,7 +17,7 @@ export default async function DashboardPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('nombre, rol, activo, puede_gestionar_ventas')
+    .select('nombre, rol, activo, vendedor, puede_gestionar_ventas')
     .eq('id', user.id)
     .single()
 
@@ -28,6 +28,10 @@ export default async function DashboardPage() {
   }
 
   const nombreUsuario = profile.nombre?.trim() || user.email || 'Usuario'
+  const sigla = String(profile.vendedor ?? '').trim().split(/\s+/)[0]?.toUpperCase() ?? ''
+  const esEquipo = ['VENDEDOR', 'TERRENO'].includes(profile.rol) &&
+    /^[A-Z0-9]{2}$/.test(sigla) && sigla !== 'L1'
+  if (profile.rol === 'TERRENO' && !esEquipo) redirect('/reportes')
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -48,19 +52,24 @@ export default async function DashboardPage() {
 
         <div className="mt-6">
           <h1 className="text-3xl font-bold text-gray-900">
-            Dashboard
+            {esEquipo ? 'Dashboard de Equipo' : 'Dashboard'}
           </h1>
           <p className="mt-2 text-gray-600">
-            Panel de indicadores y análisis de resultados comerciales
-            de Grupo Lucom.
+            {esEquipo
+              ? 'Panel comercial y de gestión de los vendedores de tu grupo.'
+              : 'Panel de indicadores y análisis de resultados comerciales de Grupo Lucom.'}
           </p>
         </div>
 
         <div className="mt-8">
-          <DashboardClient
-            puedeVerTodos={['ADMIN', 'SUPERVISOR', 'BBOO'].includes(profile.rol)}
-            puedeVerGestion={['ADMIN', 'SUPERVISOR'].includes(profile.rol)}
-          />
+          {esEquipo ? (
+            <DashboardClient puedeVerTodos={false} puedeVerGestion={false} esEquipo />
+          ) : (
+            <DashboardClient
+              puedeVerTodos={['ADMIN', 'SUPERVISOR', 'BBOO'].includes(profile.rol)}
+              puedeVerGestion={['ADMIN', 'SUPERVISOR'].includes(profile.rol)}
+            />
+          )}
         </div>
       </div>
     </main>
