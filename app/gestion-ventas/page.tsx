@@ -746,6 +746,74 @@ export default async function GestionVentasPage({
     : Promise.resolve({ data: [], error: null })
 
 
+  // Los detalles dependen únicamente de los productos, no de clientes,
+  // perfiles ni tablas históricas. Iniciar su carga en cuanto estén disponibles.
+  const productosNuevosPendientes = idsOperaciones.length > 0
+      ? consultarPorLotes(
+          'operacion_productos',
+          'id, operacion_id, tipo_producto, responsable_id, orden, producto_snapshot, plan_snapshot',
+          'operacion_id',
+          idsOperaciones,
+          (q) => q.eq('activo', true).order('orden', { ascending: true })
+        )
+      : Promise.resolve({ data: [], error: null })
+  const detallesProductosPendientes = productosNuevosPendientes.then(async (productosNuevosResultado) => {
+    const productosNuevos = productosNuevosResultado.data ?? []
+    const idsProductosNuevos = productosNuevos.map((p: any) => p.id)
+
+
+    const productosMovilesParaEvaluar = productosNuevos.filter(
+      (producto: any) =>
+        ['PORTA', 'LINEA_NUEVA'].includes(String(producto.tipo_producto))
+    )
+
+    const habilitacionesPendientes =
+      productosMovilesParaEvaluar.length > 0
+        ? Promise.resolve(
+            admin.rpc('evaluar_habilitaciones_productos_moviles', {
+              p_producto_operacion_ids: productosMovilesParaEvaluar.map(
+                (producto: any) => producto.id
+              ),
+            })
+          )
+        : Promise.resolve({ data: [], error: null })
+
+
+    // Documentación DNI y datos multiproducto independientes.
+    const documentosDniPendientes =
+      idsProductosNuevos.length > 0
+        ? admin
+            .from('documentos_producto_movil')
+            .select('producto_operacion_id,tipo_documento')
+            .in('producto_operacion_id', idsProductosNuevos)
+            .is('eliminado_at', null)
+        : { data: [], error: null }
+
+
+    const [detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta] = await Promise.all([
+      idsProductosNuevos.length > 0
+        ? admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null }),
+      idsProductosNuevos.length > 0
+        ? admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null }),
+      idsProductosNuevos.length > 0
+        ? admin.from('gestion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null }),
+      idsProductosNuevos.length > 0
+        ? admin.from('gestion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null }),
+      documentosDniPendientes,
+    ])
+
+
+
+    return { productosNuevos, habilitacionesPendientes, detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta }
+  })
+
+  // La espera principal conserva la validación original de errores.
+  void detallesProductosPendientes.catch(() => {})
+
   const [
     clientesResultado,
     bafResultado,
@@ -817,15 +885,7 @@ export default async function GestionVentasPage({
       .select('id, nombre')
       .order('nombre', { ascending: true }),
 
-    idsOperaciones.length > 0
-      ? consultarPorLotes(
-          'operacion_productos',
-          'id, operacion_id, tipo_producto, responsable_id, orden, producto_snapshot, plan_snapshot',
-          'operacion_id',
-          idsOperaciones,
-          (q) => q.eq('activo', true).order('orden', { ascending: true })
-        )
-      : Promise.resolve({ data: [], error: null }),
+    productosNuevosPendientes,
     admin
       .from('tipos_consulta')
       .select('id, codigo, nombre')
@@ -909,55 +969,8 @@ export default async function GestionVentasPage({
     (estadosConsultaResultado.data ?? []).map((e: any) => [e.id, e])
   )
 
-  const productosNuevos = productosNuevosResultado.data ?? []
-  const idsProductosNuevos = productosNuevos.map((p: any) => p.id)
-
+  const { productosNuevos, habilitacionesPendientes, detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta } = await detallesProductosPendientes
   const habilitacionesMoviles = new Map<number, any>()
-
-  const productosMovilesParaEvaluar = productosNuevos.filter(
-    (producto: any) =>
-      ['PORTA', 'LINEA_NUEVA'].includes(String(producto.tipo_producto))
-  )
-
-  const habilitacionesPendientes =
-    productosMovilesParaEvaluar.length > 0
-      ? Promise.resolve(
-          admin.rpc('evaluar_habilitaciones_productos_moviles', {
-            p_producto_operacion_ids: productosMovilesParaEvaluar.map(
-              (producto: any) => producto.id
-            ),
-          })
-        )
-      : Promise.resolve({ data: [], error: null })
-
-
-  // Documentación DNI y datos multiproducto independientes.
-  const documentosDniPendientes =
-    idsProductosNuevos.length > 0
-      ? admin
-          .from('documentos_producto_movil')
-          .select('producto_operacion_id,tipo_documento')
-          .in('producto_operacion_id', idsProductosNuevos)
-          .is('eliminado_at', null)
-      : { data: [], error: null }
-
-
-  const [detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta] = await Promise.all([
-    idsProductosNuevos.length > 0
-      ? admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    idsProductosNuevos.length > 0
-      ? admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    idsProductosNuevos.length > 0
-      ? admin.from('gestion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    idsProductosNuevos.length > 0
-      ? admin.from('gestion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    documentosDniPendientes,
-  ])
-
 
   const { data: documentosDniResultado, error: errorDocumentosDni } = documentosDniRespuesta
 
