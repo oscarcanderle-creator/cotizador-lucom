@@ -1136,7 +1136,7 @@ export default async function GestionVentasPage({
     (estadosBbooResultado.data ?? []).map((e: any) => [e.id, e.nombre])
   )
 
-  const gestionBafPorOperacion = new Map(
+  const gestionBafPorOperacion = new Map<string, any>(
     (gestionBafResultado.data ?? []).map((g: any) => [
       g.operacion_id,
       {
@@ -1148,7 +1148,7 @@ export default async function GestionVentasPage({
     ])
   )
 
-  const gestionPortaPorOperacion = new Map(
+  const gestionPortaPorOperacion = new Map<string, any>(
     (gestionPortaResultado.data ?? []).map((g: any) => [
       g.operacion_id,
       {
@@ -1168,8 +1168,8 @@ export default async function GestionVentasPage({
 
   const detalleBafNuevoPorProducto = new Map((detalleBafNuevoResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
   const detalleMovilNuevoPorProducto = new Map((detalleMovilNuevoResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
-  const gestionBafNuevaPorProducto = new Map((gestionBafNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
-  const gestionMovilNuevaPorProducto = new Map((gestionMovilNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
+  const gestionBafNuevaPorProducto = new Map<number, any>((gestionBafNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
+  const gestionMovilNuevaPorProducto = new Map<number, any>((gestionMovilNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
 
 
   const { data: habilitacionesResultado, error: errorHabilitaciones } =
