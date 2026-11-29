@@ -280,10 +280,13 @@ export default async function GestionVentasPage({
           ? 'SUPERVISOR'
           : 'ADMIN'
 
-  const [
-    { data: vistaConfigurada, error: errorVista },
-    { data: bandejasResultado, error: errorBandejas },
-  ] = await Promise.all([
+  const catalogosPendientes = Promise.all([
+    admin.from('estados_baf').select('id, nombre').limit(1000),
+    admin.from('estados_porta').select('id, nombre').limit(1000),
+    admin.from('estados_bboo').select('id, nombre').limit(1000),
+  ])
+
+  const vistasPendientes = Promise.all([
     admin
     .from('vistas_gestion_ventas')
     .select('campo, etiqueta, visible, orden, ancho')
@@ -300,37 +303,6 @@ export default async function GestionVentasPage({
 
   ])
 
-  if (errorVista) {
-    throw new Error(
-      `No se pudo cargar la configuración de la vista ${rolVista}: ${errorVista.message}`
-    )
-  }
-
-
-  const columnasPredeterminadas = [
-    { campo: 'fecha_ingreso', etiqueta: 'Fecha Ingreso', ancho: 125, orden: 1 },
-    { campo: 'tipo', etiqueta: 'Tipo', ancho: 95, orden: 2 },
-    { campo: 'vendedor', etiqueta: 'Vendedor', ancho: 170, orden: 3 },
-    { campo: 'responsable', etiqueta: 'Responsable', ancho: 170, orden: 4 },
-    { campo: 'cliente', etiqueta: 'Cliente', ancho: 190, orden: 5 },
-    { campo: 'numero_linea', etiqueta: 'Número Línea', ancho: 135, orden: 8 },
-    { campo: 'plan_cargado', etiqueta: 'Plan Cargado', ancho: 125, orden: 12 },
-    { campo: 'estado_vendedor', etiqueta: 'Estado Vendedor', ancho: 170, orden: 13 },
-    { campo: 'estado_bboo', etiqueta: 'Estado BBOO', ancho: 180, orden: 14 },
-  ]
-
-  const columnasVista =
-    (vistaConfigurada ?? []).length > 0
-      ? (vistaConfigurada ?? []).map((columna: any) => ({
-          campo: String(columna.campo),
-          etiqueta: String(columna.etiqueta || columna.campo),
-          ancho: Math.min(600, Math.max(60, Number(columna.ancho) || 140)),
-          orden: Number(columna.orden) || 0,
-        }))
-      : columnasPredeterminadas
-
-  medirEtapa('configuracion_vistas')
-
   const params = await searchParams
   const q = String(params?.q ?? '').trim().toLowerCase()
   const filtroRegistro = String(params?.registro ?? '').trim().toUpperCase()
@@ -343,9 +315,7 @@ export default async function GestionVentasPage({
   const bandejaActiva = String(params?.bandeja ?? '').trim()
 
 
-  if (errorBandejas) {
-    throw new Error(`No se pudieron cargar las bandejas: ${errorBandejas.message}`)
-  }
+
 
 
   // Optimización: recuperar por ID las operaciones de un filtro logístico simple.
@@ -660,6 +630,45 @@ export default async function GestionVentasPage({
 
   medirEtapa('operaciones_consultas')
 
+  const [
+    { data: vistaConfigurada, error: errorVista },
+    { data: bandejasResultado, error: errorBandejas },
+  ] = await vistasPendientes
+
+  if (errorVista) {
+    throw new Error(
+      `No se pudo cargar la configuración de la vista ${rolVista}: ${errorVista.message}`
+    )
+  }
+
+
+  const columnasPredeterminadas = [
+    { campo: 'fecha_ingreso', etiqueta: 'Fecha Ingreso', ancho: 125, orden: 1 },
+    { campo: 'tipo', etiqueta: 'Tipo', ancho: 95, orden: 2 },
+    { campo: 'vendedor', etiqueta: 'Vendedor', ancho: 170, orden: 3 },
+    { campo: 'responsable', etiqueta: 'Responsable', ancho: 170, orden: 4 },
+    { campo: 'cliente', etiqueta: 'Cliente', ancho: 190, orden: 5 },
+    { campo: 'numero_linea', etiqueta: 'Número Línea', ancho: 135, orden: 8 },
+    { campo: 'plan_cargado', etiqueta: 'Plan Cargado', ancho: 125, orden: 12 },
+    { campo: 'estado_vendedor', etiqueta: 'Estado Vendedor', ancho: 170, orden: 13 },
+    { campo: 'estado_bboo', etiqueta: 'Estado BBOO', ancho: 180, orden: 14 },
+  ]
+
+  const columnasVista =
+    (vistaConfigurada ?? []).length > 0
+      ? (vistaConfigurada ?? []).map((columna: any) => ({
+          campo: String(columna.campo),
+          etiqueta: String(columna.etiqueta || columna.campo),
+          ancho: Math.min(600, Math.max(60, Number(columna.ancho) || 140)),
+          orden: Number(columna.orden) || 0,
+        }))
+      : columnasPredeterminadas
+
+  if (errorBandejas) {
+    throw new Error(`No se pudieron cargar las bandejas: ${errorBandejas.message}`)
+  }
+  medirEtapa('configuracion_vistas')
+
   const operaciones = operacionesBase ?? []
   const idsOperaciones = operaciones.map((o: any) => o.id_operacion)
   const idsClientes = Array.from(
@@ -745,6 +754,28 @@ export default async function GestionVentasPage({
       )
     : Promise.resolve({ data: [], error: null })
 
+
+  const resultadosEntregaPendientes = entregasPendientes.then(async (entregas) => {
+    if (entregas.error) return { data: [], error: entregas.error }
+    const idsGestionesEntrega = (entregas.data ?? []).map(
+      (gestion: any) => String(gestion.id)
+    )
+  
+    return idsGestionesEntrega.length
+      ? await consultarPorLotes(
+          'lote_despacho_gestiones',
+          'gestion_entrega_id, fecha_resultado',
+          'gestion_entrega_id',
+          idsGestionesEntrega,
+          (consulta: any) => consulta
+            .eq('resultado', 'ENTREGADO')
+            .not('fecha_resultado', 'is', null)
+        )
+      : { data: [], error: null }
+  
+  
+  })
+  void resultadosEntregaPendientes.catch(() => {})
 
   // RPC de solo lectura: IDs previamente seleccionados por el servidor.
   const relacionesRpcPendientes = (async (): Promise<Record<string, any[]> | null> => {
@@ -1064,11 +1095,14 @@ export default async function GestionVentasPage({
     )
   )
 
-  const [
-    estadosBafResultado,
-    estadosPortaResultado,
-    estadosBbooResultado,
-  ] = await Promise.all([
+  const catalogosAnticipados = await catalogosPendientes
+  const [estadosBafResultado, estadosPortaResultado, estadosBbooResultado] =
+    catalogosAnticipados.every(r => !r.error && Array.isArray(r.data) && r.data.length < 1000)
+      ? catalogosAnticipados.map((r, i) => {
+          const ids = new Set([estadosBafIds, estadosPortaIds, estadosBbooIds][i])
+          return { data: (r.data ?? []).filter(e => ids.has(e.id)), error: null }
+        })
+      : await Promise.all([
     estadosBafIds.length > 0
       ? admin
           .from('estados_baf')
@@ -1090,7 +1124,6 @@ export default async function GestionVentasPage({
           .in('id', estadosBbooIds)
       : Promise.resolve({ data: [], error: null }),
   ])
-
 
   medirEtapa('catalogos_estados')
 
@@ -1257,21 +1290,7 @@ export default async function GestionVentasPage({
   }
 
   // Fecha efectiva de entrega: último resultado ENTREGADO por gestión.
-  const idsGestionesEntrega = gestionesEntregaDatos.map(
-    (gestion: any) => String(gestion.id)
-  )
-
-  const resultadosEntrega = idsGestionesEntrega.length
-    ? await consultarPorLotes(
-        'lote_despacho_gestiones',
-        'gestion_entrega_id, fecha_resultado',
-        'gestion_entrega_id',
-        idsGestionesEntrega,
-        (consulta: any) => consulta
-          .eq('resultado', 'ENTREGADO')
-          .not('fecha_resultado', 'is', null)
-      )
-    : { data: [], error: null }
+  const resultadosEntrega = await resultadosEntregaPendientes
 
   medirEtapa('logistica_y_mapas')
 
