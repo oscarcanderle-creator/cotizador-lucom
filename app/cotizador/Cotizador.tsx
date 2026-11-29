@@ -1791,7 +1791,7 @@ async function compartirPropuesta() {
 
   return (
 
-    <main className="min-h-screen bg-gray-50 text-gray-900 overflow-x-hidden">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950 text-gray-900 dark:text-slate-100 overflow-x-hidden">
 
       {/* CABECERA COMÚN */}
 
@@ -1818,7 +1818,7 @@ async function compartirPropuesta() {
         <section>
 
           {ventaSincronizada && (
-            <div className="mb-3 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
+            <div className="mb-3 rounded-xl border border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/35 px-4 py-3 text-sm text-green-800 dark:text-green-200">
               <div className="font-bold">Datos sincronizados desde Mis Ventas</div>
               <div className="mt-1 font-mono text-xs">{ventaSincronizada}</div>
               <div className="mt-1 text-xs">
@@ -1828,7 +1828,7 @@ async function compartirPropuesta() {
           )}
 
           {avisoSincronizacion && (
-            <div className="mb-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <div className="mb-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
               {avisoSincronizacion}
             </div>
           )}
@@ -1843,7 +1843,7 @@ async function compartirPropuesta() {
               className={`font-semibold rounded-lg py-2 transition-colors ${
                 negocio === 'MASIVO'
                   ? 'bg-red-600 text-white'
-                  : 'bg-white border border-gray-300 text-gray-500 hover:bg-gray-50'
+                  : 'bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700'
               }`}
             >
               MASIVO
@@ -1855,7 +1855,7 @@ async function compartirPropuesta() {
               className={`font-semibold rounded-lg py-2 transition-colors ${
                 negocio === 'PYME'
                   ? 'bg-red-600 text-white'
-                  : 'bg-white border border-gray-300 text-gray-500 hover:bg-gray-50'
+                  : 'bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-500 dark:text-slate-400 hover:bg-gray-50 dark:hover:bg-slate-700'
               }`}
             >
               PYME
@@ -1864,7 +1864,7 @@ async function compartirPropuesta() {
             <button
               type="button"
               onClick={limpiarCotizacion}
-              className="col-span-2 sm:col-span-1 rounded-lg border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+              className="col-span-2 sm:col-span-1 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 font-semibold text-gray-600 dark:text-slate-300 transition-colors hover:border-red-300 hover:bg-red-50 dark:hover:bg-red-900 hover:text-red-600 dark:hover:text-red-200"
             >
               Limpiar
             </button>
@@ -1872,7 +1872,7 @@ async function compartirPropuesta() {
           </div>
 
           {negocio === 'PYME' && (
-            <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800">
+            <div className="mb-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 px-3 py-2 text-sm font-medium text-amber-800 dark:text-amber-200">
               PYME · Precios sin Impuestos
             </div>
           )}
@@ -1893,14 +1893,14 @@ async function compartirPropuesta() {
 
                   <div
                     key={novedad.id}
-                    className="bg-yellow-50 border border-yellow-300 rounded-xl px-4 py-3 shadow-sm"
+                    className="bg-yellow-50 dark:bg-yellow-950/35 border border-yellow-300 dark:border-yellow-800 rounded-xl px-4 py-3 shadow-sm"
                   >
 
-                    <div className="text-sm font-bold text-gray-900">
+                    <div className="text-sm font-bold text-gray-900 dark:text-slate-100">
                       {novedad.titulo}
                     </div>
 
-                    <div className="text-sm text-gray-600 mt-1 leading-relaxed whitespace-pre-line">
+                    <div className="text-sm text-gray-600 dark:text-slate-300 mt-1 leading-relaxed whitespace-pre-line">
                       {novedad.contenido}
                     </div>
 
@@ -1915,12 +1915,12 @@ async function compartirPropuesta() {
           )}
 
           {!cotizadorAnonimo && (
-            <div className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3">
+            <div className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3">
               <div>
-                <div className="font-semibold text-gray-900">
+                <div className="font-semibold text-gray-900 dark:text-slate-100">
                   Datos del cliente y domicilio
                 </div>
-                <div className="mt-1 text-sm text-gray-500">
+                <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                   Activar para completar los datos necesarios para generar y compartir la propuesta.
                 </div>
               </div>
@@ -1931,11 +1931,11 @@ async function compartirPropuesta() {
                 aria-checked={mostrarDatosCliente}
                 onClick={() => setMostrarDatosCliente((actual) => !actual)}
                 className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-                  mostrarDatosCliente ? 'bg-red-600' : 'bg-gray-300'
+                  mostrarDatosCliente ? 'bg-red-600' : 'bg-gray-300 dark:bg-slate-600'
                 }`}
               >
                 <span
-                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white dark:bg-slate-800 shadow transition-transform ${
                     mostrarDatosCliente ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -1965,7 +1965,7 @@ async function compartirPropuesta() {
 
                 </h2>
 
-                <p className="text-sm text-gray-500 mt-1">
+                <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
 
                   Obligatorios para generar y compartir la propuesta.
 
@@ -1975,13 +1975,13 @@ async function compartirPropuesta() {
 
               <div className="text-right text-sm">
 
-                <div className="text-gray-500">
+                <div className="text-gray-500 dark:text-slate-400">
 
                   Vendedor
 
                 </div>
 
-                <div className="font-semibold text-gray-800">
+                <div className="font-semibold text-gray-800 dark:text-slate-200">
 
                   {usuario}
 
@@ -1991,13 +1991,13 @@ async function compartirPropuesta() {
 
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl px-3 py-2 sm:p-4">
+            <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2 sm:p-4">
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
 
                 <div>
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Nombre *
 
@@ -2021,7 +2021,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2029,7 +2029,7 @@ async function compartirPropuesta() {
 
                 <div>
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Apellido *
 
@@ -2053,7 +2053,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2061,7 +2061,7 @@ async function compartirPropuesta() {
 
                 <div>
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     DNI *
 
@@ -2087,7 +2087,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2095,7 +2095,7 @@ async function compartirPropuesta() {
 
                 <div>
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Teléfono *
 
@@ -2119,7 +2119,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2129,7 +2129,7 @@ async function compartirPropuesta() {
 
                 <div>
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Domicilio *
 
@@ -2153,7 +2153,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2161,7 +2161,7 @@ async function compartirPropuesta() {
 
                 <div>
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Entre calles *
 
@@ -2185,7 +2185,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2193,7 +2193,7 @@ async function compartirPropuesta() {
 
                 <div className="">
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Localidad *
 
@@ -2217,7 +2217,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2227,7 +2227,7 @@ async function compartirPropuesta() {
 
                 <div className="sm:col-span-2 lg:col-span-2">
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Email *
 
@@ -2251,7 +2251,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2259,7 +2259,7 @@ async function compartirPropuesta() {
 
                     !emailValido(datosCliente.email) && (
 
-                    <div className="text-xs text-red-600 mt-1">
+                    <div className="text-xs text-red-600 dark:text-red-300 mt-1">
 
                       Ingresá una dirección de email válida.
 
@@ -2271,7 +2271,7 @@ async function compartirPropuesta() {
 
                 <div className="sm:col-span-2 lg:col-span-2">
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Compañía Actual *
 
@@ -2295,7 +2295,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   />
 
@@ -2303,7 +2303,7 @@ async function compartirPropuesta() {
 
                 <div className="sm:col-span-2 lg:col-span-4">
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Observaciones del domicilio *
 
@@ -2331,7 +2331,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 resize-y"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 resize-y"
 
                   />
 
@@ -2339,11 +2339,11 @@ async function compartirPropuesta() {
 
               </div>
 
-              <div className="border-t border-gray-100 mt-3 pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs sm:text-sm">
+              <div className="border-t border-gray-100 dark:border-slate-700 mt-3 pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs sm:text-sm">
 
                 <div>
 
-                  <span className="text-gray-500">
+                  <span className="text-gray-500 dark:text-slate-400">
 
                     Fecha de emisión:{' '}
 
@@ -2363,9 +2363,9 @@ async function compartirPropuesta() {
 
                   datosClienteCompletos
 
-                    ? 'mt-3 rounded-lg bg-green-50 border border-green-200 px-3 py-2 text-xs sm:text-sm text-green-700'
+                    ? 'mt-3 rounded-lg bg-green-50 dark:bg-green-950/35 border border-green-200 dark:border-green-800 px-3 py-2 text-xs sm:text-sm text-green-700 dark:text-green-300'
 
-                    : 'mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs sm:text-sm text-amber-700'
+                    : 'mt-3 rounded-lg bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs sm:text-sm text-amber-700 dark:text-amber-300'
 
                 }
 
@@ -2397,11 +2397,11 @@ async function compartirPropuesta() {
 
             </h2>
 
-            <div className="bg-white border border-gray-200 rounded-xl px-3 py-2">
+            <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-3 py-2">
 
               <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6 gap-y-2">
 
-                <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-slate-200 cursor-pointer">
 
                   <input
 
@@ -2423,7 +2423,7 @@ async function compartirPropuesta() {
 
                   />
 
-                  <span className="relative w-9 h-5 rounded-full bg-gray-300 transition-colors peer-checked:bg-green-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
+                  <span className="relative w-9 h-5 rounded-full bg-gray-300 dark:bg-slate-600 transition-colors peer-checked:bg-green-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
 
                   Tiene Líneas Mov.?
 
@@ -2431,7 +2431,7 @@ async function compartirPropuesta() {
 
                 {clienteTieneLineasClaro && (
 
-                  <label className="flex items-center gap-2 text-xs text-gray-500">
+                  <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-slate-400">
 
                     Cant.
 
@@ -2459,7 +2459,7 @@ async function compartirPropuesta() {
 
                       }
 
-                      className="w-16 border border-gray-300 rounded-md px-2 py-1 bg-white text-gray-900"
+                      className="w-16 border border-gray-300 dark:border-slate-600 rounded-md px-2 py-1 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                     />
 
@@ -2467,7 +2467,7 @@ async function compartirPropuesta() {
 
                 )}
 
-                <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm text-gray-800 dark:text-slate-200 cursor-pointer">
 
                   <input
 
@@ -2489,7 +2489,7 @@ async function compartirPropuesta() {
 
                   />
 
-                  <span className="relative w-9 h-5 rounded-full bg-gray-300 transition-colors peer-checked:bg-green-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
+                  <span className="relative w-9 h-5 rounded-full bg-gray-300 dark:bg-slate-600 transition-colors peer-checked:bg-green-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
 
                   Tiene BAF?
 
@@ -2525,7 +2525,7 @@ async function compartirPropuesta() {
 
               }
 
-              className="text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium"
+              className="text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-950/35 hover:bg-red-100 dark:hover:bg-red-900 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium"
 
             >
 
@@ -2539,7 +2539,7 @@ async function compartirPropuesta() {
 
             {lineas.length === 0 && (
 
-              <div className="bg-white border border-gray-200 rounded-xl p-6 text-gray-400 italic">
+              <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-6 text-gray-400 dark:text-slate-400 italic">
 
                 Sin líneas móviles configuradas
 
@@ -2555,7 +2555,7 @@ async function compartirPropuesta() {
 
                   key={linea.id}
 
-                  className="bg-white border border-gray-200 rounded-lg px-3 py-2.5"
+                  className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg px-3 py-2.5"
 
                 >
 
@@ -2565,7 +2565,7 @@ async function compartirPropuesta() {
 
                     <div>
 
-                      <label className="block text-xs text-gray-500 mb-0.5">
+                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                         Plan
 
@@ -2591,7 +2591,7 @@ async function compartirPropuesta() {
 
                         }
 
-                        className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                        className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                       >
 
@@ -2640,7 +2640,7 @@ async function compartirPropuesta() {
                     {/* CANTIDAD */}
                     {!ventaSincronizada && (
                       <div>
-                        <label className="block text-xs text-gray-500 mb-0.5">
+                        <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
                           Cant.
                         </label>
                         <input
@@ -2656,7 +2656,7 @@ async function compartirPropuesta() {
                               Math.min(999, Math.max(1, Number(e.target.value) || 1))
                             )
                           }
-                          className="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm bg-white text-gray-900 text-center"
+                          className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 text-center"
                         />
                       </div>
                     )}
@@ -2665,7 +2665,7 @@ async function compartirPropuesta() {
 
                     <div>
 
-                      <label className="block text-xs text-gray-500 mb-0.5">
+                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                         Tipo
 
@@ -2695,7 +2695,7 @@ async function compartirPropuesta() {
 
                         }
 
-                        className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                        className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                       >
 
@@ -2743,7 +2743,7 @@ async function compartirPropuesta() {
 
                       }
 
-                      className="h-8 w-full sm:w-9 px-2 border border-gray-300 rounded-md text-gray-500 hover:text-red-600 hover:border-red-300"
+                      className="h-8 w-full sm:w-9 px-2 border border-gray-300 dark:border-slate-600 rounded-md text-gray-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-200 hover:border-red-300"
 
                     >
 
@@ -2754,11 +2754,11 @@ async function compartirPropuesta() {
                   </div>
 
                   {linea.tipo === 'LINEA NUEVA' && esPlanFwa(linea.plan) && (
-                    <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                      <div className="text-sm font-bold text-amber-900">
+                    <div className="mt-2 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 p-3">
+                      <div className="text-sm font-bold text-amber-900 dark:text-amber-200">
                         Pago del Módem FWA 5G
                       </div>
-                      <div className="mt-1 text-xs text-amber-800">
+                      <div className="mt-1 text-xs text-amber-800 dark:text-amber-200">
                         Cargo único: {dinero(Number(linea.precioModem || modemFwa?.precio || 0))}
                       </div>
                       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -2771,7 +2771,7 @@ async function compartirPropuesta() {
                               e.target.value
                             )
                           }
-                          className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                          className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
                         >
                           <option value="">Seleccionar forma de pago</option>
                           <option value="CONTRA_FACTURA">Contra Factura en Cuotas (sujeto a scoring)</option>
@@ -2798,7 +2798,7 @@ async function compartirPropuesta() {
                                 Math.max(1, Number(e.target.value))
                               )
                             }
-                            className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                            className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
                           />
                         )}
                       </div>
@@ -2807,9 +2807,9 @@ async function compartirPropuesta() {
 
                   {ventaSincronizada && linea.tipo !== 'LINEA NUEVA' && linea.portabilidades[0] && (
 
-                    <div className="mt-1.5 pt-1.5 border-t border-gray-100">
+                    <div className="mt-1.5 pt-1.5 border-t border-gray-100 dark:border-slate-700">
 
-                      <div className="mb-1 text-xs font-medium text-gray-600">
+                      <div className="mb-1 text-xs font-medium text-gray-600 dark:text-slate-300">
 
                         NIM a Portar
 
@@ -2851,7 +2851,7 @@ async function compartirPropuesta() {
 
                           }
 
-                          className={`min-w-0 w-full border rounded-md px-2 py-1 text-sm bg-white text-gray-900 ${
+                          className={`min-w-0 w-full border rounded-md px-2 py-1 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 ${
 
                             linea.portabilidades[0].nim !== '' &&
 
@@ -2859,7 +2859,7 @@ async function compartirPropuesta() {
 
                               ? 'border-red-400'
 
-                              : 'border-gray-300'
+                              : 'border-gray-300 dark:border-slate-600'
 
                           }`}
 
@@ -2885,7 +2885,7 @@ async function compartirPropuesta() {
 
                           }
 
-                          className="w-full border border-gray-300 rounded-md px-2 py-1 text-sm bg-white text-gray-900"
+                          className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2 py-1 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                         >
 
@@ -2901,7 +2901,7 @@ async function compartirPropuesta() {
 
                         !nimValido(linea.portabilidades[0].nim) && (
 
-                          <div className="mt-1 text-[11px] text-red-600">
+                          <div className="mt-1 text-[11px] text-red-600 dark:text-red-300">
 
                             Debe tener 10 dígitos y no comenzar con 0 ni 5.
 
@@ -2949,9 +2949,9 @@ async function compartirPropuesta() {
 
                   serviciosInternet.length >= 2
 
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    ? 'bg-gray-100 dark:bg-slate-900 text-gray-400 dark:text-slate-400 cursor-not-allowed'
 
-                    : 'text-red-600 bg-red-50 hover:bg-red-100'
+                    : 'text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-950/35 hover:bg-red-100 dark:hover:bg-red-900'
 
                 }`}
 
@@ -2967,7 +2967,7 @@ async function compartirPropuesta() {
 
               {serviciosInternet.length === 0 && (
 
-                <div className="bg-white border border-gray-200 rounded-xl p-6 text-gray-400 italic">
+                <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-6 text-gray-400 dark:text-slate-400 italic">
 
                   Sin servicios de Internet configurados
 
@@ -2983,7 +2983,7 @@ async function compartirPropuesta() {
 
                     key={servicio.id}
 
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2.5"
+                    className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg px-3 py-2.5"
 
                   >
 
@@ -2991,7 +2991,7 @@ async function compartirPropuesta() {
 
                       <div>
 
-                        <label className="block text-xs text-gray-500 mb-0.5">
+                        <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                           Internet {indice + 1}
 
@@ -3013,7 +3013,7 @@ async function compartirPropuesta() {
 
                           }
 
-                          className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                          className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                         >
 
@@ -3073,7 +3073,7 @@ async function compartirPropuesta() {
 
                         }
 
-                        className="h-8 w-full sm:w-9 px-2 border border-gray-300 rounded-md text-gray-500 hover:text-red-600 hover:border-red-300"
+                        className="h-8 w-full sm:w-9 px-2 border border-gray-300 dark:border-slate-600 rounded-md text-gray-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-200 hover:border-red-300"
 
                       >
 
@@ -3131,7 +3131,7 @@ async function compartirPropuesta() {
 
                 />
 
-                <span className="relative w-9 h-5 rounded-full bg-gray-300 transition-colors peer-checked:bg-green-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
+                <span className="relative w-9 h-5 rounded-full bg-gray-300 dark:bg-slate-600 transition-colors peer-checked:bg-green-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4" />
 
               </label>
 
@@ -3139,7 +3139,7 @@ async function compartirPropuesta() {
 
             {tvActivo && (
 
-              <div className="bg-white border border-gray-200 rounded-lg px-3 py-2.5">
+              <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg px-3 py-2.5">
 
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4">
 
@@ -3153,7 +3153,7 @@ async function compartirPropuesta() {
 
                     </div>
 
-                    <div className="text-sm text-gray-500 mt-1">
+                    <div className="text-sm text-gray-500 dark:text-slate-400 mt-1">
 
                       Incluye 1 decodificador sin cargo
 
@@ -3183,7 +3183,7 @@ async function compartirPropuesta() {
 
                 <div className="mt-4">
 
-                  <label className="block text-xs text-gray-500 mb-0.5">
+                  <label className="block text-xs text-gray-500 dark:text-slate-400 mb-0.5">
 
                     Decodificadores adicionales
 
@@ -3211,7 +3211,7 @@ async function compartirPropuesta() {
 
                     }
 
-                    className="w-full border border-gray-300 rounded-md px-2.5 py-1.5 text-sm bg-white text-gray-900"
+                    className="w-full border border-gray-300 dark:border-slate-600 rounded-md px-2.5 py-1.5 text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100"
 
                   >
 
@@ -3237,7 +3237,7 @@ async function compartirPropuesta() {
 
                   </select>
 
-                  <div className="text-sm text-gray-500 mt-2">
+                  <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
 
                     Cada deco adicional:{' '}
 
@@ -3261,7 +3261,7 @@ async function compartirPropuesta() {
 
                   </div>
 
-                  <div className="text-xs text-gray-400 mt-1">
+                  <div className="text-xs text-gray-400 dark:text-slate-400 mt-1">
 
                     Máximo 3 decodificadores: 1 incluido sin cargo y hasta 2 adicionales.
 
@@ -3279,9 +3279,9 @@ async function compartirPropuesta() {
 
           <div className="mt-4">
 
-            <div className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+            <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl px-4 py-3">
 
-              <label className="flex items-center gap-2 text-sm font-medium text-gray-900">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-slate-100">
 
                 <input
 
@@ -3323,7 +3323,7 @@ async function compartirPropuesta() {
 
               </h2>
 
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-400 dark:text-slate-400">
 
                 Autogestión
 
@@ -3331,13 +3331,13 @@ async function compartirPropuesta() {
 
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl p-3">
+            <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-3">
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
 
                 <div>
 
-                  <div className="text-xs font-semibold text-gray-500 uppercase mb-1">
+                  <div className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase mb-1">
 
                     Datos
 
@@ -3367,9 +3367,9 @@ async function compartirPropuesta() {
 
                 </div>
 
-                <div className="sm:border-l sm:border-gray-200 sm:pl-4">
+                <div className="sm:border-l sm:border-gray-200 dark:sm:border-slate-700 sm:pl-4">
 
-                  <div className="text-xs font-semibold text-gray-500 uppercase mb-1">
+                  <div className="text-xs font-semibold text-gray-500 dark:text-slate-400 uppercase mb-1">
 
                     TV
 
@@ -3401,7 +3401,7 @@ async function compartirPropuesta() {
 
               </div>
 
-              <div className="border-t border-gray-100 mt-1 pt-1 text-[10px] text-gray-400">
+              <div className="border-t border-gray-100 dark:border-slate-700 mt-1 pt-1 text-[10px] text-gray-400 dark:text-slate-400">
 
                 Valores informativos · No se suman a la propuesta.
 
@@ -3419,9 +3419,9 @@ async function compartirPropuesta() {
 
         ================================================== */}
 
-        <aside className="bg-white border border-gray-200 rounded-2xl p-3 sm:p-4 shadow-sm h-fit lg:sticky lg:top-3">
+        <aside className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-2xl p-3 sm:p-4 shadow-sm h-fit lg:sticky lg:top-3">
 
-          <div ref={propuestaRef}>
+          <div ref={propuestaRef} className="bg-white text-gray-900 [color-scheme:light] dark:rounded-xl dark:p-3">
 
           <div className="border-b border-gray-200 pb-2 mb-3">
 
@@ -4416,7 +4416,7 @@ async function compartirPropuesta() {
 
           </div>
 
-          <div className="border-t border-gray-100 mt-3 pt-3">
+          <div className="border-t border-gray-100 dark:border-slate-700 mt-3 pt-3">
 
             <div className="grid grid-cols-3 gap-2">
 
@@ -4444,7 +4444,7 @@ async function compartirPropuesta() {
 
                 disabled={exportando}
 
-                className="rounded-md bg-white border border-gray-300 text-gray-800 font-medium text-xs sm:text-sm px-2 sm:px-3 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rounded-md bg-white dark:bg-slate-800 border border-gray-300 dark:border-slate-600 text-gray-800 dark:text-slate-200 font-medium text-xs sm:text-sm px-2 sm:px-3 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
 
               >
 

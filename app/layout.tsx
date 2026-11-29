@@ -23,9 +23,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="es"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.theme=localStorage.getItem('pgl-tema-global')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}" }} />
+      </head>
       <body className="min-h-full flex flex-col">
           {children}
           <WebchatPGL />

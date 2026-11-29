@@ -405,7 +405,7 @@ export default async function MisVentasPage({
   })
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Usuario'}
@@ -415,18 +415,18 @@ export default async function MisVentasPage({
 
       <div className="mx-auto max-w-7xl p-4 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Mis Ventas</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Mis Ventas</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Una venta puede contener uno o varios servicios.
           </p>
         </div>
 
         <form
           method="get"
-          className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-[1fr_180px_auto]"
+          className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 sm:grid-cols-[1fr_180px_auto]"
         >
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Buscar
             </label>
             <input
@@ -434,18 +434,18 @@ export default async function MisVentasPage({
               name="q"
               defaultValue={params?.q ?? ''}
               placeholder="Cliente, DNI, teléfono, operación o producto"
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Servicio
             </label>
             <select
               name="tipo"
               defaultValue={filtroTipo}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               <option value="BAF">Internet / BAF</option>
@@ -464,7 +464,7 @@ export default async function MisVentasPage({
 
             <a
               href="/mis-ventas"
-              className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+              className="rounded-lg border border-gray-300 dark:border-slate-600 px-4 py-2 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700"
             >
               Limpiar
             </a>
@@ -473,15 +473,15 @@ export default async function MisVentasPage({
 
         <ExportarMisVentas />
 
-        <div className="mb-3 text-sm text-gray-500">
+        <div className="mb-3 text-sm text-gray-500 dark:text-slate-400">
           {ventas.length} {ventas.length === 1 ? 'venta' : 'ventas'}
         </div>
 
         {/* DESKTOP */}
-        <div className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white md:block">
+        <div className="hidden overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 md:block">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+              <thead className="bg-gray-50 dark:bg-slate-950 text-xs uppercase text-gray-500 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Fecha</th>
                   <th className="px-4 py-3">Cliente</th>
@@ -492,7 +492,7 @@ export default async function MisVentasPage({
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
                 {ventas.map((operacion: any) => {
                   const productos =
                     productosPorOperacion.get(operacion.id_operacion) ?? []
@@ -504,22 +504,22 @@ export default async function MisVentasPage({
                   return (
                     <tr
                       key={operacion.id_operacion}
-                      className="align-top hover:bg-gray-50"
+                      className="align-top hover:bg-gray-50 dark:hover:bg-slate-700"
                     >
-                      <td className="whitespace-nowrap px-4 py-4 text-gray-600">
+                      <td className="whitespace-nowrap px-4 py-4 text-gray-600 dark:text-slate-300">
                         {fechaArgentina(operacion.fecha_hora)}
                       </td>
 
                       <td className="px-4 py-4">
-                        <div className="font-medium text-gray-900">
+                        <div className="font-medium text-gray-900 dark:text-slate-100">
                           {nombreCliente(operacion.cliente)}
                         </div>
-                        <div className="mt-1 font-mono text-[11px] text-gray-400">
+                        <div className="mt-1 font-mono text-[11px] text-gray-400 dark:text-slate-400">
                           {operacion.id_operacion}
                         </div>
                       </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 text-gray-600">
+                      <td className="whitespace-nowrap px-4 py-4 text-gray-600 dark:text-slate-300">
                         {operacion.cliente?.tipo_documento
                           ? `${operacion.cliente.tipo_documento} `
                           : ''}
@@ -530,7 +530,7 @@ export default async function MisVentasPage({
                         {esNuevaArquitectura ? (
                           <div className="space-y-2">
                             {etiquetaOperacion(productos) && (
-                              <div className="mb-2 text-sm font-bold text-gray-800">
+                              <div className="mb-2 text-sm font-bold text-gray-800 dark:text-slate-200">
                                 {etiquetaOperacion(productos)}
                               </div>
                             )}
@@ -540,17 +540,17 @@ export default async function MisVentasPage({
                                 key={producto.id}
                                 className="flex flex-wrap items-center gap-2"
                               >
-                                <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
+                                <span className="rounded-full bg-gray-100 dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:text-slate-300">
                                   {etiquetaTipoProducto(producto.tipo_producto)}
                                 </span>
-                                <span className="text-sm text-gray-700">
+                                <span className="text-sm text-gray-700 dark:text-slate-300">
                                   {producto.plan_snapshot || '-'}
                                 </span>
                               </div>
                             ))}
 
                             {contexto?.es_conexion_full && (
-                              <div className="pt-1 text-xs font-semibold text-green-700">
+                              <div className="pt-1 text-xs font-semibold text-green-700 dark:text-green-300">
                                 Conexión Full ·{' '}
                                 {contexto.modalidad_conexion_full === 'BAF_NUEVO'
                                   ? 'BAF nuevo'
@@ -560,10 +560,10 @@ export default async function MisVentasPage({
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
+                            <span className="rounded-full bg-gray-100 dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:text-slate-300">
                               {tipoLegacyVisible(operacion)}
                             </span>
-                            <span className="text-gray-600">
+                            <span className="text-gray-600 dark:text-slate-300">
                               {productoLegacyVisible(operacion)}
                             </span>
                           </div>
@@ -583,7 +583,7 @@ export default async function MisVentasPage({
 
                               return (
                                 <div key={producto.id} className="text-xs">
-                                  <div className="font-medium text-gray-700">
+                                  <div className="font-medium text-gray-700 dark:text-slate-300">
                                     {etiquetaTipoProducto(producto.tipo_producto)}:{' '}
                                     {bloqueado
                                       ? 'Pendiente de habilitación'
@@ -592,7 +592,7 @@ export default async function MisVentasPage({
                                   {bloqueado &&
                                     estado?.motivo ===
                                       'BAF_NUEVO_PENDIENTE_OT' && (
-                                      <div className="mt-0.5 text-amber-700">
+                                      <div className="mt-0.5 text-amber-700 dark:text-amber-300">
                                         Falta OT del BAF
                                       </div>
                                     )}
@@ -601,7 +601,7 @@ export default async function MisVentasPage({
                             })}
                           </div>
                         ) : (
-                          <span className="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700">
+                          <span className="rounded-full border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-gray-700 dark:text-slate-300">
                             {estadoLegacyVisible(operacion)}
                           </span>
                         )}
@@ -631,7 +631,7 @@ export default async function MisVentasPage({
                   <tr>
                     <td
                       colSpan={6}
-                      className="px-4 py-10 text-center text-gray-500"
+                      className="px-4 py-10 text-center text-gray-500 dark:text-slate-400"
                     >
                       No se encontraron ventas.
                     </td>
@@ -653,30 +653,30 @@ export default async function MisVentasPage({
             return (
               <div
                 key={operacion.id_operacion}
-                className="rounded-2xl border border-gray-200 bg-white p-4"
+                className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="font-semibold text-gray-900">
+                    <div className="font-semibold text-gray-900 dark:text-slate-100">
                       {nombreCliente(operacion.cliente)}
                     </div>
-                    <div className="mt-1 text-xs text-gray-500">
+                    <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                       {fechaArgentina(operacion.fecha_hora)}
                     </div>
                   </div>
 
                   {contexto?.es_conexion_full ? (
-                    <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+                    <span className="rounded-full bg-green-50 dark:bg-green-950/35 px-2.5 py-1 text-xs font-semibold text-green-700 dark:text-green-300">
                       Conexión Full
                     </span>
                   ) : !esNuevaArquitectura ? (
-                    <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
+                    <span className="rounded-full bg-gray-100 dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:text-slate-300">
                       {tipoLegacyVisible(operacion)}
                     </span>
                   ) : null}
                 </div>
 
-                <div className="mt-3 text-xs text-gray-400">
+                <div className="mt-3 text-xs text-gray-400 dark:text-slate-400">
                   {operacion.cliente?.tipo_documento || 'Documento'} ·{' '}
                   {operacion.cliente?.dni || '-'}
                 </div>
@@ -693,20 +693,20 @@ export default async function MisVentasPage({
                       return (
                         <div
                           key={producto.id}
-                          className="rounded-xl border border-gray-100 bg-gray-50 p-3"
+                          className="rounded-xl border border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-3"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <div className="font-semibold text-gray-800">
+                            <div className="font-semibold text-gray-800 dark:text-slate-200">
                               {etiquetaTipoProducto(producto.tipo_producto)}
                             </div>
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-gray-500 dark:text-slate-400">
                               {producto.plan_snapshot || '-'}
                             </div>
                           </div>
 
                           <div
                             className={`mt-1 text-xs ${
-                              bloqueado ? 'text-amber-700' : 'text-gray-500'
+                              bloqueado ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500 dark:text-slate-400'
                             }`}
                           >
                             {bloqueado
@@ -719,19 +719,19 @@ export default async function MisVentasPage({
                       )
                     })
                   ) : (
-                    <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
-                      <div className="font-semibold text-gray-800">
+                    <div className="rounded-xl border border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-3">
+                      <div className="font-semibold text-gray-800 dark:text-slate-200">
                         {productoLegacyVisible(operacion)}
                       </div>
-                      <div className="mt-1 text-xs text-gray-500">
+                      <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                         {estadoLegacyVisible(operacion)}
                       </div>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-4 border-t border-gray-100 pt-3">
-                  <div className="mb-2 truncate font-mono text-[10px] text-gray-400">
+                <div className="mt-4 border-t border-gray-100 dark:border-slate-700 pt-3">
+                  <div className="mb-2 truncate font-mono text-[10px] text-gray-400 dark:text-slate-400">
                     {operacion.id_operacion}
                   </div>
                   <div className="flex flex-col items-stretch gap-2">
@@ -754,7 +754,7 @@ export default async function MisVentasPage({
           })}
 
           {ventas.length === 0 && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+            <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center text-gray-500 dark:text-slate-400">
               No se encontraron ventas.
             </div>
           )}

@@ -49,10 +49,10 @@ function Campo({
 }) {
   return (
     <div className={ancho ? 'sm:col-span-2' : ''}>
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-400">
+      <div className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-slate-400">
         {label}
       </div>
-      <div className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
+      <div className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800 dark:text-slate-200">
         {mostrar(value)}
       </div>
     </div>
@@ -60,7 +60,7 @@ function Campo({
 }
 
 const inputClass =
-  'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-red-500'
+  'w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100 outline-none focus:border-red-500'
 
 export default async function SuperPedidoDetalle({
   params,
@@ -327,7 +327,7 @@ export default async function SuperPedidoDetalle({
   const esRellamado = tipo?.codigo === 'RELLAMADO_VENTA_GESTION'
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Usuario'}
@@ -337,22 +337,22 @@ export default async function SuperPedidoDetalle({
       <div className="mx-auto max-w-6xl p-4 sm:p-8">
         <div className="mb-6 flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Detalle de Pedido</h1>
-            <p className="mt-1 text-sm text-gray-500">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Detalle de Pedido</h1>
+            <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
               {p.codigo || `Pedido #${p.id}`} · {tipo?.nombre || '-'}
             </p>
           </div>
 
           <a
             href="/super/pedidos"
-            className="text-sm font-medium text-gray-600 hover:text-gray-900"
+            className="text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100"
           >
             Volver a Pedidos
           </a>
         </div>
 
         {sp.ok ? (
-          <div className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          <div className="mb-5 rounded-xl border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/35 px-4 py-3 text-sm text-green-800 dark:text-green-200">
             {sp.ok === 'tomado'
               ? 'Pedido asignado correctamente.'
               : 'Gestión guardada correctamente.'}
@@ -360,16 +360,16 @@ export default async function SuperPedidoDetalle({
         ) : null}
 
         {sp.error ? (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div className="mb-5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/35 px-4 py-3 text-sm text-red-800 dark:text-red-200">
             {sp.error}
           </div>
         ) : null}
 
         <div className="space-y-5">
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-gray-900">Pedido</h2>
-              <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Pedido</h2>
+              <span className="rounded-full border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/35 px-3 py-1 text-xs font-medium text-red-700 dark:text-red-300">
                 SUPER · gestión habilitada
               </span>
             </div>
@@ -382,10 +382,10 @@ export default async function SuperPedidoDetalle({
             </div>
 
             {!p.responsable_id ? (
-              <form action={tomarPedido} className="mt-5 border-t border-gray-100 pt-4">
+              <form action={tomarPedido} className="mt-5 border-t border-gray-100 dark:border-slate-700 pt-4">
                 <button
                   type="submit"
-                  className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                  className="rounded-lg border border-red-300 dark:border-red-800 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/35"
                 >
                   Tomar Pedido
                 </button>
@@ -394,19 +394,19 @@ export default async function SuperPedidoDetalle({
           </section>
 
           <form action={guardarGestion} className="space-y-5">
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
                 Datos del Pedido
               </h2>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-1 block text-sm font-medium text-gray-700">DNI</span>
+                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">DNI</span>
                   <input name="dni" defaultValue={p.dni || ''} className={inputClass} />
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-sm font-medium text-gray-700">
+                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                     Teléfono *
                   </span>
                   <input
@@ -422,7 +422,7 @@ export default async function SuperPedidoDetalle({
                 {!esRellamado ? (
                   <>
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Tipo domicilio
                       </span>
                       <select
@@ -439,7 +439,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Domicilio
                       </span>
                       <input
@@ -450,7 +450,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Nombre edificio
                       </span>
                       <input
@@ -461,7 +461,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Cant. unidades F
                       </span>
                       <input
@@ -472,7 +472,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Cant. pisos
                       </span>
                       <input
@@ -483,7 +483,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Cant. torres
                       </span>
                       <input
@@ -494,7 +494,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Administrador
                       </span>
                       <input
@@ -505,7 +505,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Teléfono administrador
                       </span>
                       <input
@@ -518,7 +518,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Correo administrador
                       </span>
                       <input
@@ -530,7 +530,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Encargado
                       </span>
                       <input
@@ -541,7 +541,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Teléfono encargado
                       </span>
                       <input
@@ -554,7 +554,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Correo encargado
                       </span>
                       <input
@@ -566,7 +566,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Permisos acceso
                       </span>
                       <input
@@ -577,7 +577,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Planos
                       </span>
                       <input
@@ -588,7 +588,7 @@ export default async function SuperPedidoDetalle({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Cant. preventas
                       </span>
                       <input
@@ -671,7 +671,7 @@ export default async function SuperPedidoDetalle({
                 )}
 
                 <label className="block sm:col-span-2">
-                  <span className="mb-1 block text-sm font-medium text-gray-700">
+                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                     Observaciones vendedor
                   </span>
                   <textarea
@@ -684,12 +684,12 @@ export default async function SuperPedidoDetalle({
               </div>
             </section>
 
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">Gestión</h2>
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Gestión</h2>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-1 block text-sm font-medium text-gray-700">
+                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                     Estado
                   </span>
                   <select
@@ -711,7 +711,7 @@ export default async function SuperPedidoDetalle({
                   <input type="hidden" name="wo" value={p.wo || ''} />
                 ) : (
                   <label className="block">
-                    <span className="mb-1 block text-sm font-medium text-gray-700">WO</span>
+                    <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">WO</span>
                     <input name="wo" defaultValue={p.wo || ''} className={inputClass} />
                   </label>
                 )}
@@ -724,10 +724,10 @@ export default async function SuperPedidoDetalle({
                       value={p.fecha_ok ? String(p.fecha_ok).slice(0, 10) : ''}
                     />
                     <div className="block">
-                      <span className="mb-1 block text-sm font-medium text-gray-700">
+                      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                         Fecha Gestión
                       </span>
-                      <div className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-gray-700">
+                      <div className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-gray-700 dark:text-slate-300">
                         {p.fecha_gestion
                           ? new Intl.DateTimeFormat('es-AR', {
                               timeZone: 'America/Argentina/Buenos_Aires',
@@ -745,7 +745,7 @@ export default async function SuperPedidoDetalle({
                   </>
                 ) : (
                   <label className="block">
-                    <span className="mb-1 block text-sm font-medium text-gray-700">
+                    <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                       Fecha OK
                     </span>
                     <input
@@ -758,7 +758,7 @@ export default async function SuperPedidoDetalle({
                 )}
 
                 <label className="block sm:col-span-2">
-                  <span className="mb-1 block text-sm font-medium text-gray-700">
+                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                     Observaciones gestión
                   </span>
                   <textarea
@@ -770,7 +770,7 @@ export default async function SuperPedidoDetalle({
                 </label>
               </div>
 
-              <div className="mt-5 flex justify-end border-t border-gray-100 pt-4">
+              <div className="mt-5 flex justify-end border-t border-gray-100 dark:border-slate-700 pt-4">
                 <button
                   type="submit"
                   className="rounded-lg bg-red-600 px-5 py-2.5 font-semibold text-white hover:bg-red-700"
@@ -781,13 +781,13 @@ export default async function SuperPedidoDetalle({
             </section>
           </form>
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
               Historial de estados
             </h2>
 
             {(historialEstados ?? []).length === 0 ? (
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-gray-500 dark:text-slate-400">
                 Sin cambios de estado registrados.
               </div>
             ) : (
@@ -795,27 +795,27 @@ export default async function SuperPedidoDetalle({
                 {(historialEstados ?? []).map((h: any) => (
                   <div
                     key={h.id}
-                    className="rounded-xl border border-gray-200 bg-gray-50 p-4"
+                    className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-4"
                   >
                     <div className="flex justify-between gap-3">
-                      <div className="font-semibold text-gray-900">Estado</div>
-                      <div className="text-xs text-gray-500">
+                      <div className="font-semibold text-gray-900 dark:text-slate-100">Estado</div>
+                      <div className="text-xs text-gray-500 dark:text-slate-400">
                         {fechaArgentina(h.created_at)}
                       </div>
                     </div>
 
-                    <div className="mt-2 text-sm text-gray-700">
+                    <div className="mt-2 text-sm text-gray-700 dark:text-slate-300">
                       {h.estado_anterior_nombre || estado(h.estado_anterior_id)} →{' '}
                       <b>{h.estado_nuevo_nombre || estado(h.estado_nuevo_id)}</b>
                     </div>
 
                     {h.observacion ? (
-                      <div className="mt-2 text-sm text-gray-600">
+                      <div className="mt-2 text-sm text-gray-600 dark:text-slate-300">
                         Observación: {h.observacion}
                       </div>
                     ) : null}
 
-                    <div className="mt-1 text-xs text-gray-500">
+                    <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                       {h.actor_nombre || perfil(h.actor_user_id)}
                       {h.actor_rol ? ` · ${h.actor_rol}` : ''}
                     </div>
@@ -825,13 +825,13 @@ export default async function SuperPedidoDetalle({
             )}
           </section>
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
               Historial general
             </h2>
 
             {(historialGeneral ?? []).length === 0 ? (
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-gray-500 dark:text-slate-400">
                 Sin cambios generales registrados.
               </div>
             ) : (
@@ -839,28 +839,28 @@ export default async function SuperPedidoDetalle({
                 {(historialGeneral ?? []).map((h: any) => (
                   <div
                     key={h.id}
-                    className="rounded-xl border border-gray-200 bg-gray-50 p-4"
+                    className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-4"
                   >
                     <div className="flex justify-between gap-3">
-                      <div className="font-semibold text-gray-900">
+                      <div className="font-semibold text-gray-900 dark:text-slate-100">
                         {h.campo || h.evento || 'Modificación'}
                       </div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-gray-500 dark:text-slate-400">
                         {fechaArgentina(h.created_at)}
                       </div>
                     </div>
 
-                    <div className="mt-2 text-sm text-gray-700">
+                    <div className="mt-2 text-sm text-gray-700 dark:text-slate-300">
                       {mostrar(h.valor_anterior)} → <b>{mostrar(h.valor_nuevo)}</b>
                     </div>
 
-                    <div className="mt-1 text-xs text-gray-500">
+                    <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                       {h.actor_nombre || perfil(h.actor_user_id)}
                       {h.actor_rol ? ` · ${h.actor_rol}` : ''}
                     </div>
 
                     {h.observacion ? (
-                      <div className="mt-2 text-sm text-gray-600">
+                      <div className="mt-2 text-sm text-gray-600 dark:text-slate-300">
                         Observación: {h.observacion}
                       </div>
                     ) : null}

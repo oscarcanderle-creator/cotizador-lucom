@@ -315,32 +315,32 @@ export default function EditorReportMaker() {
   return (
     <div className="space-y-3">
       {/* REPORTMAKER_COMPACTO_V1 */}
-      <section className="rounded-xl border bg-white p-3 sm:p-4">
-        <h2 className="text-lg font-semibold text-gray-900">Mis bandejas de ReportMaker</h2>
-        <p className="mt-1 text-sm text-gray-600">Guardá y recuperá negocios, columnas, período y filtros AND/OR.</p>
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Mis bandejas de ReportMaker</h2>
+        <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">Guardá y recuperá negocios, columnas, período y filtros AND/OR.</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <select aria-label="Bandeja guardada" value={bandejaSeleccionada} onChange={e => aplicarBandeja(e.target.value)}
-            className="w-full rounded-lg border p-2 text-gray-900">
+            className="w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800">
             <option value="">Seleccionar bandeja guardada</option>
             {bandejas.map(b => <option key={b.id} value={b.id}>{b.nombre}</option>)}
           </select>
           <input aria-label="Nombre de la bandeja" value={nombreBandeja} maxLength={60}
             onChange={e => setNombreBandeja(e.target.value)} placeholder="Nombre de la nueva bandeja"
-            className="w-full rounded-lg border p-2 text-gray-900" />
+            className="w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800" />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={guardarBandeja} disabled={procesandoBandeja || !nombreBandeja.trim()}
             className="rounded-lg bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-50">Guardar nueva bandeja</button>
           <button type="button" onClick={eliminarBandeja} disabled={procesandoBandeja || !bandejaSeleccionada}
-            className="rounded-lg border border-red-700 px-4 py-2 text-sm text-red-700 disabled:opacity-50">Eliminar seleccionada</button>
+            className="rounded-lg border border-red-700 px-4 py-2 text-sm text-red-700 disabled:opacity-50 dark:text-red-300">Eliminar seleccionada</button>
         </div>
-        {mensajeBandeja && <p role="status" className="mt-3 text-sm text-gray-700">{mensajeBandeja}</p>}
+        {mensajeBandeja && <p role="status" className="mt-3 text-sm text-gray-700 dark:text-slate-300">{mensajeBandeja}</p>}
       </section>
-      <section className="rounded-xl border bg-white p-3 sm:p-4">
-        <h2 className="text-lg font-semibold text-gray-900">
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
           1. Seleccionar negocio
         </h2>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
           Podés seleccionar uno, dos o todos los negocios.
         </p>
 
@@ -348,7 +348,7 @@ export default function EditorReportMaker() {
           {NEGOCIOS.map(negocio => (
             <label
               key={negocio.id}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2"
+              className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 dark:border-slate-700"
             >
               <input
                 type="checkbox"
@@ -356,10 +356,10 @@ export default function EditorReportMaker() {
                 onChange={() => alternarNegocio(negocio.id)}
               />
               <span>
-                <span className="block font-medium text-gray-900">
+                <span className="block font-medium text-gray-900 dark:text-slate-100">
                   {negocio.nombre}
                 </span>
-                <span className="text-sm text-gray-500">
+                <span className="text-sm text-gray-500 dark:text-slate-400">
                   {negocio.descripcion}
                 </span>
               </span>
@@ -368,12 +368,12 @@ export default function EditorReportMaker() {
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-3 sm:p-4">
-        <h2 className="text-lg font-semibold text-gray-900">
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
           2. Seleccionar campos
         </h2>
 
-        <div className="mt-2 flex flex-wrap gap-4 text-sm text-gray-800">
+        <div className="mt-2 flex flex-wrap gap-4 text-sm text-gray-800 dark:text-slate-200">
           <label className="flex items-center gap-2">
             <input
               type="radio"
@@ -395,7 +395,7 @@ export default function EditorReportMaker() {
 
         {!todosCampos ? (
           <>
-            <p className="mt-4 text-sm text-gray-500">
+            <p className="mt-4 text-sm text-gray-500 dark:text-slate-400">
               Columnas seleccionadas: {columnas.length} de {CAMPOS.length}
             </p>
 
@@ -403,7 +403,7 @@ export default function EditorReportMaker() {
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
               placeholder="Buscar campo..."
-              className="mt-3 w-full rounded-lg border p-2 text-gray-900"
+              className="mt-3 w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
             />
 
             <div className="mt-3 space-y-3">
@@ -419,7 +419,7 @@ export default function EditorReportMaker() {
 
                 return (
                   <div key={categoria.nombre}>
-                    <h3 className="font-semibold text-gray-900">
+                    <h3 className="font-semibold text-gray-900 dark:text-slate-100">
                       {categoria.nombre}
                     </h3>
 
@@ -427,7 +427,7 @@ export default function EditorReportMaker() {
                       {disponibles.map(campo => (
                         <label
                           key={campo.id}
-                          className="flex items-center gap-2 text-sm text-gray-800"
+                          className="flex items-center gap-2 text-sm text-gray-800 dark:text-slate-200"
                         >
                           <input
                             type="checkbox"
@@ -443,7 +443,7 @@ export default function EditorReportMaker() {
               })}
             </div>
 
-            <h3 className="mt-6 font-semibold text-gray-900">
+            <h3 className="mt-6 font-semibold text-gray-900 dark:text-slate-100">
               Orden de columnas
             </h3>
 
@@ -451,9 +451,9 @@ export default function EditorReportMaker() {
               {camposSeleccionados.map((campo, indice) => (
                 <div
                   key={campo.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border px-2 py-1"
+                  className="flex items-center justify-between gap-2 rounded-lg border px-2 py-1 dark:border-slate-700"
                 >
-                  <span className="text-sm text-gray-800">
+                  <span className="text-sm text-gray-800 dark:text-slate-200">
                     {indice + 1}. {campo.etiqueta}
                   </span>
 
@@ -462,7 +462,7 @@ export default function EditorReportMaker() {
                       type="button"
                       disabled={indice === 0}
                       onClick={() => moverColumna(indice, -1)}
-                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30"
+                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30 dark:border-slate-700 dark:text-slate-100"
                     >
                       ↑
                     </button>
@@ -470,7 +470,7 @@ export default function EditorReportMaker() {
                       type="button"
                       disabled={indice === columnas.length - 1}
                       onClick={() => moverColumna(indice, 1)}
-                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30"
+                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30 dark:border-slate-700 dark:text-slate-100"
                     >
                       ↓
                     </button>
@@ -480,42 +480,42 @@ export default function EditorReportMaker() {
             </div>
           </>
         ) : (
-          <p className="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700">
+          <p className="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700 dark:bg-slate-900 dark:text-slate-300">
             Se incluirán todos los campos disponibles del catálogo,
             sin límite de columnas.
           </p>
         )}
       </section>
 
-      <section className="rounded-xl border bg-white p-3 sm:p-4">
-        <h2 className="text-lg font-semibold text-gray-900">
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
           3. Período y filtros
         </h2>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <label className="text-sm text-gray-800">
+          <label className="text-sm text-gray-800 dark:text-slate-200">
             Desde
             <input
               type="date"
               value={desde}
               onChange={e => setDesde(e.target.value)}
-              className="mt-1 block w-full rounded border p-2 text-gray-900"
+              className="mt-1 block w-full rounded border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
             />
           </label>
 
-          <label className="text-sm text-gray-800">
+          <label className="text-sm text-gray-800 dark:text-slate-200">
             Hasta
             <input
               type="date"
               value={hasta}
               onChange={e => setHasta(e.target.value)}
-              className="mt-1 block w-full rounded border p-2 text-gray-900"
+              className="mt-1 block w-full rounded border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
             />
           </label>
         </div>
 
         {desde && hasta && desde > hasta && (
-          <p className="mt-2 text-sm text-red-700">
+          <p className="mt-2 text-sm text-red-700 dark:text-red-300">
             El período seleccionado no es válido.
           </p>
         )}
@@ -533,14 +533,14 @@ export default function EditorReportMaker() {
           {filtros.map((filtro, indice) => (
             <div
               key={filtro.id}
-              className="grid gap-2 rounded-lg border p-2 sm:grid-cols-4"
+              className="grid gap-2 rounded-lg border p-2 sm:grid-cols-4 dark:border-slate-700"
             >
               <select
                 value={filtro.campo}
                 onChange={e =>
                   actualizarFiltro(filtro.id, { campo: e.target.value })
                 }
-                className="rounded border p-2 text-sm text-gray-900"
+                className="rounded border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
               >
                 {CAMPOS.filter(c => CAMPOS_FILTRABLES.some(id => id === c.id)).map(c => (
                   <option key={c.id} value={c.id}>
@@ -556,7 +556,7 @@ export default function EditorReportMaker() {
                     operador: e.target.value as Filtro['operador'],
                   })
                 }
-                className="rounded border p-2 text-sm text-gray-900"
+                className="rounded border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
               >
                 <option value="igual">Es igual a</option>
                 <option value="contiene">Contiene</option>
@@ -571,16 +571,16 @@ export default function EditorReportMaker() {
                 <option value="no_uno_de">No es uno de</option>
               </select>
 
-              {opcionesParciales && <span className="text-xs text-amber-700">Opciones parciales (límite de consulta).</span>}
+              {opcionesParciales && <span className="text-xs text-amber-700 dark:text-amber-300">Opciones parciales (límite de consulta).</span>}
               {['uno_de', 'no_uno_de'].includes(filtro.operador) ? (
-                <div className="rounded-lg border p-2 text-sm text-gray-900">
+                <div className="rounded-lg border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800">
                   <input
                     value={busquedasMultiples[filtro.id] ?? ''}
                     onChange={evento => setBusquedasMultiples(actual => ({
                       ...actual, [filtro.id]: evento.target.value
                     }))}
                     placeholder="Buscar valores..."
-                    className="mb-2 w-full rounded border p-2"
+                    className="mb-2 w-full rounded border p-2 dark:border-slate-700 dark:bg-slate-800"
                   />
                   {(() => {
                     const seleccionados = filtro.valor ? filtro.valor.split('\n') : []
@@ -601,7 +601,7 @@ export default function EditorReportMaker() {
                         <div className="mb-2 flex items-center justify-between gap-2">
                           <span>{seleccionados.length} seleccionados</span>
                           <button type="button"
-                            className="rounded border px-2 py-1"
+                            className="rounded border px-2 py-1 dark:border-slate-700"
                             onClick={() => actualizarFiltro(filtro.id, {
                               valor: [...new Set([...seleccionados, ...visibles])].join('\n')
                             })}
@@ -621,26 +621,26 @@ export default function EditorReportMaker() {
                           ))}
                         </div>
                         {opcionesParciales && (
-                          <p className="mt-2 text-xs text-amber-700">
+                          <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
                             Lista parcial: seleccionar visibles no incluye valores no encontrados.
                           </p>
                         )}
                         {visibles.length === 0 && (
-                          <p className="text-xs text-gray-500">Sin coincidencias.</p>
+                          <p className="text-xs text-gray-500 dark:text-slate-400">Sin coincidencias.</p>
                         )}
                       </>
                     )
                   })()}
                 </div>
               ) : ['vacio', 'no_vacio'].includes(filtro.operador) ? (
-                <span className="rounded border bg-gray-50 p-2 text-sm text-gray-500">
+                <span className="rounded border bg-gray-50 p-2 text-sm text-gray-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
                   No requiere valor
                 </span>
               ) : filtro.operador === 'igual' && opciones[filtro.campo]?.length ? (
                 <select
                   value={filtro.valor}
                   onChange={e => actualizarFiltro(filtro.id, { valor: e.target.value })}
-                  className="rounded border p-2 text-sm text-gray-900"
+                  className="rounded border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
                 >
                   <option value="">Seleccionar valor</option>
                   {filtro.valor && !opciones[filtro.campo].includes(filtro.valor) &&
@@ -661,7 +661,7 @@ export default function EditorReportMaker() {
                           ? 'Cargando opciones...'
                           : 'Valor'
                   }
-                  className="rounded border p-2 text-sm text-gray-900"
+                  className="rounded border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
                 />
               )}
 
@@ -674,7 +674,7 @@ export default function EditorReportMaker() {
                         union: e.target.value as Union,
                       })
                     }
-                    className="min-w-0 flex-1 rounded border p-2 text-sm text-gray-900"
+                    className="min-w-0 flex-1 rounded border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
                   >
                     <option value="AND">Y</option>
                     <option value="OR">O</option>
@@ -688,7 +688,7 @@ export default function EditorReportMaker() {
                       actual.filter(f => f.id !== filtro.id)
                     )
                   }
-                  className="rounded border px-2 py-1 text-sm text-red-700"
+                  className="rounded border px-2 py-1 text-sm text-red-700 dark:border-slate-700 dark:text-red-300"
                 >
                   Quitar
                 </button>
@@ -698,15 +698,15 @@ export default function EditorReportMaker() {
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-3 sm:p-4">
-        <h2 className="text-lg font-semibold text-gray-900">
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
           4. Vista previa de operaciones
         </h2>
-        <p className="mt-2 text-sm text-gray-600">
+        <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
           Negocios: {negocios.length ? NEGOCIOS.filter(n => negocios.includes(n.id)).map(n => n.nombre).join(', ') : 'Ninguno'}
           {' · '}Columnas: {camposSeleccionados.length}
         </p>
-        <p className="mt-2 text-sm text-amber-800">
+        <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">
           Vista previa de hasta 100 coincidencias. XLSX y CSV aplican los mismos filtros y exportan hasta 10.000 registros.
         </p>
         <button
@@ -729,16 +729,16 @@ export default function EditorReportMaker() {
             {exportando === 'csv' ? 'Generando CSV...' : 'Exportar CSV'}
           </button>
         </div>
-        {errorExportacion && <p className="mt-2 text-sm text-red-700" role="alert">{errorExportacion}</p>}
+        {errorExportacion && <p className="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">{errorExportacion}</p>}
         {columnasEfectivas.some(c => !CAMPOS_DISPONIBLES.has(c)) &&
-          <p className="mt-2 text-sm text-amber-800">Para exportar, quitá los campos todavía no disponibles.</p>}
+          <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">Para exportar, quitá los campos todavía no disponibles.</p>}
 
         {!desde || !hasta ? (
-          <p className="mt-2 text-sm text-gray-600">Seleccioná las fechas Desde y Hasta para consultar.</p>
+          <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">Seleccioná las fechas Desde y Hasta para consultar.</p>
         ) : null}
-        {errorConsulta && <p className="mt-3 text-sm text-red-700" role="alert">{errorConsulta}</p>}
+        {errorConsulta && <p className="mt-3 text-sm text-red-700 dark:text-red-300" role="alert">{errorConsulta}</p>}
         {consultaRealizada && (
-          <p className="mt-3 text-sm text-gray-700" role="status">
+          <p className="mt-3 text-sm text-gray-700 dark:text-slate-300" role="status">
             {registros.length} operaciones en la vista previa (máximo 100).
             {' '}Se examinaron {examinadas} operaciones.
             {busquedaParcial && ' Se alcanzó el límite de exploración; puede haber más resultados.'}
@@ -749,7 +749,7 @@ export default function EditorReportMaker() {
             <thead>
               <tr>
                 {camposSeleccionados.map(campo => (
-                  <th key={campo.id} className="whitespace-nowrap border bg-gray-100 px-2 py-2 text-gray-900">
+                  <th key={campo.id} className="whitespace-nowrap border bg-gray-100 px-2 py-2 text-gray-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
                     {campo.etiqueta}
                   </th>
                 ))}
@@ -759,10 +759,10 @@ export default function EditorReportMaker() {
               {registros.map((registro, indice) => (
                 <tr key={String(registro.id_operacion ?? indice)}>
                   {camposSeleccionados.map(campo => (
-                    <td key={campo.id} className="whitespace-nowrap border px-2 py-1.5 text-gray-800">
+                    <td key={campo.id} className="whitespace-nowrap border px-2 py-1.5 text-gray-800 dark:border-slate-700 dark:text-slate-200">
                       {CAMPOS_DISPONIBLES.has(campo.id)
                         ? String(registro[campo.id] ?? '')
-                        : <span className="italic text-amber-700">Pendiente</span>}
+                        : <span className="italic text-amber-700 dark:text-amber-300">Pendiente</span>}
                     </td>
                   ))}
                 </tr>
@@ -771,7 +771,7 @@ export default function EditorReportMaker() {
           </table>
         </div>
         {consultaRealizada && registros.length === 0 && (
-          <p className="mt-3 text-sm text-gray-600">No se encontraron operaciones para los criterios seleccionados.</p>
+          <p className="mt-3 text-sm text-gray-600 dark:text-slate-300">No se encontraron operaciones para los criterios seleccionados.</p>
         )}
       </section>
     </div>

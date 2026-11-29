@@ -79,7 +79,7 @@ function FechaDosLineas({ fecha }: { fecha: string | null }) {
   return (
     <div className="leading-5">
       <div className="whitespace-nowrap">{fechaTexto}</div>
-      <div className="whitespace-nowrap text-xs text-gray-500">{horaTexto}</div>
+      <div className="whitespace-nowrap text-xs text-gray-500 dark:text-slate-400">{horaTexto}</div>
     </div>
   )
 }
@@ -1985,7 +1985,7 @@ export default async function GestionVentasPage({
 
     if (campo === 'tipo' || campo === 'servicios') {
       return (
-        <span className="inline-block max-w-full rounded-full bg-gray-100 px-2 py-1 text-[11px] font-semibold text-gray-700">
+        <span className="inline-block max-w-full rounded-full bg-gray-100 dark:bg-slate-800 px-2 py-1 text-[11px] font-semibold text-gray-700 dark:text-slate-300">
           {String(valor ?? '-')}
         </span>
       )
@@ -1994,7 +1994,7 @@ export default async function GestionVentasPage({
     if (['estado_vendedor', 'estado_bboo', 'estado_baf'].includes(campo)) {
       return (
         <span
-          className="inline-block max-h-10 max-w-full overflow-hidden rounded-lg border border-gray-200 bg-white px-2 py-0.5 text-[11px] leading-4 text-gray-700"
+          className="inline-block max-h-10 max-w-full overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 text-[11px] leading-4 text-gray-700 dark:text-slate-300"
           title={String(valor ?? '-')}
         >
           {String(valor ?? '-')}
@@ -2153,7 +2153,7 @@ export default async function GestionVentasPage({
 
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={
@@ -2167,10 +2167,10 @@ export default async function GestionVentasPage({
 
       <div className="mx-auto max-w-7xl p-4 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
             Gestión de Ventas
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Gestión operativa de BAF, Portabilidad y Línea Nueva.
           </p>
         </div>
@@ -2197,10 +2197,10 @@ export default async function GestionVentasPage({
 
         <form
           method="get"
-          className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-6"
+          className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 md:grid-cols-2 xl:grid-cols-6"
         >
           <div className="md:col-span-2 xl:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Buscar
             </label>
             <input
@@ -2208,43 +2208,43 @@ export default async function GestionVentasPage({
               name="q"
               defaultValue={params?.q ?? ''}
               placeholder="ID, cliente, DNI, teléfono, NIM, línea, vendedor..."
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">DNI</label>
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">DNI</label>
             <input
               type="text"
               name="dni"
               inputMode="numeric"
               defaultValue={filtroDni}
               placeholder="Buscar DNI..."
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">Teléfono</label>
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Teléfono</label>
             <input
               type="text"
               name="telefono"
               inputMode="tel"
               defaultValue={filtroTelefono}
               placeholder="Buscar teléfono..."
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             />
           </div>
 
           {!esBboo && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-gray-500">
+              <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
                 Registro
               </label>
               <select
                 name="registro"
                 defaultValue={filtroRegistro}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+                className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
               >
                 <option value="">Todos</option>
                 <option value="VENTA">Venta</option>
@@ -2254,13 +2254,13 @@ export default async function GestionVentasPage({
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Tipo
             </label>
             <select
               name="tipo"
               defaultValue={filtroTipo}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               <option value="BAF">BAF</option>
@@ -2276,13 +2276,13 @@ export default async function GestionVentasPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Vendedor
             </label>
             <select
               name="vendedor"
               defaultValue={filtroVendedor}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {vendedores.map((v) => (
@@ -2294,13 +2294,13 @@ export default async function GestionVentasPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               {esBboo ? 'BBOO asignado' : 'Responsable'}
             </label>
             <select
               name="responsable"
               defaultValue={filtroResponsable}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {responsables.map((r) => (
@@ -2312,13 +2312,13 @@ export default async function GestionVentasPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Estado
             </label>
             <select
               name="estado"
               defaultValue={filtroEstado}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {estados.map((e) => (
@@ -2355,18 +2355,18 @@ export default async function GestionVentasPage({
             </button>
             <a
               href="/gestion-ventas"
-              className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+              className="rounded-lg border border-gray-300 dark:border-slate-600 px-4 py-2 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700"
             >
               Limpiar
             </a>
           </div>
         </form>
 
-        <div className="mb-3 text-sm text-gray-500">
+        <div className="mb-3 text-sm text-gray-500 dark:text-slate-400">
           {ventas.length} {ventas.length === 1 ? 'registro' : 'registros'}
         </div>
 
-        <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white lg:block">
+        <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 lg:block">
           <table
             className="table-fixed text-left text-[13px]"
             style={{ width: `${anchoTabla}px`, minWidth: '100%' }}
@@ -2381,7 +2381,7 @@ export default async function GestionVentasPage({
               <col style={{ width: `${anchoAccion}px` }} />
             </colgroup>
 
-            <thead className="bg-gray-50 text-[11px] uppercase text-gray-500">
+            <thead className="bg-gray-50 dark:bg-slate-950 text-[11px] uppercase text-gray-500 dark:text-slate-400">
               <tr>
                 {columnasVista.map((columna: any) => (
                   <th
@@ -2396,7 +2396,7 @@ export default async function GestionVentasPage({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
               {ventas.map((operacion: any) => {
                 const esConsultaFila = operacion.clase === 'CONSULTA'
 
@@ -2410,11 +2410,11 @@ export default async function GestionVentasPage({
                   className={
                     esConsultaFila
                       ? operacion.gestionada
-                        ? 'align-top bg-green-50 hover:bg-green-100'
-                        : 'align-top bg-yellow-100 hover:bg-yellow-200'
+                        ? 'align-top bg-green-50 dark:bg-green-950/35 hover:bg-green-100 dark:hover:bg-green-900'
+                        : 'align-top bg-yellow-100 dark:bg-yellow-950/50 hover:bg-yellow-200 dark:hover:bg-yellow-900'
                       : operacion.tratada
-                        ? 'align-top bg-green-200 hover:bg-green-300'
-                        : 'align-top hover:bg-gray-50'
+                        ? 'align-top bg-green-200 dark:bg-green-950/65 hover:bg-green-300 dark:hover:bg-green-900'
+                        : 'align-top hover:bg-gray-50 dark:hover:bg-slate-700'
                   }
                 >
                   {columnasVista.map((columna: any) => (
@@ -2422,8 +2422,8 @@ export default async function GestionVentasPage({
                       key={columna.campo}
                       className={
                         columna.campo === 'vendedor'
-                          ? 'px-2 py-3 font-semibold text-gray-900'
-                          : 'px-2 py-3 text-gray-600'
+                          ? 'px-2 py-3 font-semibold text-gray-900 dark:text-slate-100'
+                          : 'px-2 py-3 text-gray-600 dark:text-slate-300'
                       }
                     >
                       {renderColumna(operacion, columna.campo)}
@@ -2441,7 +2441,7 @@ export default async function GestionVentasPage({
                             ? `/gestion-ventas/${encodeURIComponent(String(operacion.operacion_vinculada))}?consulta=${encodeURIComponent(String(operacion.id))}`
                             : `/gestion-ventas/consulta/${encodeURIComponent(String(operacion.id))}`
                         }
-                        className="whitespace-nowrap font-semibold text-amber-700 hover:text-amber-800"
+                        className="whitespace-nowrap font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200"
                       >
                         Gestionar
                       </a>
@@ -2450,7 +2450,7 @@ export default async function GestionVentasPage({
                         href={`/gestion-ventas/${encodeURIComponent(
                           operacion.id_operacion
                         )}`}
-                        className="whitespace-nowrap font-semibold text-red-600 hover:text-red-700"
+                        className="whitespace-nowrap font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                       >
                         Gestionar
                       </a>
@@ -2464,7 +2464,7 @@ export default async function GestionVentasPage({
                 <tr>
                   <td
                     colSpan={columnasVista.length + 1}
-                    className="px-4 py-10 text-center text-gray-500"
+                    className="px-4 py-10 text-center text-gray-500 dark:text-slate-400"
                   >
                     No se encontraron registros.
                   </td>
@@ -2485,27 +2485,27 @@ export default async function GestionVentasPage({
               className={
                 operacion.clase === 'CONSULTA'
                   ? operacion.gestionada
-                    ? 'rounded-2xl border border-green-100 bg-green-50 p-4 hover:bg-green-100'
-                    : 'rounded-2xl border border-yellow-200 bg-yellow-100 p-4 hover:bg-yellow-200'
+                    ? 'rounded-2xl border border-green-100 dark:border-green-800 bg-green-50 dark:bg-green-950/35 p-4 hover:bg-green-100 dark:hover:bg-green-900'
+                    : 'rounded-2xl border border-yellow-200 dark:border-yellow-800 bg-yellow-100 dark:bg-yellow-950/50 p-4 hover:bg-yellow-200 dark:hover:bg-yellow-900'
                   : operacion.tratada
-                    ? 'rounded-2xl border border-green-300 bg-green-200 p-4 hover:bg-green-300'
-                    : 'rounded-2xl border border-gray-200 bg-white p-4'
+                    ? 'rounded-2xl border border-green-300 dark:border-green-800 bg-green-200 dark:bg-green-950/65 p-4 hover:bg-green-300 dark:hover:bg-green-900'
+                    : 'rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4'
               }
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {columnasVista.map((columna: any) => (
                   <div key={columna.campo}>
-                    <div className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                    <div className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-slate-400">
                       {columna.etiqueta}
                     </div>
-                    <div className="mt-1 text-sm text-gray-700">
+                    <div className="mt-1 text-sm text-gray-700 dark:text-slate-300">
                       {renderColumna(operacion, columna.campo)}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-4 border-t border-gray-100 pt-3 text-right">
+              <div className="mt-4 border-t border-gray-100 dark:border-slate-700 pt-3 text-right">
                 {operacion.clase === 'CONSULTA' ? (
                   <a
                     href={
@@ -2516,7 +2516,7 @@ export default async function GestionVentasPage({
                         ? `/gestion-ventas/${encodeURIComponent(String(operacion.operacion_vinculada))}?consulta=${encodeURIComponent(String(operacion.id))}`
                         : `/gestion-ventas/consulta/${encodeURIComponent(String(operacion.id))}`
                     }
-                    className="text-sm font-semibold text-amber-700 hover:text-amber-800"
+                    className="text-sm font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200"
                   >
                     Gestionar
                   </a>
@@ -2525,7 +2525,7 @@ export default async function GestionVentasPage({
                     href={`/gestion-ventas/${encodeURIComponent(
                       operacion.id_operacion
                     )}`}
-                    className="text-sm font-semibold text-red-600 hover:text-red-700"
+                    className="text-sm font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
                   >
                     Gestionar
                   </a>
@@ -2535,7 +2535,7 @@ export default async function GestionVentasPage({
           ))}
 
           {ventas.length === 0 && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+            <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center text-gray-500 dark:text-slate-400">
               No se encontraron registros.
             </div>
           )}

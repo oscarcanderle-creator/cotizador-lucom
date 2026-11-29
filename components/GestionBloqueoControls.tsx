@@ -156,33 +156,33 @@ export default function GestionBloqueoControls(props: Props) {
     : null
 
   return (
-    <div className="mb-5 rounded-2xl border border-gray-200 bg-white p-4">
+    <div className="mb-5 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           {props.editando ? (
             <>
-              <div className="font-semibold text-green-700">🔒 Estás gestionando esta venta</div>
-              <div className="mt-1 text-xs text-gray-500">El bloqueo se renueva automáticamente mientras esta pantalla permanezca abierta.</div>
+              <div className="font-semibold text-green-700 dark:text-green-300">🔒 Estás gestionando esta venta</div>
+              <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">El bloqueo se renueva automáticamente mientras esta pantalla permanezca abierta.</div>
             </>
           ) : props.bloqueado ? (
             <>
-              <div className="font-semibold text-amber-700">🔒 Venta en gestión</div>
-              <div className="mt-1 text-sm text-gray-600">
+              <div className="font-semibold text-amber-700 dark:text-amber-300">🔒 Venta en gestión</div>
+              <div className="mt-1 text-sm text-gray-600 dark:text-slate-300">
                 {props.bloqueoPropio ? 'La estás gestionando vos en otra sesión.' : `La está gestionando ${props.usuarioBloqueo || 'otro usuario'}`}
                 {desde ? ` desde ${desde}.` : '.'} Podés consultarla, pero no editarla.
               </div>
             </>
           ) : (
             <>
-              <div className="font-semibold text-gray-900">Modo consulta</div>
-              <div className="mt-1 text-sm text-gray-500">Ver la venta no la bloquea. Para modificarla, iniciá una gestión exclusiva.</div>
+              <div className="font-semibold text-gray-900 dark:text-slate-100">Modo consulta</div>
+              <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">Ver la venta no la bloquea. Para modificarla, iniciá una gestión exclusiva.</div>
             </>
           )}
         </div>
 
         <div className="flex gap-2">
           {props.editando ? (
-            <button type="button" onClick={cancelar} disabled={ocupado} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            <button type="button" onClick={cancelar} disabled={ocupado} className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 disabled:opacity-50">
               Cancelar edición
             </button>
           ) : !props.bloqueado ? (
@@ -192,7 +192,7 @@ export default function GestionBloqueoControls(props: Props) {
           ) : null}
         </div>
       </div>
-      {mensaje && <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{mensaje}</div>}
+      {mensaje && <div className="mt-3 rounded-lg bg-amber-50 dark:bg-amber-950/35 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">{mensaje}</div>}
     </div>
   )
 }

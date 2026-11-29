@@ -3,6 +3,7 @@ import Image from 'next/image'
 
 import { createClient } from '../../utils/supabase/server'
 import CerrarSesion from '../CerrarSesion'
+import ThemeToggle from '../../components/ThemeToggle'
 import RegistrarResultadoEntrega from '../../components/RegistrarResultadoEntrega'
 
 function texto(valor: unknown) {
@@ -121,9 +122,9 @@ export default async function CadeteriaPage() {
   const motivosNoEntrega = motivos ?? []
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen bg-slate-50 dark:bg-slate-950">
       <header className="bg-gradient-to-r from-[#a90018] via-[#d20a22] to-[#a90018] text-white shadow-md">
-        <div className="mx-auto flex min-h-[72px] max-w-5xl items-center gap-4 px-4">
+        <div className="mx-auto flex min-h-[72px] max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
           <div className="relative h-11 w-11 shrink-0">
             <Image
               src="/branding/logo-claro.png"
@@ -137,7 +138,7 @@ export default async function CadeteriaPage() {
 
           <div className="h-9 w-px bg-white/30" />
 
-          <div className="relative h-10 w-32 shrink-0">
+          <div className="relative h-10 w-20 shrink-0 sm:w-32">
             <Image
               src="/branding/logo-lucom.png"
               alt="Grupo Lucom"
@@ -148,7 +149,7 @@ export default async function CadeteriaPage() {
             />
           </div>
 
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-2 sm:gap-4">
             <div className="hidden text-right sm:block">
               <div className="text-sm font-semibold">
                 {profile.nombre || 'Cadetería'}
@@ -156,6 +157,7 @@ export default async function CadeteriaPage() {
               <div className="text-xs text-red-100">Cadetería</div>
             </div>
 
+            <ThemeToggle />
             <div className="[&_button]:text-white [&_button]:hover:text-red-100">
               <CerrarSesion />
             </div>
@@ -164,18 +166,18 @@ export default async function CadeteriaPage() {
       </header>
 
       <section className="mx-auto max-w-5xl px-4 py-8">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="text-sm font-semibold uppercase tracking-wide text-red-600">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 shadow-sm">
+          <div className="text-sm font-semibold uppercase tracking-wide text-red-600 dark:text-red-300">
             Grupo Lucom
           </div>
 
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900">
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
                 Gestión de Cadetería
               </h1>
 
-              <p className="mt-2 text-slate-600">
+              <p className="mt-2 text-slate-600 dark:text-slate-300">
                 Entregas actualmente en distribución.
               </p>
             </div>
@@ -187,7 +189,7 @@ export default async function CadeteriaPage() {
           </div>
 
           {entregas.length === 0 ? (
-            <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
+            <div className="mt-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
               No hay entregas en distribución.
             </div>
           ) : (
@@ -195,7 +197,7 @@ export default async function CadeteriaPage() {
               {entregas.map((entrega: any) => (
                 <article
                   key={entrega.gestion_entrega_id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -204,16 +206,16 @@ export default async function CadeteriaPage() {
                           {texto(entrega.codigo_gestion)}
                         </span>
 
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                        <span className="rounded-full bg-blue-50 dark:bg-blue-950/35 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300">
                           En distribución
                         </span>
                       </div>
 
-                      <h2 className="mt-4 text-xl font-bold text-slate-900">
+                      <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-slate-100">
                         {nombreCliente(entrega)}
                       </h2>
 
-                      <div className="mt-1 text-sm text-slate-500">
+                      <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                         Operación {texto(entrega.operacion_id)}
                       </div>
 
@@ -222,50 +224,50 @@ export default async function CadeteriaPage() {
                       </div>
                     </div>
 
-                    <div className="text-sm text-slate-500">
+                    <div className="text-sm text-slate-500 dark:text-slate-400">
                       En distribución:{' '}
                       {fechaArgentina(entrega.fecha_primera_distribucion)}
                     </div>
                   </div>
 
                   <div className="mt-5 grid gap-4 md:grid-cols-2">
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-900 p-4">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         Domicilio
                       </div>
 
-                      <div className="mt-1 font-medium text-slate-900">
+                      <div className="mt-1 font-medium text-slate-900 dark:text-slate-100">
                         {domicilioEntrega(entrega)}
                       </div>
 
                       {texto(entrega.entre_calles) && (
-                        <div className="mt-2 text-sm text-slate-600">
+                        <div className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                           Entre calles: {texto(entrega.entre_calles)}
                         </div>
                       )}
 
                       {texto(entrega.datos_extras) && (
-                        <div className="mt-1 text-sm text-slate-600">
+                        <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                           {texto(entrega.datos_extras)}
                         </div>
                       )}
                     </div>
 
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-900 p-4">
+                      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         Teléfono
                       </div>
 
-                      <div className="mt-1 font-medium text-slate-900">
+                      <div className="mt-1 font-medium text-slate-900 dark:text-slate-100">
                         {texto(entrega.telefono) || '—'}
                       </div>
 
                       {texto(entrega.coordenadas) && (
                         <div className="mt-3">
-                          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                             Coordenadas
                           </div>
-                          <div className="mt-1 text-sm text-slate-700">
+                          <div className="mt-1 text-sm text-slate-700 dark:text-slate-300">
                             {texto(entrega.coordenadas)}
                           </div>
                         </div>
@@ -274,7 +276,7 @@ export default async function CadeteriaPage() {
                   </div>
 
                   <div className="mt-4">
-                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       Chips
                     </div>
 
@@ -282,7 +284,7 @@ export default async function CadeteriaPage() {
                       {entrega.chips.map((chip: any) => (
                         <span
                           key={chip.producto_operacion_id}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-700 dark:text-slate-300"
                         >
                           SIM {texto(chip.sim) || '—'}
                         </span>

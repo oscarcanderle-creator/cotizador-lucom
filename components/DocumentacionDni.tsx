@@ -168,13 +168,13 @@ export default function DocumentacionDni({
   const documentacionCompleta = completo || (frente && dorso)
 
   return (
-    <section className="border-t border-gray-200 bg-slate-50 p-5">
+    <section className="border-t border-gray-200 dark:border-slate-700 bg-slate-50 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-bold text-gray-900">
+          <div className="text-sm font-bold text-gray-900 dark:text-slate-100">
             Documentación DNI
           </div>
-          <div className="mt-1 text-xs text-gray-500">
+          <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
             Archivos privados asociados a esta línea.
           </div>
         </div>
@@ -182,8 +182,8 @@ export default function DocumentacionDni({
         <span
           className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
             documentacionCompleta
-              ? 'border-green-200 bg-green-50 text-green-700'
-              : 'border-amber-200 bg-amber-50 text-amber-800'
+              ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/35 text-green-700 dark:text-green-300'
+              : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 text-amber-800 dark:text-amber-200'
           }`}
         >
           {documentacionCompleta ? 'Completa' : 'Pendiente'}
@@ -191,11 +191,11 @@ export default function DocumentacionDni({
       </div>
 
       {cargando ? (
-        <p className="mt-4 text-sm text-gray-500">
+        <p className="mt-4 text-sm text-gray-500 dark:text-slate-400">
           Consultando documentación...
         </p>
       ) : documentos.length === 0 ? (
-        <div className="mt-4 rounded-lg border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-500">
+        <div className="mt-4 rounded-lg border border-dashed border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-4 text-sm text-gray-500 dark:text-slate-400">
           Todavía no hay documentación DNI cargada.
         </div>
       ) : (
@@ -203,13 +203,13 @@ export default function DocumentacionDni({
           {documentos.map((documento) => (
             <div
               key={documento.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2"
             >
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-gray-800">
+                <div className="text-sm font-semibold text-gray-800 dark:text-slate-200">
                   {etiquetaTipo(documento.tipo_documento)}
                 </div>
-                <div className="mt-0.5 break-all text-xs text-gray-500">
+                <div className="mt-0.5 break-all text-xs text-gray-500 dark:text-slate-400">
                   {documento.nombre_original} · {tamano(documento.tamano_bytes)} ·{' '}
                   {fechaArgentina(documento.created_at)}
                 </div>
@@ -219,7 +219,7 @@ export default function DocumentacionDni({
                 type="button"
                 onClick={() => void abrir(documento)}
                 disabled={abriendo === documento.id}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-wait disabled:opacity-50"
+                className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 disabled:cursor-wait disabled:opacity-50"
               >
                 {abriendo === documento.id ? 'Abriendo...' : 'Ver'}
               </button>
@@ -252,7 +252,7 @@ export default function DocumentacionDni({
             />
           </label>
 
-          <label className="cursor-pointer rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+          <label className="cursor-pointer rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700">
             {subiendo === 'DNI_COMPLETO' ? 'Subiendo...' : '+ PDF completo'}
             <input
               type="file"
@@ -279,7 +279,7 @@ export default function DocumentacionDni({
       )}
 
       {error && (
-        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div className="mt-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/35 px-3 py-2 text-sm text-red-700 dark:text-red-300">
           {error}
         </div>
       )}

@@ -113,14 +113,14 @@ function etiquetaEstadoLogistico(codigo: string | null | undefined) {
 function clasesEstadoLogistico(codigo: string | null | undefined) {
   const valor = String(codigo ?? '').trim().toUpperCase()
 
-  if (valor === 'ENTREGADO') return 'border-green-200 bg-green-50 text-green-800'
-  if (valor === 'REINGRESO_PENDIENTE') return 'border-amber-300 bg-amber-50 text-amber-900'
-  if (valor === 'EN_DISTRIBUCION') return 'border-blue-200 bg-blue-50 text-blue-800'
-  if (valor === 'NO_ENTREGADO') return 'border-red-200 bg-red-50 text-red-800'
-  if (valor === 'REINGRESADO') return 'border-violet-200 bg-violet-50 text-violet-800'
-  if (valor === 'LISTA_PARA_ENTREGA') return 'border-slate-300 bg-slate-100 text-slate-800'
+  if (valor === 'ENTREGADO') return 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/35 text-green-800 dark:text-green-200'
+  if (valor === 'REINGRESO_PENDIENTE') return 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200'
+  if (valor === 'EN_DISTRIBUCION') return 'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 text-blue-800 dark:text-blue-200'
+  if (valor === 'NO_ENTREGADO') return 'border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/35 text-red-800 dark:text-red-200'
+  if (valor === 'REINGRESADO') return 'border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/35 text-violet-800 dark:text-violet-200'
+  if (valor === 'LISTA_PARA_ENTREGA') return 'border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200'
 
-  return 'border-gray-200 bg-gray-50 text-gray-700'
+  return 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 text-gray-700 dark:text-slate-300'
 }
 
 function Campo({
@@ -134,10 +134,10 @@ function Campo({
 }) {
   return (
     <div className={ancho ? 'sm:col-span-2' : ''}>
-      <div className="text-xs font-medium uppercase tracking-wide text-gray-400">
+      <div className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-slate-400">
         {label}
       </div>
-      <div className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
+      <div className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800 dark:text-slate-200">
         {mostrar(value)}
       </div>
     </div>
@@ -1083,7 +1083,7 @@ export default async function DetalleVentaPage({
     }
 
     return (
-      <main className="min-h-screen bg-gray-50">
+      <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
         <AppHeader
           rol={profile.rol}
           usuario={profile.nombre?.trim() || user.email || 'Usuario'}
@@ -1101,8 +1101,8 @@ export default async function DetalleVentaPage({
                   <span className="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white">CONEXIÓN FULL</span>
                 )}
               </div>
-              <h1 className="text-2xl font-bold text-gray-900">Gestión de Venta</h1>
-              <p className="mt-1 break-all text-sm text-gray-500">Operación: {op.id_operacion}</p>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Gestión de Venta</h1>
+              <p className="mt-1 break-all text-sm text-gray-500 dark:text-slate-400">Operación: {op.id_operacion}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <a
@@ -1113,7 +1113,7 @@ export default async function DetalleVentaPage({
               </a>
               <a
                 href="/gestion-ventas"
-                className="text-sm font-medium text-gray-600 hover:text-gray-900"
+                className="text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
               >
                 Volver a Gestión de Ventas
               </a>
@@ -1122,12 +1122,12 @@ export default async function DetalleVentaPage({
 
 
           {consultaRellamado && (
-            <section className="mb-6 rounded-2xl border-2 border-blue-300 bg-blue-50 p-5">
+            <section className="mb-6 rounded-2xl border-2 border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 p-5">
               <div className="mb-4">
-                <h2 className="text-lg font-bold text-gray-900">
+                <h2 className="text-lg font-bold text-gray-900 dark:text-slate-100">
                   Rellamado de venta en gestión
                 </h2>
-                <p className="mt-1 text-sm text-gray-600">
+                <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
                   Consulta #{consultaRellamado.id}. Su calificación es independiente
                   del estado comercial de esta venta.
                 </p>
@@ -1157,12 +1157,12 @@ export default async function DetalleVentaPage({
           <div className="space-y-5">
             {puedeCorregirCargaOriginal && (
               esVendedorGestor && cargaOriginalBloqueadaPorValidacion ? (
-                <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                <div className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 p-4 text-sm text-amber-900 dark:text-amber-200">
                   <div className="font-semibold">Edición de datos de la venta bloqueada</div>
                   <div className="mt-1">La venta ya alcanzó Estado Vendedor = Venta Validada. Los datos originales no pueden modificarse.</div>
                 </div>
               ) : !puedeEditar ? (
-                <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+                <div className="rounded-2xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 p-4 text-sm text-blue-900 dark:text-blue-200">
                   <div className="font-semibold">Edición de datos de la venta disponible</div>
                   <div className="mt-1">Primero presioná Gestionar para tomar el bloqueo exclusivo. Luego podrás habilitar por separado la edición de la carga original.</div>
                 </div>
@@ -1173,8 +1173,8 @@ export default async function DetalleVentaPage({
                 />
               )
             )}
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">Operación</h2>
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Operación</h2>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Campo label="Fecha / Hora" value={fechaArgentina(op.fecha_hora)} />
                 <Campo label="Vendedor" value={op.vendedor} />
@@ -1224,8 +1224,8 @@ export default async function DetalleVentaPage({
               </section>
             )}
 
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">Cliente</h2>
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Cliente</h2>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Campo label="Apellido y Nombre" value={[clienteMulti?.apellido, clienteMulti?.nombre].filter(Boolean).join(', ')} />
                 <Campo label="Documento" value={`${clienteMulti?.tipo_documento ? `${clienteMulti.tipo_documento} ` : ''}${clienteMulti?.dni || ''}`} />
@@ -1236,8 +1236,8 @@ export default async function DetalleVentaPage({
               </div>
             </section>
 
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">Domicilio</h2>
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Domicilio</h2>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Campo label="Calle / Número" value={domicilioMulti?.calle_nro} />
                 <Campo label="Piso / Dpto" value={[domicilioMulti?.piso, domicilioMulti?.dpto].filter(Boolean).join(' / ')} />
@@ -1250,8 +1250,8 @@ export default async function DetalleVentaPage({
             </section>
 
             {contexto?.es_conexion_full === true && (
-              <section className="rounded-2xl border border-red-200 bg-red-50/40 p-5">
-                <h2 className="mb-4 text-lg font-semibold text-gray-900">Conexión Full</h2>
+              <section className="rounded-2xl border border-red-200 dark:border-red-800 bg-red-50/40 dark:bg-red-950/40 p-5">
+                <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Conexión Full</h2>
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <Campo label="Modalidad" value={contexto.modalidad_conexion_full} />
                   <Campo label="Servicios convergentes" value={contexto.cantidad_servicios} />
@@ -1262,10 +1262,10 @@ export default async function DetalleVentaPage({
               </section>
             )}
 
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold text-gray-900">Servicios contratados</h2>
-                <span className="text-xs text-gray-500">Cada producto conserva su propia gestión y Responsable.</span>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Servicios contratados</h2>
+                <span className="text-xs text-gray-500 dark:text-slate-400">Cada producto conserva su propia gestión y Responsable.</span>
               </div>
 
               <div className="space-y-5">
@@ -1303,35 +1303,35 @@ export default async function DetalleVentaPage({
                   const responsableActual = producto.responsable_id ?? gestion?.responsable_id ?? null
 
                   return (
-                    <div key={productoId} className="overflow-hidden rounded-2xl border border-gray-200 bg-gray-50/40">
-                      <div className="border-b border-gray-200 bg-white p-5">
+                    <div key={productoId} className="overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50/40 dark:bg-slate-900/60">
+                      <div className="border-b border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
                             <div className="flex flex-wrap gap-2">
                               <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${esBaf ? 'bg-gray-900 text-white' : esLineaNueva ? 'bg-green-600 text-white' : 'bg-blue-600 text-white'}`}>
                                 {esBaf ? 'BAF' : esLineaNueva ? 'LÍNEA NUEVA' : 'PORTA'}
                               </span>
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${habilitado ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900'}`}>
+                              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${habilitado ? 'bg-green-100 dark:bg-green-950/50 text-green-800 dark:text-green-200' : 'bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200'}`}>
                                 {habilitado ? 'Habilitado' : 'Pendiente de habilitación'}
                               </span>
                             </div>
-                            <h3 className="mt-3 text-lg font-semibold text-gray-900">{producto.producto_snapshot}</h3>
-                            <p className="mt-1 text-sm text-gray-600">Plan: {producto.plan_snapshot || '-'}</p>
+                            <h3 className="mt-3 text-lg font-semibold text-gray-900 dark:text-slate-100">{producto.producto_snapshot}</h3>
+                            <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">Plan: {producto.plan_snapshot || '-'}</p>
                           </div>
-                          <div className="text-right text-xs text-gray-500">
+                          <div className="text-right text-xs text-gray-500 dark:text-slate-400">
                             <div>Producto #{productoId}</div>
-                            <div className="mt-1">Responsable: <span className="font-semibold text-gray-700">{nombreResponsableProducto(responsableActual)}</span></div>
+                            <div className="mt-1">Responsable: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreResponsableProducto(responsableActual)}</span></div>
                             {!esBaf && (
                               <div className="mt-1">
-                                BBOO: <span className="font-semibold text-gray-700">{nombreBbooProducto(gestion?.bboo_id)}</span>
+                                BBOO: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreBbooProducto(gestion?.bboo_id)}</span>
                               </div>
                             )}
                           </div>
                         </div>
 
                         {!esBaf && detalle?.es_fwa === true && (
-                          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                            <div className="mb-3 text-sm font-bold text-amber-900">FWA 5G · Módem obligatorio</div>
+                          <div className="mt-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 p-4">
+                            <div className="mb-3 text-sm font-bold text-amber-900 dark:text-amber-200">FWA 5G · Módem obligatorio</div>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                               <Campo
                                 label="Precio Módem FWA"
@@ -1355,7 +1355,7 @@ export default async function DetalleVentaPage({
                         )}
 
                         {!esBaf && !habilitado && (
-                          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                          <div className="mt-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 p-4 text-sm text-amber-900 dark:text-amber-200">
                             <div className="font-semibold">Gestión móvil bloqueada</div>
                             <div className="mt-1">{habilitacion?.motivo === 'BAF_NUEVO_PENDIENTE_OT' ? 'Falta una Orden de Trabajo BAF válida de exactamente 8 dígitos.' : habilitacion?.motivo || 'El producto todavía no está habilitado.'}</div>
                             <div className="mt-1 text-xs">Motivo técnico: {habilitacion?.motivo || '-'}</div>
@@ -1400,33 +1400,33 @@ export default async function DetalleVentaPage({
                         )}
 
                         <fieldset disabled={!puedeEditarProducto}>
-                          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-lg border border-gray-200 bg-white px-3 py-2">
+                          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
                             <div>
                               {profile.rol === 'BBOO' && !esBaf ? (
                                 <>
-                                  <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">BBOO asignado</div>
-                                  <div className="mt-1 text-sm font-semibold text-gray-800">
+                                  <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">BBOO asignado</div>
+                                  <div className="mt-1 text-sm font-semibold text-gray-800 dark:text-slate-200">
                                     {nombreBbooProducto(gestion?.bboo_id)}
                                   </div>
-                                  <div className="mt-2 text-xs text-gray-500">
-                                    Responsable comercial: <span className="font-semibold text-gray-700">{nombreResponsableProducto(responsableActual)}</span>
+                                  <div className="mt-2 text-xs text-gray-500 dark:text-slate-400">
+                                    Responsable comercial: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreResponsableProducto(responsableActual)}</span>
                                   </div>
                                 </>
                               ) : (
                                 <>
-                                  <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Responsable</div>
-                                  <div className="mt-1 text-sm font-semibold text-gray-800">
+                                  <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Responsable</div>
+                                  <div className="mt-1 text-sm font-semibold text-gray-800 dark:text-slate-200">
                                     {nombreResponsableProducto(responsableActual)}
                                   </div>
-                                  <p className="mt-1 text-xs text-gray-500">
+                                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                                     Al iniciar la gestión, el Responsable se asigna automáticamente al usuario gestor.
                                   </p>
                                 </>
                               )}
                             </div>
                             <div>
-                              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Vendedor</div>
-                              <div className="mt-1 break-words text-sm font-semibold text-gray-800">
+                              <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Vendedor</div>
+                              <div className="mt-1 break-words text-sm font-semibold text-gray-800 dark:text-slate-200">
                                 {op.vendedor?.trim() || "Sin vendedor"}
                               </div>
                             </div>
@@ -1434,59 +1434,59 @@ export default async function DetalleVentaPage({
 
                           {esBaf ? (
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Estado BAF</label><select name="estado_baf_id" defaultValue={gestion?.estado_baf_id ?? ''} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100"><option value="">Sin estado</option>{(estadosBaf ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Fecha Gestión</label><div className="min-h-10 w-full rounded-lg border border-gray-300 bg-gray-200 px-3 py-2 text-sm font-medium text-gray-800 cursor-not-allowed">{fechaArgentina(gestion?.fecha_gestion ?? null)}</div></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">SDS</label><GestionInputValidado name="sds" tipo="SDS" defaultValue={gestion?.sds ?? ''} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Orden Trabajo</label><GestionInputValidado name="orden_trabajo" tipo="OT" defaultValue={gestion?.orden_trabajo ?? ''} placeholder="8 dígitos" className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /><p className="mt-1 text-xs text-gray-500">En Conexión Full con BAF nuevo, esta OT habilita automáticamente PORTA/LN.</p></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Observaciones</label><input name="linea_fija" defaultValue={gestion?.linea_fija ?? ''} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">CIA Celular</label><select name="cia_celular" defaultValue={gestion?.cia_celular ?? ''} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100"><option value="">Seleccionar compañía</option><option>CLARO</option><option>PERSONAL</option><option>MOVISTAR</option><option>TUENTI</option></select></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Estado BAF</label><select name="estado_baf_id" defaultValue={gestion?.estado_baf_id ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"><option value="">Sin estado</option>{(estadosBaf ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Fecha Gestión</label><div className="min-h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-gray-200 dark:bg-slate-700 px-3 py-2 text-sm font-medium text-gray-800 dark:text-slate-200 cursor-not-allowed">{fechaArgentina(gestion?.fecha_gestion ?? null)}</div></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">SDS</label><GestionInputValidado name="sds" tipo="SDS" defaultValue={gestion?.sds ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Orden Trabajo</label><GestionInputValidado name="orden_trabajo" tipo="OT" defaultValue={gestion?.orden_trabajo ?? ''} placeholder="8 dígitos" className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /><p className="mt-1 text-xs text-gray-500 dark:text-slate-400">En Conexión Full con BAF nuevo, esta OT habilita automáticamente PORTA/LN.</p></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Observaciones</label><input name="linea_fija" defaultValue={gestion?.linea_fija ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">CIA Celular</label><select name="cia_celular" defaultValue={gestion?.cia_celular ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"><option value="">Seleccionar compañía</option><option>CLARO</option><option>PERSONAL</option><option>MOVISTAR</option><option>TUENTI</option></select></div>
                               <input type="hidden" name="fecha_instalacion_original" value={gestion?.fecha_instalacion ?? ''} />
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Fecha Instalación</label><input type="date" name="fecha_instalacion_fecha" defaultValue={partesFechaInstalacion(gestion?.fecha_instalacion).fecha} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Turno</label><select name="fecha_instalacion_turno" defaultValue={partesFechaInstalacion(gestion?.fecha_instalacion).turno} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100"><option value="">Seleccionar turno</option><option value="Turno Mañana">Turno Mañana</option><option value="Turno Tarde">Turno Tarde</option></select></div>
-                              <div className="sm:col-span-2"><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Motivo Estado</label><textarea name="motivo_estado" defaultValue={gestion?.motivo_estado ?? ''} rows={3} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
-                              <div className="sm:col-span-2 mt-2 border-t border-gray-200 pt-4">
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Fecha Instalación</label><input type="date" name="fecha_instalacion_fecha" defaultValue={partesFechaInstalacion(gestion?.fecha_instalacion).fecha} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Turno</label><select name="fecha_instalacion_turno" defaultValue={partesFechaInstalacion(gestion?.fecha_instalacion).turno} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"><option value="">Seleccionar turno</option><option value="Turno Mañana">Turno Mañana</option><option value="Turno Tarde">Turno Tarde</option></select></div>
+                              <div className="sm:col-span-2"><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Motivo Estado</label><textarea name="motivo_estado" defaultValue={gestion?.motivo_estado ?? ''} rows={3} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
+                              <div className="sm:col-span-2 mt-2 border-t border-gray-200 dark:border-slate-700 pt-4">
                                 <div className="mb-3">
-                                  <div className="text-sm font-semibold text-gray-900">Información Claro · Reporte de Fija</div>
-                                  <div className="mt-0.5 text-xs text-gray-500">Datos informados por Claro. Se actualizan desde el Reporte de Fija y no son editables desde Gestión de Ventas.</div>
+                                  <div className="text-sm font-semibold text-gray-900 dark:text-slate-100">Información Claro · Reporte de Fija</div>
+                                  <div className="mt-0.5 text-xs text-gray-500 dark:text-slate-400">Datos informados por Claro. Se actualizan desde el Reporte de Fija y no son editables desde Gestión de Ventas.</div>
                                 </div>
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                   <div>
-                                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Estado Claro</label>
-                                    <div className="min-h-10 w-full rounded-lg border border-gray-300 bg-gray-200 px-3 py-2 text-sm font-medium text-gray-800 cursor-not-allowed">{mostrar(gestion?.estado_claro)}</div>
+                                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Estado Claro</label>
+                                    <div className="min-h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-gray-200 dark:bg-slate-700 px-3 py-2 text-sm font-medium text-gray-800 dark:text-slate-200 cursor-not-allowed">{mostrar(gestion?.estado_claro)}</div>
                                   </div>
                                   <div>
-                                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Motivo Cierre</label>
-                                    <div className="min-h-10 w-full rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm text-gray-700">{mostrar(gestion?.motivo_cierre)}</div>
+                                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Motivo Cierre</label>
+                                    <div className="min-h-10 w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">{mostrar(gestion?.motivo_cierre)}</div>
                                   </div>
                                   <div>
-                                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Fecha Cierre</label>
-                                    <div className="min-h-10 w-full rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm text-gray-700">{fechaSimple(gestion?.fecha_cierre ?? null)}</div>
+                                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Fecha Cierre</label>
+                                    <div className="min-h-10 w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">{fechaSimple(gestion?.fecha_cierre ?? null)}</div>
                                   </div>
                                 </div>
                               </div>
                             </div>
                           ) : (
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Estado Vendedor</label><select name="estado_porta_id" defaultValue={gestion?.estado_porta_id ?? ''} disabled={profile.rol === 'BBOO'} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100"><option value="">Sin estado</option>{(estadosPorta ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Estado BBOO</label><select name="estado_bboo_id" defaultValue={gestion?.estado_bboo_id ?? ''} disabled={profile.rol === 'VENDEDOR'} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100"><option value="">Sin estado</option>{(estadosBboo ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Estado Vendedor</label><select name="estado_porta_id" defaultValue={gestion?.estado_porta_id ?? ''} disabled={profile.rol === 'BBOO'} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"><option value="">Sin estado</option>{(estadosPorta ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Estado BBOO</label><select name="estado_bboo_id" defaultValue={gestion?.estado_bboo_id ?? ''} disabled={profile.rol === 'VENDEDOR'} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"><option value="">Sin estado</option>{(estadosBboo ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
                               <input type="hidden" name="bboo_id" value={profile.rol === 'BBOO' ? user.id : gestion?.bboo_id ?? ''} />
                               <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Fecha Carga STL</label>
-                                <div className="rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Fecha Carga STL</label>
+                                <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">
                                   {fechaArgentina(gestion?.fecha_carga_stl ?? null)}
                                 </div>
-                                <p className="mt-1 text-xs text-gray-500">Automática al establecer Estado BBOO = CARGADO STL.</p>
+                                <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Automática al establecer Estado BBOO = CARGADO STL.</p>
                               </div>
                               <div>
-                                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Fecha PORTA</label>
-                                <div className="rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Fecha PORTA</label>
+                                <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">
                                   {fechaArgentina(gestion?.fecha_porta ?? null)}
                                 </div>
-                                <p className="mt-1 text-xs text-gray-500">Automática al establecer Estado BBOO = ACTIVA NRO PORTADO.</p>
+                                <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Automática al establecer Estado BBOO = ACTIVA NRO PORTADO.</p>
                               </div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">SIM</label><GestionInputValidado name="sim" tipo="SIM" esEsim={String(detalle?.tipo_sim ?? '').trim().toUpperCase() === 'ESIM'} defaultValue={gestion?.sim ?? ''} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">SIM</label><GestionInputValidado name="sim" tipo="SIM" esEsim={String(detalle?.tipo_sim ?? '').trim().toUpperCase() === 'ESIM'} defaultValue={gestion?.sim ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
                               <div>
-                                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Plan</label>
+                                  <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Plan</label>
                                   {(() => {
                                     const esFwa = detalle?.es_fwa === true
                                     const guardado = String(gestion?.plan_cargado || producto.plan_snapshot || '').trim()
@@ -1503,15 +1503,15 @@ export default async function DetalleVentaPage({
                                       ? [actual, ...activos]
                                       : activos
                                     return (
-                                      <select name="plan_cargado" defaultValue={actual} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100">
+                                      <select name="plan_cargado" defaultValue={actual} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100">
                                         <option value="">Seleccionar plan</option>
                                         {opciones.map((nombre: string) => <option key={nombre} value={nombre}>{nombre}</option>)}
                                       </select>
                                     )
                                   })()}
                                 </div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">SDS</label><GestionInputValidado name="sds" tipo="SDS" defaultValue={gestion?.sds ?? ''} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">PIN / LNVA NRO</label><input name="pin_lnva_nro" defaultValue={gestion?.pin_lnva_nro ?? ''} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">SDS</label><GestionInputValidado name="sds" tipo="SDS" defaultValue={gestion?.sds ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">PIN / LNVA NRO</label><input name="pin_lnva_nro" defaultValue={gestion?.pin_lnva_nro ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
                               <GestionLogisticaChip
                                 medios={(mediosDespacho ?? []).map((m:any)=>({id:Number(m.id),nombre:String(m.nombre??'')}))}
                                 medioInicial={gestion?.medio_despacho_chip_id ?? null}
@@ -1535,12 +1535,12 @@ export default async function DetalleVentaPage({
                                 esBboo={profile.rol === 'BBOO'}
                                 puedeEditar={puedeEditarProducto}
                               />
-                              <div className="sm:col-span-2"><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Observaciones gestión</label><textarea name="observaciones_gestion" defaultValue={gestion?.observaciones_gestion ?? ''} rows={3} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 opacity-100 disabled:bg-gray-100 disabled:text-gray-700 disabled:opacity-100" /></div>
+                              <div className="sm:col-span-2"><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Observaciones gestión</label><textarea name="observaciones_gestion" defaultValue={gestion?.observaciones_gestion ?? ''} rows={3} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
                             </div>
                           )}
 
                           <div className="mt-5 flex justify-end">
-                            <button type="submit" className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-300">Guardar {esBaf ? 'BAF' : esLineaNueva ? 'Línea Nueva' : 'PORTA'}</button>
+                            <button type="submit" className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-slate-600">Guardar {esBaf ? 'BAF' : esLineaNueva ? 'Línea Nueva' : 'PORTA'}</button>
                           </div>
                         </fieldset>
                       </GestionProductoForm>
@@ -1552,27 +1552,27 @@ export default async function DetalleVentaPage({
                         />
                       )}
 
-                      <div className="border-t border-gray-200 bg-white p-5">
+                      <div className="border-t border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
                         <details>
-                          <summary className="cursor-pointer select-none text-sm font-semibold text-gray-900">
+                          <summary className="cursor-pointer select-none text-sm font-semibold text-gray-900 dark:text-slate-100">
                             Historial / Auditoría ({(historialPorProducto.get(productoId) ?? []).length})
                           </summary>
                           <div className="mt-4 space-y-3">
                             {(historialPorProducto.get(productoId) ?? []).length === 0 ? (
-                              <p className="text-sm text-gray-500">Todavía no hay cambios auditados para este producto.</p>
+                              <p className="text-sm text-gray-500 dark:text-slate-400">Todavía no hay cambios auditados para este producto.</p>
                             ) : (
                               (historialPorProducto.get(productoId) ?? []).map((evento: any) => (
-                                <div key={evento.id} className="rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                <div key={evento.id} className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-3">
                                   <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div>
-                                      <div className="text-sm font-semibold text-gray-900">{evento.etiqueta || evento.campo || evento.tipo_accion}</div>
-                                      <div className="mt-1 text-sm text-gray-700">
+                                      <div className="text-sm font-semibold text-gray-900 dark:text-slate-100">{evento.etiqueta || evento.campo || evento.tipo_accion}</div>
+                                      <div className="mt-1 text-sm text-gray-700 dark:text-slate-300">
                                         <span className="font-medium">{mostrar(evento.valor_anterior)}</span>
-                                        <span className="mx-2 text-gray-400">→</span>
+                                        <span className="mx-2 text-gray-400 dark:text-slate-400">→</span>
                                         <span className="font-medium">{mostrar(evento.valor_nuevo)}</span>
                                       </div>
                                     </div>
-                                    <div className="text-right text-xs text-gray-500">
+                                    <div className="text-right text-xs text-gray-500 dark:text-slate-400">
                                       <div>{fechaArgentina(evento.fecha_hora)}</div>
                                       <div className="mt-1">
                                         {nombresActorHistorial.get(String(evento.usuario_id)) || 'Usuario no disponible'}
@@ -1581,7 +1581,7 @@ export default async function DetalleVentaPage({
                                     </div>
                                   </div>
                                   {evento.observacion && (
-                                    <div className="mt-2 whitespace-pre-wrap text-xs text-gray-600">{evento.observacion}</div>
+                                    <div className="mt-2 whitespace-pre-wrap text-xs text-gray-600 dark:text-slate-300">{evento.observacion}</div>
                                   )}
                                 </div>
                               ))
@@ -1811,7 +1811,7 @@ export default async function DetalleVentaPage({
   )
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Usuario'}
@@ -1823,16 +1823,16 @@ export default async function DetalleVentaPage({
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="mb-2">
-              <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">
+              <span className="rounded-full bg-gray-100 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-gray-700 dark:text-slate-300">
                 {tipoVisible}
               </span>
             </div>
 
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
               Detalle de Venta
             </h1>
 
-            <p className="mt-1 break-all text-sm text-gray-500">
+            <p className="mt-1 break-all text-sm text-gray-500 dark:text-slate-400">
               Operación: {op.id_operacion}
             </p>
           </div>
@@ -1846,7 +1846,7 @@ export default async function DetalleVentaPage({
             </a>
             <a
               href="/gestion-ventas"
-              className="text-sm font-medium text-gray-600 hover:text-gray-900"
+              className="text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
             >
               Volver a Gestión de Ventas
             </a>
@@ -1854,12 +1854,12 @@ export default async function DetalleVentaPage({
         </div>
 
         {consultaRellamado && (
-          <section className="mb-6 rounded-2xl border-2 border-blue-300 bg-blue-50 p-5">
+          <section className="mb-6 rounded-2xl border-2 border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 p-5">
             <div className="mb-4">
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-slate-100">
                 Rellamado de venta en gestión
               </h2>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">
                 Consulta #{consultaRellamado.id}. Su calificación es independiente
                 del estado comercial de esta venta.
               </p>
@@ -1887,11 +1887,11 @@ export default async function DetalleVentaPage({
         />
 
         <div className="space-y-5">
-            <div className="rounded-2xl border border-red-100 bg-red-50/40 p-5">
+            <div className="rounded-2xl border border-red-100 dark:border-red-800 bg-red-50/40 dark:bg-red-950/40 p-5">
               {profile.rol === 'BBOO' && esPorta ? (
                 <>
-                  <h2 className="text-lg font-semibold text-gray-900">BBOO asignado</h2>
-                  <div className="mt-3 text-sm text-gray-700">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">BBOO asignado</h2>
+                  <div className="mt-3 text-sm text-gray-700 dark:text-slate-300">
                     BBOO actual:{' '}
                     <span className="font-semibold">
                       {bbooActualGestion?.vendedor ||
@@ -1899,9 +1899,9 @@ export default async function DetalleVentaPage({
                         (gestionPorta?.bboo_id ? 'Usuario no disponible' : 'Sin BBOO asignado')}
                     </span>
                   </div>
-                  <div className="mt-2 text-xs text-gray-500">
+                  <div className="mt-2 text-xs text-gray-500 dark:text-slate-400">
                     Responsable comercial:{' '}
-                    <span className="font-semibold text-gray-700">
+                    <span className="font-semibold text-gray-700 dark:text-slate-300">
                       {responsableActual?.vendedor ||
                         responsableActual?.nombre ||
                         (responsableActualId ? 'Usuario no disponible' : 'Sin asignar')}
@@ -1910,8 +1910,8 @@ export default async function DetalleVentaPage({
                 </>
               ) : (
                 <>
-                  <h2 className="text-lg font-semibold text-gray-900">Responsable</h2>
-                  <div className="mt-3 text-sm text-gray-700">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Responsable</h2>
+                  <div className="mt-3 text-sm text-gray-700 dark:text-slate-300">
                     Responsable actual:{' '}
                     <span className="font-semibold">
                       {responsableActual?.vendedor ||
@@ -1919,7 +1919,7 @@ export default async function DetalleVentaPage({
                         (responsableActualId ? 'Usuario no disponible' : 'Sin asignar')}
                     </span>
                   </div>
-                  <p className="mt-2 text-xs text-gray-500">
+                  <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
                     Al presionar Gestionar, la venta se asigna automáticamente al usuario gestor.
                   </p>
                 </>
@@ -1927,8 +1927,8 @@ export default async function DetalleVentaPage({
             </div>
 
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
               Operación
             </h2>
 
@@ -1981,8 +1981,8 @@ export default async function DetalleVentaPage({
             </section>
           )}
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
               Cliente
             </h2>
 
@@ -2008,8 +2008,8 @@ export default async function DetalleVentaPage({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
               Domicilio
             </h2>
 
@@ -2034,13 +2034,13 @@ export default async function DetalleVentaPage({
           {esPorta && lineasGrupo.length > 1 && (
             <section
             id="lineas-operacion"
-            className="mb-5 scroll-mt-6 rounded-2xl border border-gray-200 bg-white p-4"
+            className="mb-5 scroll-mt-6 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4"
           >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-gray-900">
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-slate-100">
                   Líneas de esta operación
                 </h2>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-gray-500 dark:text-slate-400">
                   Línea {porta?.numero_linea ?? '-'} de {lineasGrupo.length}
                 </span>
               </div>
@@ -2057,7 +2057,7 @@ export default async function DetalleVentaPage({
                       className={
                         activa
                           ? 'rounded-xl bg-gray-900 px-4 py-2 text-sm font-semibold text-white shadow-sm'
-                          : 'rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100'
+                          : 'rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 px-4 py-2 text-sm font-medium text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700'
                       }
                     >
                       Línea {linea.numero_linea} · {etiquetaTipo}
@@ -2066,7 +2066,7 @@ export default async function DetalleVentaPage({
                 })}
               </div>
 
-              <p className="mt-3 text-xs text-gray-500">
+              <p className="mt-3 text-xs text-gray-500 dark:text-slate-400">
                 Seleccioná una línea para ver y gestionar sus datos independientes.
               </p>
             </section>
@@ -2074,8 +2074,8 @@ export default async function DetalleVentaPage({
 
 
           {esBaf && (
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
                 Datos BAF
               </h2>
 
@@ -2101,8 +2101,8 @@ export default async function DetalleVentaPage({
           )}
 
           {esPorta && (
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+              <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
                 Datos {porta?.es_linea_nueva ? 'Línea Nueva' : 'PORTA'}
               </h2>
 
@@ -2144,13 +2144,13 @@ export default async function DetalleVentaPage({
             </section>
           )}
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-gray-900">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                 Gestión
               </h2>
 
-              <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs font-medium text-gray-600">
+              <span className="rounded-full border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 px-3 py-1 text-xs font-medium text-gray-600 dark:text-slate-300">
                 Gestión inicial
               </span>
             </div>
@@ -2159,7 +2159,7 @@ export default async function DetalleVentaPage({
               <form
                 id="gestion-unificada"
                 action={guardarGestionBaf}
-                className="rounded-xl border border-gray-200 bg-gray-50/50 p-4"
+                className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-900/70 p-4"
               >
                 <input type="hidden" name="id_operacion" value={op.id_operacion} />
               <input type="hidden" name="recurso_clave" value={recursoClave} />
@@ -2168,17 +2168,17 @@ export default async function DetalleVentaPage({
 
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-semibold text-gray-900">
+                    <h3 className="font-semibold text-gray-900 dark:text-slate-100">
                       Gestión BAF
                     </h3>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                       La Fecha Gestión se actualiza automáticamente al guardar.
                     </p>
                   </div>
 
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-gray-500 dark:text-slate-400">
                     Última gestión:{' '}
-                    <span className="font-medium text-gray-700">
+                    <span className="font-medium text-gray-700 dark:text-slate-300">
                       {fechaArgentina(gestionBaf?.fecha_gestion)}
                     </span>
                   </div>
@@ -2186,13 +2186,13 @@ export default async function DetalleVentaPage({
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Estado BAF
                     </label>
                     <select
                       name="estado_baf_id"
                       defaultValue={gestionBaf?.estado_baf_id ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     >
                       <option value="">Sin estado</option>
                       {(estadosBaf ?? []).map((estado: any) => (
@@ -2204,51 +2204,51 @@ export default async function DetalleVentaPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Fecha Gestión
                     </label>
-                    <div className="min-h-10 w-full rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                    <div className="min-h-10 w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">
                       {fechaArgentina(gestionBaf?.fecha_gestion ?? null)}
                     </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Prospector
                     </label>
                     <input
                       type="text"
                       name="prospector"
                       defaultValue={gestionBaf?.prospector ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Detalle Lead
                     </label>
-                    <div className="w-full rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700">
+                    <div className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-300">
                       {op.origen_dato || '-'}
                     </div>
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                       Proviene de la carga inicial de la venta y no se modifica desde Gestión.
                     </p>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       SDS
                     </label>
                     <GestionInputValidado
                       name="sds"
                       tipo="SDS"
                       defaultValue={gestionBaf?.sds ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Orden Trabajo
                     </label>
                     <GestionInputValidado
@@ -2256,30 +2256,30 @@ export default async function DetalleVentaPage({
                       tipo="OT"
                       defaultValue={gestionBaf?.orden_trabajo ?? ''}
                       placeholder="8 dígitos"
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Línea Fija
                     </label>
                     <input
                       type="text"
                       name="linea_fija"
                       defaultValue={gestionBaf?.linea_fija ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       CIA Celular
                     </label>
                     <select
                       name="cia_celular"
                       defaultValue={gestionBaf?.cia_celular ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     >
                       <option value="">Seleccionar compañía</option>
                       <option value="CLARO">CLARO</option>
@@ -2293,25 +2293,25 @@ export default async function DetalleVentaPage({
                   <input type="hidden" name="fecha_instalacion_original" value={gestionBaf?.fecha_instalacion ?? ''} />
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Fecha Instalación
                     </label>
                     <input
                       type="date"
                       name="fecha_instalacion_fecha"
                       defaultValue={partesFechaInstalacion(gestionBaf?.fecha_instalacion).fecha}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Turno
                     </label>
                     <select
                       name="fecha_instalacion_turno"
                       defaultValue={partesFechaInstalacion(gestionBaf?.fecha_instalacion).turno}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     >
                       <option value="">Seleccionar turno</option>
                       <option value="Turno Mañana">Turno Mañana</option>
@@ -2320,14 +2320,14 @@ export default async function DetalleVentaPage({
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Motivo Estado
                     </label>
                     <textarea
                       name="motivo_estado"
                       defaultValue={gestionBaf?.motivo_estado ?? ''}
                       rows={3}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -2346,7 +2346,7 @@ export default async function DetalleVentaPage({
               <form
                 id="gestion-unificada"
                 action={guardarGestionPorta}
-                className="rounded-xl border border-gray-200 bg-gray-50/50 p-4"
+                className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-900/70 p-4"
               >
                 <input type="hidden" name="id_operacion" value={op.id_operacion} />
               <input type="hidden" name="recurso_clave" value={recursoClave} />
@@ -2391,14 +2391,14 @@ export default async function DetalleVentaPage({
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Estado Vendedor
                     </label>
                     <select
                       name="estado_porta_id"
                       defaultValue={gestionPorta?.estado_porta_id ?? ''}
                       disabled={!puedeEditarEstadoVendedor}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 disabled:cursor-not-allowed disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-500 dark:disabled:text-slate-400"
                     >
                       <option value="">Sin estado</option>
                       {(estadosPorta ?? []).map((estado: any) => (
@@ -2410,14 +2410,14 @@ export default async function DetalleVentaPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Estado BBOO
                     </label>
                     <select
                       name="estado_bboo_id"
                       defaultValue={gestionPorta?.estado_bboo_id ?? ''}
                       disabled={!puedeEditarEstadoBboo}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 disabled:cursor-not-allowed disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-500 dark:disabled:text-slate-400"
                     >
                       <option value="">Sin estado</option>
                       {(estadosBboo ?? []).map((estado: any) => (
@@ -2435,19 +2435,19 @@ export default async function DetalleVentaPage({
 
                   <div className="sm:col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                         Fecha Carga STL
                       </label>
-                      <div className="rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                      <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">
                         {fechaArgentina(gestionPorta?.fecha_carga_stl)}
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                         Fecha PORTA
                       </label>
-                      <div className="rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                      <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">
                         {fechaArgentina(gestionPorta?.fecha_porta)}
                       </div>
                     </div>
@@ -2455,25 +2455,25 @@ export default async function DetalleVentaPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       SIM
                     </label>
                     <GestionInputValidado
                       name="sim"
                       tipo="SIM"
                       defaultValue={gestionPorta?.sim ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       PLAN
                     </label>
                     <select
                       name="plan_cargado"
                       defaultValue={gestionPorta?.plan_cargado || porta?.gigas_acordados || ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     >
                       <option value="">Seleccionar plan</option>
                       {(() => {
@@ -2496,31 +2496,31 @@ export default async function DetalleVentaPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       SDS
                     </label>
                     <GestionInputValidado
                       name="sds"
                       tipo="SDS"
                       defaultValue={gestionPorta?.sds ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       PIN / LNVA NRO
                     </label>
                     <input
                       type="text"
                       name="pin_lnva_nro"
                       defaultValue={gestionPorta?.pin_lnva_nro ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Documentación DNI
                     </label>
                     <select
@@ -2532,7 +2532,7 @@ export default async function DetalleVentaPage({
                             ? 'NO'
                             : ''
                       }
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     >
                       <option value="">Sin informar</option>
                       <option value="SI">SI</option>
@@ -2541,13 +2541,13 @@ export default async function DetalleVentaPage({
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Medio de despacho CHIP
                     </label>
                     <select
                       name="medio_despacho_chip_id"
                       defaultValue={gestionPorta?.medio_despacho_chip_id ?? ''}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     >
                       <option value="">Sin informar</option>
                       {(mediosDespacho ?? []).map((medio: any) => (
@@ -2558,7 +2558,7 @@ export default async function DetalleVentaPage({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Número de seguimiento
                     </label>
                     <input
@@ -2566,28 +2566,28 @@ export default async function DetalleVentaPage({
                       name="numero_seguimiento"
                       defaultValue={gestionPorta?.numero_seguimiento ?? ''}
                       placeholder="Ej.: código Andreani / Cadetería"
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Gestión Chip
                     </label>
-                    <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-500">
+                    <div className="rounded-lg border border-dashed border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-sm text-gray-500 dark:text-slate-400">
                       Pendiente de definición
                     </div>
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Observaciones gestión
                     </label>
                     <textarea
                       name="observaciones_gestion"
                       defaultValue={gestionPorta?.observaciones_gestion ?? ''}
                       rows={3}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                      className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -2603,14 +2603,14 @@ export default async function DetalleVentaPage({
               </fieldset>
             </form>
             ) : (
-              <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-500">
+              <div className="rounded-xl border border-dashed border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-slate-950 p-6 text-center text-sm text-gray-500 dark:text-slate-400">
                 Esta venta todavía no tiene datos de gestión.
               </div>
             )}
           </section>
 
-          <section className="rounded-2xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-4 text-lg font-semibold text-gray-900">
+          <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
+            <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">
               Sincronización
             </h2>
 

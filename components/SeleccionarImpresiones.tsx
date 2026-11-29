@@ -44,11 +44,11 @@ function GrupoImpresiones({ registros, titulo, action }: {
         <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-semibold">{registros.length} gestiones</span>
       </div>
       {registros.length === 0 ? (
-        <p className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500">No hay gestiones para este medio.</p>
+        <p className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 text-sm text-gray-500 dark:text-slate-400">No hay gestiones para este medio.</p>
       ) : (
         <form action={action} className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-4">
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-800 dark:text-slate-200">
               <input type="checkbox" checked={todos} onChange={e => setSeleccionados(e.target.checked ? ids.slice(0, 100) : [])} />
               Seleccionar {Math.min(ids.length, 100)} {ids.length > 100 ? 'primeras' : 'del grupo'} ({seleccionados.length} seleccionadas)
             </label>
@@ -57,21 +57,21 @@ function GrupoImpresiones({ registros, titulo, action }: {
             </button>
           </div>
           {registros.map(registro => (
-            <section key={registro.id} className="rounded-2xl border border-gray-200 bg-white p-5">
+            <section key={registro.id} className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
               <label className="flex cursor-pointer items-start gap-3">
                 <input type="checkbox" name="operacion_ids" value={registro.id} disabled={!seleccionados.includes(registro.id) && seleccionados.length >= 100} checked={seleccionados.includes(registro.id)} onChange={e => cambiar(registro.id, e.target.checked)} className="mt-1" />
                 <div className="flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">PARA PREPARAR</span>
-                    <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-900">{registro.medio}</span>
-                    <span className="text-xs text-gray-500">{registro.fecha}</span>
+                    <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">PARA PREPARAR</span>
+                    <span className="rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 text-xs font-bold text-blue-900 dark:text-blue-200">{registro.medio}</span>
+                    <span className="text-xs text-gray-500 dark:text-slate-400">{registro.fecha}</span>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900">{registro.cliente}</h3>
-                  <p className="text-sm text-gray-500">Operación {registro.id}</p>
-                  <p className="text-sm text-gray-700">{registro.domicilio}</p>
-                  <p className="text-sm text-gray-600">Contacto: {registro.telefono} · Vendedor: {registro.vendedor}</p>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">{registro.cliente}</h3>
+                  <p className="text-sm text-gray-500 dark:text-slate-400">Operación {registro.id}</p>
+                  <p className="text-sm text-gray-700 dark:text-slate-300">{registro.domicilio}</p>
+                  <p className="text-sm text-gray-600 dark:text-slate-300">Contacto: {registro.telefono} · Vendedor: {registro.vendedor}</p>
                   <div className="flex flex-wrap gap-2">{registro.chips.map((chip, i) => (
-                    <span key={i} className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">{chip.tipo === 'LINEA_NUEVA' ? 'LÍNEA NUEVA' : 'PORTA'} · SIM {chip.sim}</span>
+                    <span key={i} className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 px-3 py-2 text-xs text-gray-700 dark:text-slate-300">{chip.tipo === 'LINEA_NUEVA' ? 'LÍNEA NUEVA' : 'PORTA'} · SIM {chip.sim}</span>
                   ))}</div>
                 </div>
               </label>
