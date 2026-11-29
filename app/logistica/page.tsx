@@ -1194,7 +1194,7 @@ if (
     'Usuario'
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={nombreUsuario}
@@ -1203,11 +1203,11 @@ if (
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
             Logística
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Preparación, despacho y seguimiento de entregas de chips.
           </p>
         </div>
@@ -1231,7 +1231,7 @@ if (
                     ? bandeja.key === 'HISTORIAL'
                       ? 'border-green-700 bg-green-700 text-white'
                       : 'border-gray-900 bg-gray-900 text-white'
-                    : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-100'
+                    : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700'
                 }`}
               >
                 {bandeja.label}
@@ -1239,7 +1239,7 @@ if (
                   className={`ml-2 rounded-full px-2 py-0.5 text-xs ${
                     activa
                       ? 'bg-white/20 text-white'
-                      : 'bg-gray-100 text-gray-600'
+                      : 'bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-slate-300'
                   }`}
                 >
                   {bandeja.cantidad ?? '—'}
@@ -1249,13 +1249,13 @@ if (
           })}
         </div>
 
-        <form method="GET" action="/logistica" className="mb-6 rounded-2xl border border-gray-200 bg-white p-4">
+        <form method="GET" action="/logistica" className="mb-6 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
           <input type="hidden" name="bandeja" value={bandejaActiva} />
 
           <div className="mb-4">
             <label
               htmlFor="filtro-busqueda"
-              className="mb-1 block text-sm font-semibold text-gray-700"
+              className="mb-1 block text-sm font-semibold text-gray-700 dark:text-slate-300"
             >
               Buscar cliente, DNI, operación o GE
             </label>
@@ -1265,19 +1265,19 @@ if (
               name="buscar"
               defaultValue={buscar}
               placeholder="Nombre, apellido, DNI, ID operación o GE"
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
             />
           </div>
           <div className="flex flex-wrap items-end gap-4">
             <div>
-              <label htmlFor="filtro-transporte" className="mb-1 block text-sm font-semibold text-gray-700">
+              <label htmlFor="filtro-transporte" className="mb-1 block text-sm font-semibold text-gray-700 dark:text-slate-300">
                 Medio de despacho
               </label>
               <select
                 id="filtro-transporte"
                 name="transporte"
                 defaultValue={transporteActivo}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
               >
                 <option value="TODOS">Todos</option>
                 <option value="CADETERIA">Cadetería</option>
@@ -1285,7 +1285,7 @@ if (
               </select>
             </div>
             <div>
-              <label htmlFor="fecha-desde" className="mb-1 block text-sm font-semibold text-gray-700">
+              <label htmlFor="fecha-desde" className="mb-1 block text-sm font-semibold text-gray-700 dark:text-slate-300">
                 Desde
               </label>
               <input
@@ -1293,12 +1293,12 @@ if (
                 type="date"
                 name="fecha_desde"
                 defaultValue={fechaDesde}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label htmlFor="fecha-hasta" className="mb-1 block text-sm font-semibold text-gray-700">
+              <label htmlFor="fecha-hasta" className="mb-1 block text-sm font-semibold text-gray-700 dark:text-slate-300">
                 Hasta
               </label>
               <input
@@ -1306,7 +1306,7 @@ if (
                 type="date"
                 name="fecha_hasta"
                 defaultValue={fechaHasta}
-                className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
               />
             </div>
 
@@ -1319,15 +1319,15 @@ if (
 
             <a
               href={`/logistica?bandeja=${bandejaActiva}`}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+              className="rounded-lg border border-gray-300 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700"
             >
               Limpiar
             </a>
           </div>
         </form>
 
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3">
-          <p className="text-sm text-gray-700">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3">
+          <p className="text-sm text-gray-700 dark:text-slate-300">
             {totalRegistros === 0
               ? 'Sin registros'
               : `Mostrando ${inicioPagina + 1}–${Math.min(finPagina, totalRegistros)} de ${totalRegistros} registros`}
@@ -1337,29 +1337,29 @@ if (
             {paginaActual > 1 ? (
               <a
                 href={`/logistica?${parametrosPagina(paginaActual - 1)}`}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                className="rounded-lg border border-gray-300 dark:border-slate-600 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700"
               >
                 Anterior
               </a>
             ) : (
-              <span className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-400">
+              <span className="rounded-lg border border-gray-200 dark:border-slate-700 px-3 py-2 text-sm text-gray-400 dark:text-slate-400">
                 Anterior
               </span>
             )}
 
-            <span className="text-sm font-semibold text-gray-700">
+            <span className="text-sm font-semibold text-gray-700 dark:text-slate-300">
               Página {paginaActual} de {totalPaginas}
             </span>
 
             {paginaActual < totalPaginas ? (
               <a
                 href={`/logistica?${parametrosPagina(paginaActual + 1)}`}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                className="rounded-lg border border-gray-300 dark:border-slate-600 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-700"
               >
                 Siguiente
               </a>
             ) : (
-              <span className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-400">
+              <span className="rounded-lg border border-gray-200 dark:border-slate-700 px-3 py-2 text-sm text-gray-400 dark:text-slate-400">
                 Siguiente
               </span>
             )}
@@ -1369,11 +1369,11 @@ if (
         {bandejaActiva === 'PARA_PREPARAR' ? (
           <div className="space-y-4">
             {paraPreparar.length === 0 ? (
-              <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-                <div className="font-semibold text-gray-800">
+              <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center">
+                <div className="font-semibold text-gray-800 dark:text-slate-200">
                   No hay ventas listas para preparar.
                 </div>
-                <div className="mt-1 text-sm text-gray-500">
+                <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                   Aparecerán aquí cuando todos los chips vigentes de la venta tengan Carga STL, SIM y un mismo medio de despacho válido.
                 </div>
               </div>
@@ -1400,12 +1400,12 @@ if (
           </div>
         ) : bandejaActiva === 'LISTAS' ? (
           <div className="space-y-6">
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
               <div className="mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                   Entregas sin lote
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                   Seleccioná una o más Gestiones de Entrega del mismo medio para crear un Lote de Despacho.
                 </p>
               </div>
@@ -1426,18 +1426,18 @@ if (
               </div>
             </section>
 
-            <section className="rounded-2xl border border-gray-200 bg-white p-5">
+            <section className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5">
               <div className="mb-4">
-                <h2 className="text-lg font-semibold text-gray-900">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                   Lotes abiertos
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                   Lotes ya armados que todavía no fueron entregados al transportista.
                 </p>
               </div>
 
               {lotesAbiertos.length === 0 ? (
-                <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-500">
+                <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-5 text-sm text-gray-500 dark:text-slate-400">
                   No hay Lotes de Despacho abiertos.
                 </div>
               ) : (
@@ -1453,7 +1453,7 @@ if (
                         {lotesGrupo.map((lote: any) => (
                     <div
                       key={lote.id}
-                      className="rounded-xl border border-gray-200 bg-gray-50 p-4"
+                      className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-4"
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
@@ -1461,15 +1461,15 @@ if (
                             <span className="rounded-full bg-gray-900 px-2.5 py-1 text-xs font-semibold text-white">
                               {texto(lote.codigo_lote)}
                             </span>
-                            <span className="rounded-full bg-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-700">
+                            <span className="rounded-full bg-gray-200 dark:bg-slate-700 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:text-slate-300">
                               {texto(lote.medio?.nombre)}
                             </span>
-                            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">
+                            <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">
                               ABIERTO
                             </span>
                           </div>
 
-                          <div className="mt-3 text-sm text-gray-700">
+                          <div className="mt-3 text-sm text-gray-700 dark:text-slate-300">
                             {lote.gestiones.length}{' '}
                             {lote.gestiones.length === 1
                               ? 'entrega incorporada'
@@ -1480,7 +1480,7 @@ if (
                             {lote.gestiones.map((gestion: any) => (
                               <span
                                 key={gestion.id}
-                                className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-700"
+                                className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-gray-700 dark:text-slate-300"
                               >
                                 {texto(gestion.codigo_gestion)} ·{' '}
                                 {nombreCliente(
@@ -1493,7 +1493,7 @@ if (
                           </div>
                         </div>
 
-                        <div className="min-w-[260px] text-sm text-gray-500">
+                        <div className="min-w-[260px] text-sm text-gray-500 dark:text-slate-400">
                           <div>
                             Creado: {fechaArgentina(lote.created_at)}
                           </div>
@@ -1521,7 +1521,7 @@ if (
 
                             if (receptores.length === 0) {
                               return (
-                                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                                <div className="mt-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 p-3 text-xs font-medium text-amber-900 dark:text-amber-200">
                                   No hay usuarios activos de {etiquetaGrupo} disponibles.
                                 </div>
                               )
@@ -1541,7 +1541,7 @@ if (
                                 <div>
                                   <label
                                     htmlFor={`recibido_por_${lote.id}`}
-                                    className="block text-xs font-semibold uppercase tracking-wide text-gray-500"
+                                    className="block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400"
                                   >
                                     Receptor del lote
                                   </label>
@@ -1551,7 +1551,7 @@ if (
                                     name="recibido_por"
                                     required
                                     defaultValue=""
-                                    className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                                    className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                                   >
                                     <option value="" disabled>
                                       Seleccionar receptor
@@ -1591,8 +1591,8 @@ if (
         ) : (
           <div className="space-y-4">
             {registrosGE.length === 0 ? (
-              <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
-                <div className="font-semibold text-gray-800">
+              <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center">
+                <div className="font-semibold text-gray-800 dark:text-slate-200">
                   No hay gestiones en esta bandeja.
                 </div>
               </div>
@@ -1617,7 +1617,7 @@ if (
                 return (
                   <section
                     key={gestion.id}
-                    className="rounded-2xl border border-gray-200 bg-white p-5"
+                    className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5"
                   >
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div>
@@ -1625,28 +1625,28 @@ if (
                           <span className="rounded-full bg-gray-900 px-2.5 py-1 text-xs font-semibold text-white">
                             {texto(gestion.codigo_gestion)}
                           </span>
-                          <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-900">
+                          <span className="rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 px-2.5 py-1 text-xs font-bold text-blue-900 dark:text-blue-200">
                             {texto(gestion.estado?.nombre)}
                           </span>
-                          <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-900">
+                          <span className="rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 px-2.5 py-1 text-xs font-bold text-blue-900 dark:text-blue-200">
                             {texto(gestion.medio?.nombre)}
                           </span>
                         </div>
 
-                        <h2 className="mt-3 text-lg font-semibold text-gray-900">
+                        <h2 className="mt-3 text-lg font-semibold text-gray-900 dark:text-slate-100">
                           {nombreCliente(cliente)}
                         </h2>
 
-                        <div className="mt-1 text-sm text-gray-500">
+                        <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                           Operación {texto(gestion.operacion_id)}
                         </div>
 
-                        <div className="mt-3 text-sm text-gray-700">
+                        <div className="mt-3 text-sm text-gray-700 dark:text-slate-300">
                           {domicilioVisible(domicilio)}
                         </div>
                       </div>
 
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-gray-500 dark:text-slate-400">
                         <div>
                           Creada: {fechaArgentina(gestion.created_at)}
                         </div>
@@ -1672,10 +1672,10 @@ if (
                         {bandejaActiva === 'EN_PREPARACION' && (
                           <form action={imprimirGestiones} className="mt-4">
                             <input type="hidden" name="gestion_entrega_ids" value={gestion.id} />
-                            <button type="submit" className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-100">
+                            <button type="submit" className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-800 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700">
                               {Number(gestion.cantidad_impresiones ?? 0) > 0 ? 'Reimprimir hoja de envío' : 'Imprimir hoja de envío'}
                             </button>
-                            <div className="mt-1 text-xs text-gray-500">Solicitudes de impresión: {Number(gestion.cantidad_impresiones ?? 0)}</div>
+                            <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Solicitudes de impresión: {Number(gestion.cantidad_impresiones ?? 0)}</div>
                           </form>
                         )}
                         {bandejaActiva === 'EN_PREPARACION' && (
@@ -1742,10 +1742,10 @@ if (
                           )}
                       </div>
                     </div>
-                    <div className="mt-4 border-t border-gray-200 pt-4">
+                    <div className="mt-4 border-t border-gray-200 dark:border-slate-700 pt-4">
                       <a
                         href={`/logistica/entrega/${gestion.id}`}
-                        className="inline-flex rounded-lg border border-red-600 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50"
+                        className="inline-flex rounded-lg border border-red-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-red-700 dark:text-red-300 transition hover:bg-red-50 dark:hover:bg-red-950/35"
                       >
                         Ver detalle y comprobantes
                       </a>
