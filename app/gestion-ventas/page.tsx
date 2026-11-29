@@ -717,6 +717,17 @@ export default async function GestionVentasPage({
     return { data: datos, error: null }
   }
 
+  // Las tablas históricas están vacías actualmente. Comprobarlo en cada
+  // solicitud y conservar la consulta original si vuelven a contener datos.
+  async function consultarHistoricoPorLotes(tabla: string, columnas: string, ids: string[]) {
+    if (!ids.length) return { data: [], error: null }
+    const prueba = await admin.from(tabla).select('operacion_id').limit(1)
+    if (!prueba.error && prueba.data?.length === 0) {
+      return { data: [], error: null }
+    }
+    return consultarPorLotes(tabla, columnas, 'operacion_id', ids)
+  }
+
   // Iniciar logística en paralelo con las consultas de datos asociados.
   // Se espera el resultado más adelante, antes de construir el mapa de entregas.
   const estadosEntregaPendientes = Promise.resolve(
@@ -757,16 +768,15 @@ export default async function GestionVentasPage({
       : Promise.resolve({ data: [], error: null }),
 
     idsOperaciones.length > 0
-      ? consultarPorLotes(
+      ? consultarHistoricoPorLotes(
           'operaciones_baf',
           'operacion_id, plan, modalidad_plan',
-          'operacion_id',
           idsOperaciones
         )
       : Promise.resolve({ data: [], error: null }),
 
     idsOperaciones.length > 0
-      ? consultarPorLotes(
+      ? consultarHistoricoPorLotes(
           'operaciones_porta',
           `
           operacion_id,
@@ -777,25 +787,22 @@ export default async function GestionVentasPage({
             numero_linea,
             tipo_sim
           `,
-          'operacion_id',
           idsOperaciones
         )
       : Promise.resolve({ data: [], error: null }),
 
     idsOperaciones.length > 0
-      ? consultarPorLotes(
+      ? consultarHistoricoPorLotes(
           'gestion_baf',
           'operacion_id, responsable_id, fecha_gestion, updated_at, estado_baf_id, sds, fecha_instalacion, orden_trabajo',
-          'operacion_id',
           idsOperaciones
         )
       : Promise.resolve({ data: [], error: null }),
 
     idsOperaciones.length > 0
-      ? consultarPorLotes(
+      ? consultarHistoricoPorLotes(
           'gestion_porta',
           'operacion_id, responsable_id, updated_at, estado_porta_id, estado_bboo_id, bboo_id, medio_despacho_chip_id, fecha_carga_stl, fecha_porta, pin_lnva_nro, sim, plan_cargado, sds, numero_seguimiento',
-          'operacion_id',
           idsOperaciones
         )
       : Promise.resolve({ data: [], error: null }),
