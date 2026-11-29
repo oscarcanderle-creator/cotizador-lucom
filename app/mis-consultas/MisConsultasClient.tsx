@@ -949,15 +949,15 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
   })
 
   const inputClass =
-    'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-red-500'
-  const labelClass = 'mb-1 block text-sm font-medium text-gray-700'
+    'w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100 outline-none focus:border-red-500'
+  const labelClass = 'mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300'
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Mis Consultas</h1>
-          <p className="mt-1 text-gray-500">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Mis Consultas</h1>
+          <p className="mt-1 text-gray-500 dark:text-slate-400">
             {esAdmin
               ? 'Registrá una nueva Consulta o Pedido y consultá todos los registros ingresados.'
               : <>Registrá una nueva Consulta o Pedido y consultá los que ingresaste.{puedeGestionarVentas ? ' También podés gestionar los ingresos del equipo.' : ''}</>}
@@ -977,22 +977,22 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
         </button>
       </div>
 
-      <div className="mt-4 text-xs text-gray-400">Rol: {rol}{puedeGestionarVentas ? ' · Gestiona Ventas: Sí' : ''}</div>
+      <div className="mt-4 text-xs text-gray-400 dark:text-slate-400">Rol: {rol}{puedeGestionarVentas ? ' · Gestiona Ventas: Sí' : ''}</div>
 
       {error && (
-        <div className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="mt-5 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/35 p-3 text-sm text-red-700 dark:text-red-300">
           {error}
         </div>
       )}
 
       {mensaje && (
-        <div className="mt-5 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+        <div className="mt-5 rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/35 p-3 text-sm text-green-700 dark:text-green-300">
           {mensaje}
         </div>
       )}
 
       {mostrarFormulario && (
-        <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+        <section className="mt-6 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm sm:p-7">
           <div className="mb-6">
             <label className={labelClass}>¿Qué querés registrar?</label>
             <select
@@ -1010,7 +1010,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
 
           {tipoRegistro === 'CONSULTA' ? (
             <form onSubmit={guardarConsulta} className="space-y-6">
-              <h2 className="text-lg font-semibold text-gray-900">Nueva Consulta</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Nueva Consulta</h2>
 
               <div className="grid gap-4 md:grid-cols-2">
                 <Campo label="Tipo de Consulta *">
@@ -1042,7 +1042,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     {busquedaVentaRellamado.trim() && !operacionRellamadoId && (
                       <div className="space-y-2">
                         {ventasRellamadoFiltradas.length === 0 ? (
-                          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600">
+                          <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-3 text-sm text-gray-600 dark:text-slate-300">
                             No se encontraron ventas propias con ese criterio.
                           </div>
                         ) : (
@@ -1069,15 +1069,15 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                                       .slice(0, 10)
                                   )
                                 }}
-                                className="w-full rounded-lg border border-gray-200 bg-white p-3 text-left hover:border-red-300 hover:bg-red-50"
+                                className="w-full rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-left hover:border-red-300 hover:bg-red-50 dark:hover:bg-red-900"
                               >
-                                <div className="font-semibold text-gray-900">
+                                <div className="font-semibold text-gray-900 dark:text-slate-100">
                                   {nombreCompleto || 'Sin nombre'}
                                 </div>
-                                <div className="mt-1 text-sm text-gray-600">
+                                <div className="mt-1 text-sm text-gray-600 dark:text-slate-300">
                                   DNI {venta.cliente?.dni || 's/d'} · Tel. {venta.cliente?.telefono || 's/d'}
                                 </div>
-                                <div className="mt-1 text-xs text-gray-500">
+                                <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                                   Operación {venta.id_operacion}
                                 </div>
                               </button>
@@ -1088,14 +1088,14 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     )}
 
                     {operacionRellamadoId && (
-                      <div className="rounded-lg border border-green-200 bg-green-50 p-3">
-                        <div className="text-xs font-semibold uppercase tracking-wide text-green-700">
+                      <div className="rounded-lg border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/35 p-3">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-green-700 dark:text-green-300">
                           Venta seleccionada
                         </div>
-                        <div className="mt-1 font-semibold text-gray-900">
+                        <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">
                           {cliente || 'Sin nombre'}
                         </div>
-                        <div className="mt-1 text-sm text-gray-700">
+                        <div className="mt-1 text-sm text-gray-700 dark:text-slate-300">
                           DNI {dni || 's/d'} · Operación {operacionRellamadoId}
                         </div>
                         <button
@@ -1106,7 +1106,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                             setDni('')
                             setTelefonoConsulta('')
                           }}
-                          className="mt-2 text-sm font-semibold text-red-600 hover:text-red-700"
+                          className="mt-2 text-sm font-semibold text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200"
                         >
                           Cambiar venta
                         </button>
@@ -1184,7 +1184,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                   <input
                     value="Sin calificar"
                     readOnly
-                    className={`${inputClass} bg-gray-100 text-gray-600`}
+                    className={`${inputClass} bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-slate-300`}
                   />
                 </Campo>
               </div>
@@ -1199,7 +1199,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
             </form>
           ) : (
             <form onSubmit={guardarPedido} className="space-y-6">
-              <h2 className="text-lg font-semibold text-gray-900">Nuevo Pedido</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Nuevo Pedido</h2>
               <div className="grid gap-4 md:grid-cols-2">
                 <Campo label="Tipo de Pedido *">
                   <select required value={tipoPedidoId} onChange={(e) => { setTipoPedidoId(e.target.value); setEstadoPedidoId('') }} className={inputClass}>
@@ -1209,11 +1209,11 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                 </Campo>
 
                 <Campo label="Fecha Ingreso">
-                  <input value="Se registra automáticamente al guardar" readOnly className={`${inputClass} bg-gray-100 text-gray-600`} />
+                  <input value="Se registra automáticamente al guardar" readOnly className={`${inputClass} bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-slate-300`} />
                 </Campo>
 
                 <Campo label="Solicitante">
-                  <input value={nombreUsuario} readOnly className={`${inputClass} bg-gray-100 text-gray-600`} />
+                  <input value={nombreUsuario} readOnly className={`${inputClass} bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-slate-300`} />
                 </Campo>
 
                 <Campo label={esAmpliacionCuadraSaturada ? 'Domicilio a ampliar *' : 'Domicilio *'}>
@@ -1282,12 +1282,12 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                 <Campo label="ID Venta Cargada *">
                   <div>
                     <input required value={idVentaCargada} onChange={(e) => setIdVentaCargada(e.target.value)} className={inputClass} />
-                    <p className="mt-1 text-xs text-gray-500">pegar ID venta cargada que motiva este pedido</p>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">pegar ID venta cargada que motiva este pedido</p>
                   </div>
                 </Campo>
 
                 <Campo label="Estado Gestión">
-                  <select value={estadoPedidoId} onChange={(e) => setEstadoPedidoId(e.target.value)} disabled={!puedeGestionarPedidos || !tipoPedidoId} className={`${inputClass} disabled:bg-gray-100 disabled:text-gray-500 disabled:opacity-100`}>
+                  <select value={estadoPedidoId} onChange={(e) => setEstadoPedidoId(e.target.value)} disabled={!puedeGestionarPedidos || !tipoPedidoId} className={`${inputClass} disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-500 dark:disabled:text-slate-400 disabled:opacity-100`}>
                     <option value="">Sin calificar</option>
                     {estadosPedidoSeleccionado.map((estado) => <option key={estado.id} value={estado.id}>{estado.nombre}</option>)}
                   </select>
@@ -1307,11 +1307,11 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
       )}
 
       {(puedeGestionarConsultas || puedeGestionarPedidos) && (
-        <section className="mt-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+        <section className="mt-8 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm sm:p-7">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="text-xl font-bold text-gray-900">Gestión de Consultas y Pedidos</h2>
-              <p className="mt-1 text-sm text-gray-500">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-slate-100">Gestión de Consultas y Pedidos</h2>
+              <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                 Tomar un caso sin Responsable lo asigna a tu usuario y abre la gestión automáticamente.
               </p>
             </div>
@@ -1320,7 +1320,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
               type="button"
               onClick={() => void cargarDatos()}
               disabled={cargando}
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 disabled:opacity-50"
             >
               Actualizar
             </button>
@@ -1335,7 +1335,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                 setVistaListado('CONSULTAS')
                 cerrarGestion()
               }}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaGestion === 'CONSULTAS' ? 'bg-gray-900 text-white' : 'border bg-white text-gray-700'}`}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaGestion === 'CONSULTAS' ? 'bg-gray-900 text-white' : 'border bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300'}`}
             >
               Consultas
             </button>
@@ -1348,7 +1348,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                 setVistaListado('PEDIDOS')
                 cerrarGestion()
               }}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaGestion === 'PEDIDOS' ? 'bg-gray-900 text-white' : 'border bg-white text-gray-700'}`}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaGestion === 'PEDIDOS' ? 'bg-gray-900 text-white' : 'border bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300'}`}
             >
               Pedidos
             </button>
@@ -1372,7 +1372,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     setFiltroGestion(filtro)
                     cerrarGestion()
                   }}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold ${filtroGestion === filtro ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold ${filtroGestion === filtro ? 'bg-red-600 text-white' : 'bg-gray-100 dark:bg-slate-900 text-gray-700 dark:text-slate-300 hover:bg-gray-200'}`}
                 >
                   {etiqueta}
                 </button>
@@ -1381,15 +1381,15 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
           </div>
 
           {gestionAbierta && (
-            <div className="mt-6 rounded-2xl border-2 border-red-200 bg-red-50/40 p-4 sm:p-6">
+            <div className="mt-6 rounded-2xl border-2 border-red-200 dark:border-red-800 bg-red-50/40 dark:bg-red-950/40 p-4 sm:p-6">
               {gestionAbierta.tipo === 'CONSULTAS' && consultaEdit && (
                 <form onSubmit={guardarGestionConsulta} className="space-y-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <h3 className="text-lg font-bold text-gray-900">
+                      <h3 className="text-lg font-bold text-gray-900 dark:text-slate-100">
                         Gestionar Consulta #{consultaEdit.id}
                       </h3>
-                      <div className="mt-1 text-sm text-gray-500">
+                      <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                         {consultaEdit.tipos_consulta?.nombre || 'Consulta'} ·{' '}
                         {new Date(consultaEdit.marca_temporal).toLocaleString('es-AR')}
                       </div>
@@ -1398,7 +1398,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     <button
                       type="button"
                       onClick={cerrarGestion}
-                      className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                      className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700"
                     >
                       Cerrar
                     </button>
@@ -1507,7 +1507,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     />
                   </Campo>
 
-                  <div className="border-t border-red-100 pt-5">
+                  <div className="border-t border-red-100 dark:border-red-800 pt-5">
                     <div className="grid gap-4 md:grid-cols-2">
                       {consultaEdit.tipos_consulta?.codigo ===
                         'RELLAMADO_VENTA_GESTION' && (
@@ -1613,7 +1613,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     </div>
 
                     {consultaEdit.tipos_consulta?.codigo === 'DOMICILIO_DEUDA' && (
-                      <p className="mt-2 text-xs text-gray-500">
+                      <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
                         Deuda y Cobertura se califican de forma independiente.
                       </p>
                     )}
@@ -1632,14 +1632,14 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                 <form onSubmit={guardarGestionPedido} className="space-y-6">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                      <h3 className="text-lg font-bold text-gray-900">Gestionar {pedidoEdit.codigo || `Pedido #${pedidoEdit.id}`}</h3>
-                      <div className="mt-1 text-sm text-gray-500">{pedidoEdit.tipos_pedido?.nombre || 'Pedido'} · {new Date(pedidoEdit.marca_temporal).toLocaleString('es-AR')}</div>
+                      <h3 className="text-lg font-bold text-gray-900 dark:text-slate-100">Gestionar {pedidoEdit.codigo || `Pedido #${pedidoEdit.id}`}</h3>
+                      <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">{pedidoEdit.tipos_pedido?.nombre || 'Pedido'} · {new Date(pedidoEdit.marca_temporal).toLocaleString('es-AR')}</div>
                     </div>
-                    <button type="button" onClick={cerrarGestion} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cerrar</button>
+                    <button type="button" onClick={cerrarGestion} className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700">Cerrar</button>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
-                    <Campo label="Fecha Ingreso"><input value={new Date(pedidoEdit.marca_temporal).toLocaleString('es-AR')} readOnly className={`${inputClass} bg-gray-100 text-gray-600`} /></Campo>
+                    <Campo label="Fecha Ingreso"><input value={new Date(pedidoEdit.marca_temporal).toLocaleString('es-AR')} readOnly className={`${inputClass} bg-gray-100 dark:bg-slate-900 text-gray-600 dark:text-slate-300`} /></Campo>
                     <Campo label="Domicilio"><input value={pedidoEdit.domicilio || ''} onChange={(e) => setPedidoEdit({ ...pedidoEdit, domicilio: e.target.value })} className={inputClass} /></Campo>
                     <Campo label="Entre Calles"><input value={pedidoEdit.entre_calles || ''} onChange={(e) => setPedidoEdit({ ...pedidoEdit, entre_calles: e.target.value })} className={inputClass} /></Campo>
                     <Campo label="Barrio"><input value={pedidoEdit.barrio || ''} onChange={(e) => setPedidoEdit({ ...pedidoEdit, barrio: e.target.value })} className={inputClass} /></Campo>
@@ -1681,7 +1681,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     <Campo label="ID Venta Cargada">
                       <div>
                         <input value={pedidoEdit.id_venta_cargada || ''} onChange={(e) => setPedidoEdit({ ...pedidoEdit, id_venta_cargada: e.target.value })} className={inputClass} />
-                        <p className="mt-1 text-xs text-gray-500">pegar ID venta cargada que motiva este pedido</p>
+                        <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">pegar ID venta cargada que motiva este pedido</p>
                       </div>
                     </Campo>
 
@@ -1699,7 +1699,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                   <Campo label="Observaciones Gestión"><textarea rows={4} value={pedidoEdit.observaciones_gestion || ''} onChange={(e) => setPedidoEdit({ ...pedidoEdit, observaciones_gestion: e.target.value })} className={inputClass} /></Campo>
 
                   {estadosPedido.filter((estado) => estadoCorrespondeAPedido(estado, pedidoEdit)).length === 0 && (
-                    <p className="text-xs text-amber-700">No hay Estados configurados para este Tipo de Pedido.</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300">No hay Estados configurados para este Tipo de Pedido.</p>
                   )}
 
                   <button disabled={guardandoGestion} className="rounded-lg bg-red-600 px-5 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50">
@@ -1712,7 +1712,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
 
           <div className="mt-6">
             {cargando ? (
-              <div className="rounded-xl border bg-gray-50 p-6 text-gray-500">
+              <div className="rounded-xl border bg-gray-50 dark:bg-slate-950 p-6 text-gray-500 dark:text-slate-400">
                 Cargando gestión...
               </div>
             ) : vistaGestion === 'CONSULTAS' && puedeGestionarConsultas ? (
@@ -1727,16 +1727,16 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     className={`rounded-xl border p-5 ${
                       gestionAbierta?.tipo === 'CONSULTAS' &&
                       gestionAbierta.id === x.id
-                        ? 'border-red-300 bg-red-50'
-                        : 'border-gray-200 bg-gray-50'
+                        ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/35'
+                        : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950'
                     }`}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
-                        <div className="font-semibold text-gray-900">
+                        <div className="font-semibold text-gray-900 dark:text-slate-100">
                           Consulta #{x.id} · {x.tipos_consulta?.nombre || 'Consulta'}
                         </div>
-                        <div className="mt-1 text-sm text-gray-500">
+                        <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                           {new Date(x.marca_temporal).toLocaleString('es-AR')}
                         </div>
                       </div>
@@ -1750,7 +1750,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                       </div>
                     </div>
 
-                    <div className="mt-4 grid gap-2 text-sm text-gray-700 md:grid-cols-2">
+                    <div className="mt-4 grid gap-2 text-sm text-gray-700 dark:text-slate-300 md:grid-cols-2">
                       <div>
                         <b>Cliente:</b> {x.cliente || '-'}
                       </div>
@@ -1805,17 +1805,17 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                     className={`rounded-xl border p-5 ${
                       gestionAbierta?.tipo === 'PEDIDOS' &&
                       gestionAbierta.id === x.id
-                        ? 'border-red-300 bg-red-50'
-                        : 'border-gray-200 bg-gray-50'
+                        ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/35'
+                        : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950'
                     }`}
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
-                        <div className="font-semibold text-gray-900">
+                        <div className="font-semibold text-gray-900 dark:text-slate-100">
                           {x.codigo || `Pedido #${x.id}`} ·{' '}
                           {x.tipos_pedido?.nombre || 'Pedido'}
                         </div>
-                        <div className="mt-1 text-sm text-gray-500">
+                        <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                           {new Date(x.marca_temporal).toLocaleString('es-AR')}
                         </div>
                       </div>
@@ -1829,7 +1829,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                       </div>
                     </div>
 
-                    <div className="mt-4 grid gap-2 text-sm text-gray-700 md:grid-cols-2">
+                    <div className="mt-4 grid gap-2 text-sm text-gray-700 dark:text-slate-300 md:grid-cols-2">
                       <div><b>Domicilio:</b> {x.domicilio || '-'}</div>
                       <div><b>Barrio:</b> {x.barrio || '-'}</div>
                       <div><b>ID Venta Cargada:</b> {x.id_venta_cargada || '-'}</div>
@@ -1867,44 +1867,44 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
       )}
 
       <section className="mt-8">
-        <h2 className="mb-4 text-xl font-bold text-gray-900">{esAdmin ? 'Todos los registros' : 'Mis registros'}</h2>
+        <h2 className="mb-4 text-xl font-bold text-gray-900 dark:text-slate-100">{esAdmin ? 'Todos los registros' : 'Mis registros'}</h2>
         <div className="mb-4 flex gap-2">
           <button
             type="button"
             onClick={() => setVistaListado('CONSULTAS')}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaListado === 'CONSULTAS' ? 'bg-gray-900 text-white' : 'border bg-white text-gray-700'}`}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaListado === 'CONSULTAS' ? 'bg-gray-900 text-white' : 'border bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300'}`}
           >
             Consultas ({consultas.length})
           </button>
           <button
             type="button"
             onClick={() => setVistaListado('PEDIDOS')}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaListado === 'PEDIDOS' ? 'bg-gray-900 text-white' : 'border bg-white text-gray-700'}`}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold ${vistaListado === 'PEDIDOS' ? 'bg-gray-900 text-white' : 'border bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300'}`}
           >
             Pedidos ({pedidos.length})
           </button>
         </div>
 
         {cargando ? (
-          <div className="rounded-xl border bg-white p-6 text-gray-500">Cargando...</div>
+          <div className="rounded-xl border bg-white dark:bg-slate-800 p-6 text-gray-500 dark:text-slate-400">Cargando...</div>
         ) : vistaListado === 'CONSULTAS' ? (
           <div className="space-y-3">
             {consultas.length === 0 && <Vacio texto={esAdmin ? "No hay Consultas registradas." : "Todavía no ingresaste Consultas."} />}
             {consultas.map((x) => (
-              <article key={x.id} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <article key={x.id} className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm">
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
                   <div>
-                    <div className="font-semibold text-gray-900">
+                    <div className="font-semibold text-gray-900 dark:text-slate-100">
                       Consulta #{x.id} · {x.tipos_consulta?.nombre || 'Consulta'}
                     </div>
-                    <div className="mt-1 text-sm text-gray-500">
+                    <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                       {new Date(x.marca_temporal).toLocaleString('es-AR')}
                     </div>
                   </div>
                   <EstadosConsultaResumen consulta={x} estados={estadosConsulta} />
                 </div>
 
-                <div className="mt-4 grid gap-2 text-sm text-gray-700 md:grid-cols-2">
+                <div className="mt-4 grid gap-2 text-sm text-gray-700 dark:text-slate-300 md:grid-cols-2">
                   <div><b>Cliente:</b> {x.cliente || '-'}</div>
                   <div><b>DNI:</b> {x.dni || '-'}</div>
                   <div><b>Teléfono:</b> {x.telefono}</div>
@@ -1919,20 +1919,20 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
           <div className="space-y-3">
             {pedidos.length === 0 && <Vacio texto={esAdmin ? "No hay Pedidos registrados." : "Todavía no ingresaste Pedidos."} />}
             {pedidos.map((x) => (
-              <article key={x.id} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <article key={x.id} className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm">
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-between">
                   <div>
-                    <div className="font-semibold text-gray-900">
+                    <div className="font-semibold text-gray-900 dark:text-slate-100">
                       {x.codigo || `Pedido #${x.id}`} · {x.tipos_pedido?.nombre || 'Pedido'}
                     </div>
-                    <div className="mt-1 text-sm text-gray-500">
+                    <div className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                       {new Date(x.marca_temporal).toLocaleString('es-AR')}
                     </div>
                   </div>
                   <Estado nombre={x.estados_pedido?.nombre} />
                 </div>
 
-                <div className="mt-4 grid gap-2 text-sm text-gray-700 md:grid-cols-2">
+                <div className="mt-4 grid gap-2 text-sm text-gray-700 dark:text-slate-300 md:grid-cols-2">
                   <div><b>Domicilio:</b> {x.domicilio || '-'}</div>
                   <div><b>Barrio:</b> {x.barrio || '-'}</div>
                   <div><b>ID Venta Cargada:</b> {x.id_venta_cargada || '-'}</div>
@@ -1950,7 +1950,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-gray-700">{label}</span>
+      <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">{label}</span>
       {children}
     </label>
   )
@@ -2000,11 +2000,11 @@ function EstadosConsultaResumen({
     return (
       <div className="flex flex-wrap gap-2">
         <span className="inline-flex items-center gap-1">
-          <span className="text-xs font-semibold text-gray-500">Deuda:</span>
+          <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">Deuda:</span>
           <Estado nombre={estadoDeuda} />
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="text-xs font-semibold text-gray-500">Cobertura:</span>
+          <span className="text-xs font-semibold text-gray-500 dark:text-slate-400">Cobertura:</span>
           <Estado nombre={estadoCobertura} />
         </span>
       </div>
@@ -2016,7 +2016,7 @@ function EstadosConsultaResumen({
 
 function Estado({ nombre }: { nombre?: string | null }) {
   return (
-    <span className={`inline-flex h-fit rounded-full px-3 py-1 text-xs font-semibold ${nombre ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+    <span className={`inline-flex h-fit rounded-full px-3 py-1 text-xs font-semibold ${nombre ? 'bg-green-100 dark:bg-green-950/50 text-green-800 dark:text-green-200' : 'bg-yellow-100 dark:bg-yellow-950/50 text-yellow-800 dark:text-yellow-200'}`}>
       {nombre || 'Pendiente'}
     </span>
   )
@@ -2032,10 +2032,10 @@ function ResponsableBadge({
   const propio = responsableId === userId
   const texto = !responsableId ? 'Sin Responsable' : propio ? 'Responsable: Yo' : 'Asignada'
   const clase = !responsableId
-    ? 'bg-yellow-100 text-yellow-800'
+    ? 'bg-yellow-100 dark:bg-yellow-950/50 text-yellow-800 dark:text-yellow-200'
     : propio
-      ? 'bg-blue-100 text-blue-800'
-      : 'bg-gray-200 text-gray-700'
+      ? 'bg-blue-100 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200'
+      : 'bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-300'
 
   return (
     <span className={`inline-flex h-fit rounded-full px-3 py-1 text-xs font-semibold ${clase}`}>
@@ -2046,7 +2046,7 @@ function ResponsableBadge({
 
 function Vacio({ texto }: { texto: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
+    <div className="rounded-xl border border-dashed border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-8 text-center text-gray-500 dark:text-slate-400">
       {texto}
     </div>
   )
