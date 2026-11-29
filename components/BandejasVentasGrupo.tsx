@@ -142,11 +142,11 @@ export default function BandejasVentasGrupo({
   }
 
   return (
-    <section className="mb-4 rounded-2xl border border-gray-200 bg-white p-4">
+    <section className="mb-4 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-gray-900">Bandejas del grupo</h2>
-          <p className="mt-1 text-xs text-gray-500">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-slate-100">Bandejas del grupo</h2>
+          <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
             Guardá una combinación de filtros y recuperala con un solo clic. La búsqueda amplia no se guarda.
           </p>
         </div>
@@ -164,7 +164,7 @@ export default function BandejasVentasGrupo({
               }
             }}
             placeholder="Nombre de la bandeja..."
-            className="h-10 min-w-0 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 sm:w-64"
+            className="h-10 min-w-0 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-900 dark:text-slate-100 sm:w-64"
           />
           <button
             type="button"
@@ -179,7 +179,7 @@ export default function BandejasVentasGrupo({
       </div>
 
       {error && (
-        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <div className="mt-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/50 px-3 py-2 text-sm text-red-700 dark:text-red-200">
           {error}
         </div>
       )}
@@ -193,16 +193,16 @@ export default function BandejasVentasGrupo({
               key={bandeja.id}
               className={
                 activa
-                  ? 'flex items-center overflow-hidden rounded-lg border border-red-300 bg-red-50'
-                  : 'flex items-center overflow-hidden rounded-lg border border-gray-300 bg-white'
+                  ? 'flex items-center overflow-hidden rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50'
+                  : 'flex items-center overflow-hidden rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800'
               }
             >
               <a
                 href={hrefBandejaGrupo(bandeja)}
                 className={
                   activa
-                    ? 'px-3 py-2 text-sm font-semibold text-red-700'
-                    : 'px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50'
+                    ? 'px-3 py-2 text-sm font-semibold text-red-700 dark:text-red-200'
+                    : 'px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700'
                 }
               >
                 {bandeja.nombre}
@@ -211,7 +211,7 @@ export default function BandejasVentasGrupo({
                 type="button"
                 disabled={eliminando === bandeja.id}
                 onClick={() => eliminar(bandeja)}
-                className="border-l border-inherit px-2.5 py-2 text-sm text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                className="border-l border-inherit px-2.5 py-2 text-sm text-gray-400 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-200 disabled:opacity-40"
                 title="Eliminar bandeja"
                 aria-label={`Eliminar bandeja ${bandeja.nombre}`}
               >
@@ -222,7 +222,7 @@ export default function BandejasVentasGrupo({
         })}
 
         {ordenadas.length === 0 && (
-          <div className="text-sm text-gray-400">
+          <div className="text-sm text-gray-400 dark:text-slate-400">
             Todavía no hay bandejas guardadas.
           </div>
         )}
