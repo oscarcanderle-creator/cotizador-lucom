@@ -73,7 +73,7 @@ function FechaDosLineas({ fecha }: { fecha: string | null }) {
   return (
     <div className="leading-5">
       <div className="whitespace-nowrap">{fechaTexto}</div>
-      <div className="whitespace-nowrap text-xs text-gray-500">{horaTexto}</div>
+      <div className="whitespace-nowrap text-xs text-gray-500 dark:text-slate-400">{horaTexto}</div>
     </div>
   )
 }
@@ -959,7 +959,7 @@ export default async function SuperVentasPage({
 
     if (campo === 'tipo') {
       return (
-        <span className="inline-block max-w-full rounded-full bg-gray-100 px-2 py-1 text-[11px] font-semibold text-gray-700">
+        <span className="inline-block max-w-full rounded-full bg-gray-100 dark:bg-slate-900 px-2 py-1 text-[11px] font-semibold text-gray-700 dark:text-slate-300">
           {String(valor ?? '-')}
         </span>
       )
@@ -968,7 +968,7 @@ export default async function SuperVentasPage({
     if (['estado_vendedor', 'estado_bboo', 'estado_baf'].includes(campo)) {
       return (
         <span
-          className="inline-block max-h-10 max-w-full overflow-hidden rounded-lg border border-gray-200 bg-white px-2 py-0.5 text-[11px] leading-4 text-gray-700"
+          className="inline-block max-h-10 max-w-full overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-0.5 text-[11px] leading-4 text-gray-700 dark:text-slate-300"
           title={String(valor ?? '-')}
         >
           {String(valor ?? '-')}
@@ -1107,7 +1107,7 @@ export default async function SuperVentasPage({
   })
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={
@@ -1121,10 +1121,10 @@ export default async function SuperVentasPage({
 
       <div className="mx-auto max-w-7xl p-4 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
             Super / Ventas
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Vista global de todas las operaciones registradas.
           </p>
         </div>
@@ -1135,10 +1135,10 @@ export default async function SuperVentasPage({
 
         <form
           method="get"
-          className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-6"
+          className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 md:grid-cols-2 xl:grid-cols-6"
         >
           <div className="md:col-span-2 xl:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Buscar
             </label>
             <input
@@ -1146,18 +1146,18 @@ export default async function SuperVentasPage({
               name="q"
               defaultValue={params?.q ?? ''}
               placeholder="ID, cliente, DNI, teléfono, NIM, línea, vendedor..."
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Tipo
             </label>
             <select
               name="tipo"
               defaultValue={filtroTipo}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               <option value="BAF">BAF</option>
@@ -1167,13 +1167,13 @@ export default async function SuperVentasPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Vendedor
             </label>
             <select
               name="vendedor"
               defaultValue={filtroVendedor}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {vendedores.map((v) => (
@@ -1185,13 +1185,13 @@ export default async function SuperVentasPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Responsable
             </label>
             <select
               name="responsable"
               defaultValue={filtroResponsable}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {responsables.map((r) => (
@@ -1203,13 +1203,13 @@ export default async function SuperVentasPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Estado
             </label>
             <select
               name="estado"
               defaultValue={filtroEstado}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {estados.map((e) => (
@@ -1238,18 +1238,18 @@ export default async function SuperVentasPage({
             </button>
             <a
               href="/super"
-              className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+              className="rounded-lg border border-gray-300 dark:border-slate-600 px-4 py-2 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700"
             >
               Limpiar
             </a>
           </div>
         </form>
 
-        <div className="mb-3 text-sm text-gray-500">
+        <div className="mb-3 text-sm text-gray-500 dark:text-slate-400">
           {ventas.length} {ventas.length === 1 ? 'venta' : 'ventas'}
         </div>
 
-        <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 bg-white md:block">
+        <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 md:block">
           <table
             className="table-fixed text-left text-[13px]"
             style={{ width: `${anchoTabla}px`, minWidth: '100%' }}
@@ -1264,7 +1264,7 @@ export default async function SuperVentasPage({
               <col style={{ width: `${anchoAccion}px` }} />
             </colgroup>
 
-            <thead className="bg-gray-50 text-[11px] uppercase text-gray-500">
+            <thead className="bg-gray-50 dark:bg-slate-950 text-[11px] uppercase text-gray-500 dark:text-slate-400">
               <tr>
                 {columnasVista.map((columna: any) => (
                   <th
@@ -1279,19 +1279,19 @@ export default async function SuperVentasPage({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
               {ventas.map((operacion: any) => (
                 <tr
                   key={operacion.id_operacion}
-                  className="align-top hover:bg-gray-50"
+                  className="align-top hover:bg-gray-50 dark:hover:bg-slate-700"
                 >
                   {columnasVista.map((columna: any) => (
                     <td
                       key={columna.campo}
                       className={
                         columna.campo === 'vendedor'
-                          ? 'px-2 py-3 font-semibold text-gray-900'
-                          : 'px-2 py-3 text-gray-600'
+                          ? 'px-2 py-3 font-semibold text-gray-900 dark:text-slate-100'
+                          : 'px-2 py-3 text-gray-600 dark:text-slate-300'
                       }
                     >
                       {renderColumna(operacion, columna.campo)}
@@ -1303,7 +1303,7 @@ export default async function SuperVentasPage({
                       href={`/super/ventas/${encodeURIComponent(
                         operacion.id_operacion
                       )}`}
-                      className="whitespace-nowrap font-semibold text-red-600 hover:text-red-700"
+                      className="whitespace-nowrap font-semibold text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                     >
                       Gestionar
                     </a>
@@ -1315,7 +1315,7 @@ export default async function SuperVentasPage({
                 <tr>
                   <td
                     colSpan={columnasVista.length + 1}
-                    className="px-4 py-10 text-center text-gray-500"
+                    className="px-4 py-10 text-center text-gray-500 dark:text-slate-400"
                   >
                     No se encontraron ventas.
                   </td>
@@ -1329,27 +1329,27 @@ export default async function SuperVentasPage({
           {ventas.map((operacion: any) => (
             <div
               key={operacion.id_operacion}
-              className="rounded-2xl border border-gray-200 bg-white p-4"
+              className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {columnasVista.map((columna: any) => (
                   <div key={columna.campo}>
-                    <div className="text-xs font-medium uppercase tracking-wide text-gray-400">
+                    <div className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-slate-400">
                       {columna.etiqueta}
                     </div>
-                    <div className="mt-1 text-sm text-gray-700">
+                    <div className="mt-1 text-sm text-gray-700 dark:text-slate-300">
                       {renderColumna(operacion, columna.campo)}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-4 border-t border-gray-100 pt-3 text-right">
+              <div className="mt-4 border-t border-gray-100 dark:border-slate-700 pt-3 text-right">
                 <a
                   href={`/super/ventas/${encodeURIComponent(
                     operacion.id_operacion
                   )}`}
-                  className="text-sm font-semibold text-red-600 hover:text-red-700"
+                  className="text-sm font-semibold text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-300"
                 >
                   Gestionar
                 </a>
@@ -1358,7 +1358,7 @@ export default async function SuperVentasPage({
           ))}
 
           {ventas.length === 0 && (
-            <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
+            <div className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-8 text-center text-gray-500 dark:text-slate-400">
               No se encontraron ventas.
             </div>
           )}
