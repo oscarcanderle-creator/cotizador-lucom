@@ -71,38 +71,38 @@ export default function ExportarMisVentas() {
   }
 
   return (
-    <div className="mb-6 rounded-2xl border border-gray-200 bg-white p-4">
+    <div className="mb-6 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
       <div className="mb-3">
-        <h2 className="text-sm font-semibold text-gray-900">
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-slate-100">
           Exportar Mis Ventas
         </h2>
-        <p className="mt-1 text-xs text-gray-500">
+        <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
           El archivo incluye únicamente tus ventas ingresadas en el período.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[180px_180px_auto]">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">
+          <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
             Fecha Desde
           </label>
           <input
             type="date"
             value={desde}
             onChange={(e) => setDesde(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+            className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">
+          <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
             Fecha Hasta
           </label>
           <input
             type="date"
             value={hasta}
             onChange={(e) => setHasta(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+            className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
           />
         </div>
 
@@ -119,7 +119,7 @@ export default function ExportarMisVentas() {
       </div>
 
       {error && (
-        <div className="mt-3 text-sm font-medium text-red-600">{error}</div>
+        <div className="mt-3 text-sm font-medium text-red-600 dark:text-red-300">{error}</div>
       )}
     </div>
   )
