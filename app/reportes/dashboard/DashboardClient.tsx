@@ -365,6 +365,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
 }) {
   const [vendedorDetalle, setVendedorDetalle] = useState('')
   const [rankingEquipo, setRankingEquipo] = useState('baf_cargadas')
+  const [negocioEvolutivo, setNegocioEvolutivo] = useState<'baf' | 'porta' | 'ln'>('baf')
   const [equipo, setEquipo] = useState<EquipoRespuesta | null>(null)
   const [vistaDashboard, setVistaDashboard] = useState<'agencia' | 'call' | 'baf'>('agencia')
   const [mostrarObjetivos, setMostrarObjetivos] = useState(false)
@@ -1469,6 +1470,40 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
               </select>
               {seleccionado ? <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{metricas.map(([clave,titulo]) => <div key={clave} className={'rounded-lg border p-2 text-center ' + borde}><div className={secundario + ' text-xs'}>{titulo}</div><div className="mt-1 text-xl font-bold tabular-nums">{formatoNumero.format(seleccionado[clave] ?? 0)}</div></div>)}</div> : <p className={secundario + ' mt-4 text-sm'}>Seleccioná un integrante del grupo para consultar sus indicadores.</p>}
             </div>
+            {seleccionado && (() => {
+              const series = negocioEvolutivo === 'baf'
+                ? [['baf_ingresadas','Ingresadas','#94a3b8'],['baf_cargadas','Cargadas','#2563eb'],['baf_finalizadas','Finalizadas','#0d9488'],['baf_canceladas','Canceladas','#dc2626']]
+                : [[negocioEvolutivo + '_ingresadas','Ingresadas','#94a3b8'],[negocioEvolutivo + '_activadas','Activadas','#0d9488']]
+              const diarios = equipo.diariosPorVendedor?.[vendedorDetalle] ?? {}
+              const fechas: string[] = []
+              const cursor = new Date(equipo.desde + 'T12:00:00Z')
+              while (cursor.toISOString().slice(0,10) <= equipo.hasta && fechas.length < 3660) {
+                fechas.push(cursor.toISOString().slice(0,10))
+                cursor.setUTCDate(cursor.getUTCDate() + 1)
+              }
+              const maximo = Math.max(1,...fechas.flatMap(d => series.map(([k]) => diarios[d]?.[k] ?? 0)))
+              return <div className={tarjeta + ' rounded-xl border p-4 xl:col-span-2'}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className={'font-bold ' + tituloSeccion}>Evolución diaria · {nombreVendedor(vendedorDetalle)}</h3>
+                  <select aria-label="Negocio del evolutivo individual" value={negocioEvolutivo} onChange={e => setNegocioEvolutivo(e.target.value as 'baf' | 'porta' | 'ln')} className={control + ' rounded-lg border px-3 py-2 text-sm'}>
+                    <option value="baf">BAF</option><option value="porta">PORTA</option><option value="ln">Línea Nueva</option>
+                  </select>
+                </div>
+                <p className={secundario + ' mt-1 text-xs'}>Cada indicador utiliza su fecha comercial correspondiente.</p>
+                <div className="mt-3 flex flex-wrap gap-3 text-xs">{series.map(([k,n,c]) => <span key={k} className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm" style={{backgroundColor:c}}/>{n}</span>)}</div>
+                <div className="mt-3 overflow-x-auto">
+                  <div className="flex items-end gap-1" style={{minWidth: Math.max(300, fechas.length * 22)}}>
+                    {fechas.map(d => <div key={d} className="min-w-0 flex-1">
+                      <div className="flex h-36 items-end justify-center gap-px border-b" title={d + ' · ' + series.map(([k,n]) => n + ': ' + (diarios[d]?.[k] ?? 0)).join(' · ')}>
+                        {series.map(([k,n,c]) => <div key={k} aria-label={n + ': ' + (diarios[d]?.[k] ?? 0)} className="w-full max-w-4 rounded-t-sm" style={{backgroundColor:c,height: ((diarios[d]?.[k] ?? 0)/maximo*100) + '%'}}/>)}
+                      </div>
+                      <div className={secundario + ' mt-1 text-center text-[10px]'}>{d.slice(8)}/{d.slice(5,7)}</div>
+                    </div>)}
+                  </div>
+                </div>
+                <p className={secundario + ' mt-2 text-xs'}>Pasá el cursor sobre las barras para consultar los valores diarios.</p>
+              </div>
+            })()}
           </div>
         })()}
                 <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
