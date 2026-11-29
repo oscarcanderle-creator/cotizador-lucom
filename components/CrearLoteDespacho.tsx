@@ -103,7 +103,7 @@ export default function CrearLoteDespacho({
 
   if (gestiones.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-gray-50 p-5 text-sm text-gray-500">
+      <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-5 text-sm text-gray-500 dark:text-slate-400">
         No hay Gestiones de Entrega disponibles para incorporar a un nuevo lote.
       </div>
     )
@@ -140,7 +140,7 @@ export default function CrearLoteDespacho({
               onClick={() => alternarTodasMedio(grupo.medioId)}
               className={`rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                 todasSeleccionadas
-                  ? 'border-gray-300 bg-gray-200 text-gray-700 hover:bg-gray-300'
+                  ? 'border-gray-300 dark:border-slate-600 bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-300 hover:bg-gray-300'
                   : 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800'
               }`}
             >
@@ -165,10 +165,10 @@ export default function CrearLoteDespacho({
               key={gestion.id}
               className={`flex items-start gap-3 rounded-xl border p-4 transition ${
                 seleccionada
-                  ? 'border-red-300 bg-red-50'
+                  ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/50'
                   : otroMedio
-                    ? 'border-gray-200 bg-gray-50 opacity-50'
-                    : 'border-gray-200 bg-white hover:bg-gray-50'
+                    ? 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 opacity-50'
+                    : 'border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700'
               }`}
             >
               <input
@@ -181,20 +181,20 @@ export default function CrearLoteDespacho({
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold text-gray-900 dark:text-slate-100">
                     {gestion.codigo_gestion}
                   </span>
 
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                  <span className="rounded-full bg-gray-100 dark:bg-slate-900 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:text-slate-300">
                     {gestion.medio_nombre}
                   </span>
                 </div>
 
-                <div className="mt-1 text-sm font-medium text-gray-800">
+                <div className="mt-1 text-sm font-medium text-gray-800 dark:text-slate-200">
                   {gestion.cliente}
                 </div>
 
-                <div className="mt-1 text-xs text-gray-500">
+                <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                   {gestion.domicilio}
                 </div>
               </div>
@@ -203,8 +203,8 @@ export default function CrearLoteDespacho({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-4">
-        <div className="text-sm text-gray-500">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 dark:border-slate-700 pt-4">
+        <div className="text-sm text-gray-500 dark:text-slate-400">
           {seleccionadas.length === 0
             ? 'Seleccioná una o más entregas.'
             : `${seleccionadas.length} ${
