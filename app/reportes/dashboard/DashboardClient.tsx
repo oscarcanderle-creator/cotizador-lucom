@@ -406,6 +406,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia' || esEquipo) return
     setCater(null)
     setErrorCater('')
     if (!puedeVerTodos || (canal !== 'pdv' && canal !== 'todos')) return
@@ -424,9 +425,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
       if (!controlador.signal.aborted) setErrorCater(err instanceof Error ? err.message : 'Error al consultar CATER.')
     })
     return () => controlador.abort()
-  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos])
+  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, vistaDashboard, esEquipo])
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia' || esEquipo) return
     setR3(null)
     setErrorR3('')
     if (!puedeVerTodos || (canal !== 'pdv' && canal !== 'todos')) return
@@ -445,9 +447,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
       if (!controlador.signal.aborted) setErrorR3(err instanceof Error ? err.message : 'Error al consultar 1175.')
     })
     return () => controlador.abort()
-  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos])
+  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, vistaDashboard, esEquipo])
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia') return
     if (canal === 'todos' && !puedeVerTodos) {
       setError('No tenés permisos para consultar todos los canales.')
       setDatosPdv(null)
@@ -588,9 +591,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
       })
       .finally(() => { if (!controlador.signal.aborted) setCargando(false) })
     return () => controlador.abort()
-  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, esEquipo])
+  }, [periodo, fechaInicio, fechaFinal, canal, puedeVerTodos, esEquipo, vistaDashboard])
 
   useEffect(() => {
+    if (vistaDashboard !== 'agencia') return
     setComparacion(null)
     setComparacionComercial(null)
     setErrorComparacion('')
@@ -665,7 +669,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
     })
 
     return () => controlador.abort()
-  }, [periodo, canal, puedeVerTodos, esEquipo])
+  }, [periodo, canal, puedeVerTodos, esEquipo, vistaDashboard])
 
   const nombreVendedor = (clave: string) => equipo?.nombresVendedores?.[clave] || clave.replace(/^[A-Z0-9]{2}\s+/, '')
   const oscuro = tema === 'oscuro'
