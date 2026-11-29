@@ -22,7 +22,7 @@ export default async function MisConsultasPage() {
   if (!profile?.activo) redirect('/login')
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Usuario'}
