@@ -169,8 +169,8 @@ export default function FiltrosAvanzadosVentas({
     <div className="md:col-span-2 xl:col-span-6">
       <div className="mb-2 flex items-center justify-between gap-3">
         <div>
-          <div className="text-sm font-semibold text-gray-800">Filtros avanzados</div>
-          <div className="text-xs text-gray-500">
+          <div className="text-sm font-semibold text-gray-800 dark:text-slate-200">Filtros avanzados</div>
+          <div className="text-xs text-gray-500 dark:text-slate-400">
             Combiná condiciones para armar una bandeja de trabajo.
           </div>
         </div>
@@ -185,11 +185,11 @@ export default function FiltrosAvanzadosVentas({
           return (
             <div
               key={indice}
-              className="grid grid-cols-1 gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 md:grid-cols-[90px_1.4fr_1fr_1.5fr_auto]"
+              className="grid grid-cols-1 gap-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 p-3 md:grid-cols-[90px_1.4fr_1fr_1.5fr_auto]"
             >
               <div>
                 {indice === 0 ? (
-                  <div className="flex h-10 items-center text-xs font-semibold uppercase text-gray-400">
+                  <div className="flex h-10 items-center text-xs font-semibold uppercase text-gray-400 dark:text-slate-400">
                     Filtro 1
                   </div>
                 ) : (
@@ -199,7 +199,7 @@ export default function FiltrosAvanzadosVentas({
                     onChange={(e) =>
                       cambiar(indice, { conector: e.target.value as 'AND' | 'OR' })
                     }
-                    className="h-10 w-full rounded-lg border border-gray-300 bg-white px-2 text-sm font-bold text-gray-700"
+                    className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 text-sm font-bold text-gray-700 dark:text-slate-300"
                   >
                     <option value="AND">AND</option>
                     <option value="OR">OR</option>
@@ -218,7 +218,7 @@ export default function FiltrosAvanzadosVentas({
                     valor2: '',
                   })
                 }
-                className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"
+                className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-900 dark:text-slate-100"
               >
                 <option value="">Campo...</option>
                 {CAMPOS.map(([valor, etiqueta]) => (
@@ -233,7 +233,7 @@ export default function FiltrosAvanzadosVentas({
                 onChange={(e) =>
                   cambiar(indice, { condicion: e.target.value, valor: '', valor2: '' })
                 }
-                className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 disabled:bg-gray-100"
+                className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-900 dark:text-slate-100 disabled:bg-gray-100 dark:disabled:bg-slate-900"
               >
                 <option value="">Condición...</option>
                 {condiciones(filtro.campo).map(([valor, etiqueta]) => (
@@ -250,7 +250,7 @@ export default function FiltrosAvanzadosVentas({
                         name={`f${indice + 1}_value`}
                         value={filtro.valor}
                         onChange={(e) => cambiar(indice, { valor: e.target.value })}
-                        className="h-10 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-900"
+                        className="h-10 min-w-0 flex-1 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 text-sm text-gray-900 dark:text-slate-100"
                       />
                       {filtro.condicion === 'entre' && (
                         <input
@@ -258,7 +258,7 @@ export default function FiltrosAvanzadosVentas({
                           name={`f${indice + 1}_value2`}
                           value={filtro.valor2}
                           onChange={(e) => cambiar(indice, { valor2: e.target.value })}
-                          className="h-10 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-900"
+                          className="h-10 min-w-0 flex-1 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 text-sm text-gray-900 dark:text-slate-100"
                         />
                       )}
                     </>
@@ -292,14 +292,14 @@ export default function FiltrosAvanzadosVentas({
                                 ? 'Operación vinculada...'
                                 : 'Observaciones...'
                       }
-                      className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"
+                      className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-900 dark:text-slate-100"
                     />
                   ) : (
                     <select
                       name={`f${indice + 1}_value`}
                       value={filtro.valor}
                       onChange={(e) => cambiar(indice, { valor: e.target.value })}
-                      className="h-10 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900"
+                      className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-900 dark:text-slate-100"
                     >
                       <option value="">Valor...</option>
                       {opciones.map((opcion) => (
@@ -308,7 +308,7 @@ export default function FiltrosAvanzadosVentas({
                     </select>
                   )
                 ) : (
-                  <div className="flex h-10 w-full items-center rounded-lg border border-dashed border-gray-200 px-3 text-xs text-gray-400">
+                  <div className="flex h-10 w-full items-center rounded-lg border border-dashed border-gray-200 dark:border-slate-700 px-3 text-xs text-gray-400 dark:text-slate-400">
                     No requiere valor
                   </div>
                 )}
@@ -323,7 +323,7 @@ export default function FiltrosAvanzadosVentas({
                     setFiltros((actuales) => actuales.filter((_, i) => i !== indice))
                   }
                 }}
-                className="h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-500 hover:bg-gray-100"
+                className="h-10 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-700"
                 title="Quitar filtro"
               >
                 ×
@@ -338,11 +338,11 @@ export default function FiltrosAvanzadosVentas({
           type="button"
           disabled={filtros.length >= 4}
           onClick={() => setFiltros((actuales) => [...actuales, { ...vacio }])}
-          className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm font-medium text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           + Agregar filtro
         </button>
-        <span className="ml-2 text-xs text-gray-400">Hasta 4 condiciones combinadas.</span>
+        <span className="ml-2 text-xs text-gray-400 dark:text-slate-400">Hasta 4 condiciones combinadas.</span>
       </div>
     </div>
   )
