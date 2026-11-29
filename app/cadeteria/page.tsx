@@ -164,8 +164,8 @@ export default async function CadeteriaPage() {
       </header>
 
       <section className="mx-auto max-w-5xl px-4 py-8">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="text-sm font-semibold uppercase tracking-wide text-red-600">
+        <div className="rounded-2xl border border-slate-200 bg-white dark:bg-slate-800 p-6 shadow-sm">
+          <div className="text-sm font-semibold uppercase tracking-wide text-red-600 dark:text-red-300">
             Grupo Lucom
           </div>
 
@@ -195,7 +195,7 @@ export default async function CadeteriaPage() {
               {entregas.map((entrega: any) => (
                 <article
                   key={entrega.gestion_entrega_id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="rounded-2xl border border-slate-200 bg-white dark:bg-slate-800 p-5 shadow-sm"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
@@ -204,7 +204,7 @@ export default async function CadeteriaPage() {
                           {texto(entrega.codigo_gestion)}
                         </span>
 
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                        <span className="rounded-full bg-blue-50 dark:bg-blue-950/35 px-3 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300">
                           En distribución
                         </span>
                       </div>
@@ -282,7 +282,7 @@ export default async function CadeteriaPage() {
                       {entrega.chips.map((chip: any) => (
                         <span
                           key={chip.producto_operacion_id}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                          className="rounded-lg border border-slate-200 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-700"
                         >
                           SIM {texto(chip.sim) || '—'}
                         </span>
