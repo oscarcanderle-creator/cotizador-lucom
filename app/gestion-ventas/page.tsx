@@ -746,9 +746,42 @@ export default async function GestionVentasPage({
     : Promise.resolve({ data: [], error: null })
 
 
+  // RPC de solo lectura: IDs previamente seleccionados por el servidor.
+  const relacionesRpcPendientes = (async (): Promise<Record<string, any[]> | null> => {
+    if (!idsOperaciones.length || process.env.PGL_GESTION_RELACIONES_LEGACY === '1') return null
+    try {
+      const { data, error } = await admin.rpc('gestion_ventas_relaciones_v1', {
+        p_operacion_ids: idsOperaciones,
+      })
+      if (error || !data || typeof data !== 'object') throw new Error('RPC no disponible')
+      const resultado: Record<string, any[]> = {}
+      for (const clave of [
+        'clientes', 'productos', 'detalle_baf', 'detalle_movil',
+        'gestion_baf', 'gestion_movil', 'documentos_dni',
+        'historico_baf', 'historico_porta',
+        'gestion_historica.baf', 'gestion_historica.porta',
+      ]) {
+        const valor = clave.split('.').reduce((obj: any, parte) => obj?.[parte], data)
+        if (!Array.isArray(valor)) throw new Error('Respuesta RPC incompleta')
+        resultado[clave] = valor
+      }
+      return resultado
+    } catch {
+      console.warn('[PGL GestionVentas] RPC relaciones no disponible; usando consultas anteriores')
+      return null
+    }
+  })()
+  async function relacionRpc(
+    clave: string,
+    anterior: () => PromiseLike<{ data: any; error: any }> | { data: any; error: any }
+  ): Promise<{ data: any; error: any }> {
+    const relaciones = await relacionesRpcPendientes
+    return relaciones ? { data: relaciones[clave], error: null } : await anterior()
+  }
+
   // Los detalles dependen únicamente de los productos, no de clientes,
   // perfiles ni tablas históricas. Iniciar su carga en cuanto estén disponibles.
-  const productosNuevosPendientes = idsOperaciones.length > 0
+  const productosNuevosPendientes = relacionRpc('productos', () => idsOperaciones.length > 0
       ? consultarPorLotes(
           'operacion_productos',
           'id, operacion_id, tipo_producto, responsable_id, orden, producto_snapshot, plan_snapshot',
@@ -756,7 +789,7 @@ export default async function GestionVentasPage({
           idsOperaciones,
           (q) => q.eq('activo', true).order('orden', { ascending: true })
         )
-      : Promise.resolve({ data: [], error: null })
+      : Promise.resolve({ data: [], error: null }))
   const detallesProductosPendientes = productosNuevosPendientes.then(async (productosNuevosResultado) => {
     const productosNuevos = productosNuevosResultado.data ?? []
     const idsProductosNuevos = productosNuevos.map((p: any) => p.id)
@@ -781,28 +814,28 @@ export default async function GestionVentasPage({
 
     // Documentación DNI y datos multiproducto independientes.
     const documentosDniPendientes =
-      idsProductosNuevos.length > 0
+      relacionRpc('documentos_dni', () => idsProductosNuevos.length > 0
         ? admin
             .from('documentos_producto_movil')
             .select('producto_operacion_id,tipo_documento')
             .in('producto_operacion_id', idsProductosNuevos)
             .is('eliminado_at', null)
-        : { data: [], error: null }
+        : { data: [], error: null })
 
 
     const [detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta] = await Promise.all([
-      idsProductosNuevos.length > 0
+      relacionRpc('detalle_baf', () => idsProductosNuevos.length > 0
         ? admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
-        : Promise.resolve({ data: [], error: null }),
-      idsProductosNuevos.length > 0
+        : Promise.resolve({ data: [], error: null })),
+      relacionRpc('detalle_movil', () => idsProductosNuevos.length > 0
         ? admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
-        : Promise.resolve({ data: [], error: null }),
-      idsProductosNuevos.length > 0
+        : Promise.resolve({ data: [], error: null })),
+      relacionRpc('gestion_baf', () => idsProductosNuevos.length > 0
         ? admin.from('gestion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
-        : Promise.resolve({ data: [], error: null }),
-      idsProductosNuevos.length > 0
+        : Promise.resolve({ data: [], error: null })),
+      relacionRpc('gestion_movil', () => idsProductosNuevos.length > 0
         ? admin.from('gestion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
-        : Promise.resolve({ data: [], error: null }),
+        : Promise.resolve({ data: [], error: null })),
       documentosDniPendientes,
     ])
 
@@ -826,24 +859,24 @@ export default async function GestionVentasPage({
     tiposConsultaResultado,
     estadosConsultaResultado,
   ] = await Promise.all([
-    idsClientes.length > 0
+    relacionRpc('clientes', () => idsClientes.length > 0
       ? consultarPorLotes(
           'clientes',
           'id, dni, tipo_documento, nombre, apellido, telefono',
           'id',
           idsClientes
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
+    relacionRpc('historico_baf', () => idsOperaciones.length > 0
       ? consultarHistoricoPorLotes(
           'operaciones_baf',
           'operacion_id, plan, modalidad_plan',
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
+    relacionRpc('historico_porta', () => idsOperaciones.length > 0
       ? consultarHistoricoPorLotes(
           'operaciones_porta',
           `
@@ -857,23 +890,23 @@ export default async function GestionVentasPage({
           `,
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
+    relacionRpc('gestion_historica.baf', () => idsOperaciones.length > 0
       ? consultarHistoricoPorLotes(
           'gestion_baf',
           'operacion_id, responsable_id, fecha_gestion, updated_at, estado_baf_id, sds, fecha_instalacion, orden_trabajo',
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
+    relacionRpc('gestion_historica.porta', () => idsOperaciones.length > 0
       ? consultarHistoricoPorLotes(
           'gestion_porta',
           'operacion_id, responsable_id, updated_at, estado_porta_id, estado_bboo_id, bboo_id, medio_despacho_chip_id, fecha_carga_stl, fecha_porta, pin_lnva_nro, sim, plan_cargado, sds, numero_seguimiento',
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
     admin
       .from('profiles')
@@ -2200,6 +2233,7 @@ export default async function GestionVentasPage({
   medirEtapa('construccion_filtros_orden')
   if (process.env.NODE_ENV === 'development' || process.env.PGL_PERF_GESTION === '1') {
     console.info('[PGL PERF GestionVentas]', JSON.stringify({
+      fuente_relaciones: (await relacionesRpcPendientes) ? 'rpc' : 'legacy',
       etapas_ms: perfEtapas,
       total_pre_render_ms: Math.round(performance.now() - perfInicio),
       operaciones: operaciones.length,
