@@ -116,13 +116,13 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
         <h1 className="mt-1 text-2xl font-bold">Gestión {mostrar(gestion.codigo_gestion)}</h1>
         <p className="mt-1 text-sm">ID {id} · Operación {mostrar(gestion.operacion_id)}</p>
       </header>
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm">
         <h2 className="font-semibold">Estado actual</h2>
         <p className="mt-2 text-lg font-bold">{mostrar(estadoR.data?.nombre ?? estadoR.data?.codigo)}</p>
         <p className="mt-2 text-sm text-slate-600">Medio de despacho: {mostrar(medioR.data?.nombre)}</p>
         <p className="mt-2 text-sm text-slate-600">Lotes: {(lotesR.data ?? []).map(l => `${l.codigo_lote} (${l.estado})`).join(', ') || '—'}</p>
       </section>
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm">
         <h2 className="mb-3 font-semibold">Destinatario</h2>
         <p className="text-lg font-semibold">{mostrar([cliente?.apellido,cliente?.nombre].filter(Boolean).join(', '))}</p>
         <p className="mt-2">{mostrar(direccion)}</p>
@@ -130,7 +130,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
         <p className="mt-2 text-sm">Teléfono: {mostrar(cliente?.telefono)}</p>
         {domicilio?.datos_extras && <p className="mt-2 text-sm">{mostrar(domicilio.datos_extras)}</p>}
       </section>
-      <section className="rounded-2xl bg-white p-4 shadow-sm">
+      <section className="rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm">
         <h2 className="mb-3 font-semibold">Chips incluidos ({items.length})</h2>
         {items.length === 0 ? <p className="text-sm text-slate-500">Sin chips registrados.</p> : <div className="space-y-3">{items.map(item => {
           const producto = productos.get(Number(item.producto_operacion_id))
@@ -142,7 +142,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
         })}</div>}
       </section>
       {puedeVerEvidencias && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="rounded-2xl bg-white dark:bg-slate-800 p-4 shadow-sm">
           <h2 className="mb-2 text-base font-bold">Intentos y comprobantes de entrega</h2>
 
           {intentos.length === 0 ? (
@@ -156,7 +156,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
                 const fotoUrl = fotos.get(intento.id)
 
                 return (
-                  <article key={intento.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  <article key={intento.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:bg-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-3 py-2">
                       <div>
                         <h3 className="font-bold text-slate-900">
@@ -172,9 +172,9 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
                       </div>
                       <span className={`rounded-full px-3 py-1 text-xs font-bold ${
                         intento.resultado === 'ENTREGADO'
-                          ? 'bg-green-100 text-green-800'
+                          ? 'bg-green-100 dark:bg-green-950/50 text-green-800 dark:text-green-200'
                           : intento.resultado === 'NO_ENTREGADO'
-                            ? 'bg-red-100 text-red-800'
+                            ? 'bg-red-100 dark:bg-red-950/50 text-red-800 dark:text-red-200'
                             : 'bg-slate-100 text-slate-700'
                       }`}>
                         {mostrar(intento.resultado)}
@@ -204,7 +204,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
                               href={`https://www.google.com/maps?q=${evidencia.latitud},${evidencia.longitud}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-block text-sm font-semibold text-red-700 underline"
+                              className="inline-block text-sm font-semibold text-red-700 dark:text-red-300 underline"
                             >
                               Ver ubicación en mapa ↗
                             </a>
@@ -251,7 +251,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
                               href={fotoUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-2 inline-block text-sm font-semibold text-red-700 underline"
+                              className="mt-2 inline-block text-sm font-semibold text-red-700 dark:text-red-300 underline"
                             >
                               Ver fotografía completa ↗
                             </a>
