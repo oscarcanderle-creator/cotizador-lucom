@@ -255,7 +255,7 @@ export default async function SuperConsultasPage({
   ]
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Usuario'}
@@ -264,8 +264,8 @@ export default async function SuperConsultasPage({
 
       <div className="mx-auto max-w-[1500px] p-4 sm:p-6 lg:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Super / Consultas</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Super / Consultas</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Supervisión global de Consultas. Esta pantalla es de control y lectura.
           </p>
         </div>
@@ -273,11 +273,11 @@ export default async function SuperConsultasPage({
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <a
             href="/super"
-            className="rounded-2xl border border-gray-200 bg-gray-100 text-gray-900 hover:bg-gray-200 p-4 transition"
+            className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-900 text-gray-900 dark:text-slate-100 hover:bg-gray-200 dark:hover:bg-slate-700 p-4 transition"
           >
             <div className="flex min-h-[60px] flex-col justify-center">
-              <div className="text-sm font-semibold text-gray-900">Ventas</div>
-              <div className="mt-1 text-xs text-gray-500">BAF, PORTA y Línea Nueva</div>
+              <div className="text-sm font-semibold text-gray-900 dark:text-slate-100">Ventas</div>
+              <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">BAF, PORTA y Línea Nueva</div>
             </div>
           </a>
           <a
@@ -291,44 +291,44 @@ export default async function SuperConsultasPage({
           </a>
           <a
             href="/super/pedidos"
-            className="rounded-2xl border border-gray-200 bg-gray-100 text-gray-900 hover:bg-gray-200 p-4 transition"
+            className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-900 text-gray-900 dark:text-slate-100 hover:bg-gray-200 dark:hover:bg-slate-700 p-4 transition"
           >
             <div className="flex min-h-[60px] flex-col justify-center">
-              <div className="text-sm font-semibold text-gray-900">Pedidos</div>
-              <div className="mt-1 text-xs text-gray-500">Pedidos y Rellamados</div>
+              <div className="text-sm font-semibold text-gray-900 dark:text-slate-100">Pedidos</div>
+              <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Pedidos y Rellamados</div>
             </div>
           </a>
         </div>
 
-        <form method="get" className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-6">
+        <form method="get" className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 md:grid-cols-2 xl:grid-cols-6">
           <div className="md:col-span-2 xl:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-500">Buscar</label>
-            <input name="q" defaultValue={params?.q ?? ''} placeholder="ID, DNI o teléfono..." className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900" />
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Buscar</label>
+            <input name="q" defaultValue={params?.q ?? ''} placeholder="ID, DNI o teléfono..." className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">Tipo</label>
-            <select name="tipo" defaultValue={filtroTipo} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Tipo</label>
+            <select name="tipo" defaultValue={filtroTipo} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
               {(tipos ?? []).map((t: any) => <option key={t.id} value={String(t.id)}>{t.nombre}</option>)}
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">Vendedor</label>
-            <select name="vendedor" defaultValue={filtroVendedor} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Vendedor</label>
+            <select name="vendedor" defaultValue={filtroVendedor} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
               {vendedores.map(v => <option key={v} value={v}>{v}</option>)}
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">Responsable</label>
-            <select name="responsable" defaultValue={filtroResponsable} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Responsable</label>
+            <select name="responsable" defaultValue={filtroResponsable} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
               {responsables.map(r => <option key={r} value={r}>{r}</option>)}
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">Estado</label>
-            <select name="estado" defaultValue={filtroEstado} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado</label>
+            <select name="estado" defaultValue={filtroEstado} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
               {estadosFiltro.map(e => <option key={e} value={e}>{e}</option>)}
             </select>
@@ -336,56 +336,56 @@ export default async function SuperConsultasPage({
           <FiltrosAvanzadosSuper campos={camposAvanzados} iniciales={filtrosAvanzados} />
           <div className="flex items-end gap-2 md:col-span-2 xl:col-span-6">
             <button className="rounded-lg bg-red-600 px-5 py-2 font-semibold text-white hover:bg-red-700">Filtrar</button>
-            <a href="/super/consultas" className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50">Limpiar</a>
+            <a href="/super/consultas" className="rounded-lg border border-gray-300 dark:border-slate-600 px-4 py-2 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700">Limpiar</a>
           </div>
         </form>
 
-        <div className="mb-3 text-sm text-gray-500">{filas.length} {filas.length === 1 ? 'consulta' : 'consultas'}</div>
+        <div className="mb-3 text-sm text-gray-500 dark:text-slate-400">{filas.length} {filas.length === 1 ? 'consulta' : 'consultas'}</div>
 
-        <div className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white md:block">
+        <div className="hidden overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 md:block">
           <div className="overflow-x-auto">
             <table className="min-w-[1380px] w-full table-fixed text-left text-[13px]">
-              <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+              <thead className="bg-gray-50 dark:bg-slate-950 text-xs uppercase text-gray-500 dark:text-slate-400">
                 <tr>
                   <th className="w-[70px] px-3 py-3">ID</th><th className="w-[135px] px-3 py-3">Fecha</th><th className="w-[135px] px-3 py-3">Fecha Gestión</th><th className="w-[140px] px-3 py-3">Tipo</th>
                   <th className="w-[150px] px-3 py-3">Cliente</th><th className="w-[110px] px-3 py-3">DNI</th>
                   <th className="w-[120px] px-3 py-3">Teléfono</th><th className="w-[170px] px-3 py-3">Vendedor</th>
                   <th className="w-[170px] px-3 py-3">Responsable</th><th className="w-[200px] px-3 py-3">Estado</th>
-                  <th className="sticky right-0 z-20 w-[94px] border-l border-gray-200 bg-gray-50 px-3 py-3 text-center">Acción</th>
+                  <th className="sticky right-0 z-20 w-[94px] border-l border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 px-3 py-3 text-center">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
                 {filasPagina.map((c: any) => {
                   const tipo: any = tipoMap.get(String(c.tipo_consulta_id))
                   return (
-                    <tr key={c.id} className="group hover:bg-gray-50">
-                      <td className="px-3 py-3 font-semibold text-gray-900">#{c.id}</td><td className="px-3 py-3 align-top text-gray-600"><div className="leading-5">{fechaArgentina(c.marca_temporal)}</div></td><td className="px-3 py-3 align-top text-gray-600"><div className="leading-5">{fechaArgentina(c.fecha_gestion)}</div></td>
+                    <tr key={c.id} className="group hover:bg-gray-50 dark:hover:bg-slate-700">
+                      <td className="px-3 py-3 font-semibold text-gray-900 dark:text-slate-100">#{c.id}</td><td className="px-3 py-3 align-top text-gray-600 dark:text-slate-300"><div className="leading-5">{fechaArgentina(c.marca_temporal)}</div></td><td className="px-3 py-3 align-top text-gray-600 dark:text-slate-300"><div className="leading-5">{fechaArgentina(c.fecha_gestion)}</div></td>
                       <td className="px-3 py-3 align-top"><div className="whitespace-normal break-words leading-5">{tipo?.nombre || '-'}</div></td>
-                      <td className="px-3 py-3 align-top font-medium text-gray-900"><div className="whitespace-normal break-words leading-5">{c.cliente || '-'}</div></td>
-                      <td className="px-3 py-3 text-gray-600">{c.dni || '-'}</td>
-                      <td className="px-3 py-3 text-gray-600">{c.telefono || '-'}</td>
-                      <td className="px-3 py-3 align-top text-gray-600"><div className="break-words leading-5">{nombrePerfil(c.vendedor_id)}</div></td>
-                      <td className="px-3 py-3 align-top text-gray-600"><div className="break-words leading-5">{nombrePerfil(c.responsable_id)}</div></td>
-                      <td className="px-3 py-3 align-top text-gray-600"><div className="whitespace-normal break-words leading-5">{estadoTexto(c)}</div></td>
-                      <td className="sticky right-0 z-10 whitespace-nowrap border-l border-gray-200 bg-white px-3 py-3 text-center group-hover:bg-gray-50"><a href={`/super/consultas/${c.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 font-medium text-gray-700 hover:border-red-300 hover:text-red-600"><svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" stroke="currentColor" strokeWidth="1.7" /><circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.7" /></svg><span>Ver</span></a></td>
+                      <td className="px-3 py-3 align-top font-medium text-gray-900 dark:text-slate-100"><div className="whitespace-normal break-words leading-5">{c.cliente || '-'}</div></td>
+                      <td className="px-3 py-3 text-gray-600 dark:text-slate-300">{c.dni || '-'}</td>
+                      <td className="px-3 py-3 text-gray-600 dark:text-slate-300">{c.telefono || '-'}</td>
+                      <td className="px-3 py-3 align-top text-gray-600 dark:text-slate-300"><div className="break-words leading-5">{nombrePerfil(c.vendedor_id)}</div></td>
+                      <td className="px-3 py-3 align-top text-gray-600 dark:text-slate-300"><div className="break-words leading-5">{nombrePerfil(c.responsable_id)}</div></td>
+                      <td className="px-3 py-3 align-top text-gray-600 dark:text-slate-300"><div className="whitespace-normal break-words leading-5">{estadoTexto(c)}</div></td>
+                      <td className="sticky right-0 z-10 whitespace-nowrap border-l border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-3 text-center group-hover:bg-gray-50"><a href={`/super/consultas/${c.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 font-medium text-gray-700 dark:text-slate-300 hover:border-red-300 dark:hover:border-red-800 hover:text-red-600 dark:hover:text-red-300"><svg viewBox="0 0 24 24" fill="none" className="h-4 w-4" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" stroke="currentColor" strokeWidth="1.7" /><circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.7" /></svg><span>Ver</span></a></td>
                     </tr>
                   )
                 })}
-                {filas.length === 0 && <tr><td colSpan={11} className="px-4 py-10 text-center text-gray-500">No se encontraron Consultas.</td></tr>}
+                {filas.length === 0 && <tr><td colSpan={11} className="px-4 py-10 text-center text-gray-500 dark:text-slate-400">No se encontraron Consultas.</td></tr>}
               </tbody>
             </table>
           </div>
         </div>
 
 
-        <div className="mt-3 flex flex-col items-center justify-between gap-3 text-sm text-gray-500 sm:flex-row">
+        <div className="mt-3 flex flex-col items-center justify-between gap-3 text-sm text-gray-500 dark:text-slate-400 sm:flex-row">
           <div>{filas.length === 0 ? 'Sin resultados' : `Mostrando ${inicio + 1} a ${fin} de ${filas.length} consultas`}</div>
           <div className="flex items-center gap-2">
-            <a href={hrefPagina(1)} className={`rounded-lg border px-3 py-2 ${pagina === 1 ? 'pointer-events-none text-gray-300' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>«</a>
-            <a href={hrefPagina(Math.max(1, pagina - 1))} className={`rounded-lg border px-3 py-2 ${pagina === 1 ? 'pointer-events-none text-gray-300' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>‹</a>
+            <a href={hrefPagina(1)} className={`rounded-lg border px-3 py-2 ${pagina === 1 ? 'pointer-events-none text-gray-300' : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700'}`}>«</a>
+            <a href={hrefPagina(Math.max(1, pagina - 1))} className={`rounded-lg border px-3 py-2 ${pagina === 1 ? 'pointer-events-none text-gray-300' : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700'}`}>‹</a>
             <span className="rounded-lg bg-red-600 px-3 py-2 font-semibold text-white">{pagina}</span>
-            <a href={hrefPagina(Math.min(totalPaginas, pagina + 1))} className={`rounded-lg border px-3 py-2 ${pagina === totalPaginas ? 'pointer-events-none text-gray-300' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>›</a>
-            <a href={hrefPagina(totalPaginas)} className={`rounded-lg border px-3 py-2 ${pagina === totalPaginas ? 'pointer-events-none text-gray-300' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>»</a>
+            <a href={hrefPagina(Math.min(totalPaginas, pagina + 1))} className={`rounded-lg border px-3 py-2 ${pagina === totalPaginas ? 'pointer-events-none text-gray-300' : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700'}`}>›</a>
+            <a href={hrefPagina(totalPaginas)} className={`rounded-lg border px-3 py-2 ${pagina === totalPaginas ? 'pointer-events-none text-gray-300' : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700'}`}>»</a>
           </div>
           <form method="get" className="flex items-center gap-2">
             {params?.q && <input type="hidden" name="q" value={String(params.q)} />}
@@ -401,10 +401,10 @@ export default async function SuperConsultasPage({
               {f.valor2 && <input type="hidden" name={`f${n}_value2`} value={f.valor2} />}
             </span> })}
             <span>Por página:</span>
-            <select name="por_pagina" defaultValue={String(porPagina)} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700">
+            <select name="por_pagina" defaultValue={String(porPagina)} className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-700 dark:text-slate-300">
               {opcionesPorPagina.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
-            <button className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-700">Aplicar</button>
+            <button className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-700 dark:text-slate-300">Aplicar</button>
           </form>
         </div>
 
@@ -412,17 +412,17 @@ export default async function SuperConsultasPage({
           {filasPagina.map((c: any) => {
             const tipo: any = tipoMap.get(String(c.tipo_consulta_id))
             return (
-              <div key={c.id} className="rounded-2xl border border-gray-200 bg-white p-4">
+              <div key={c.id} className="rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <div><div className="font-semibold text-gray-900">Consulta #{c.id} · {c.cliente || '-'}</div><div className="mt-1 text-xs text-gray-500">{fechaArgentina(c.marca_temporal)}</div></div>
-                  <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">{tipo?.nombre || 'Consulta'}</span>
+                  <div><div className="font-semibold text-gray-900 dark:text-slate-100">Consulta #{c.id} · {c.cliente || '-'}</div><div className="mt-1 text-xs text-gray-500 dark:text-slate-400">{fechaArgentina(c.marca_temporal)}</div></div>
+                  <span className="rounded-full bg-gray-100 dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:text-slate-300">{tipo?.nombre || 'Consulta'}</span>
                 </div>
-                <div className="mt-4 space-y-2 text-sm text-gray-700">
+                <div className="mt-4 space-y-2 text-sm text-gray-700 dark:text-slate-300">
                   <div><b>ID:</b> #{c.id}</div><div><b>Fecha Gestión:</b> {fechaArgentina(c.fecha_gestion)}</div><div><b>DNI:</b> {c.dni || '-'}</div><div><b>Teléfono:</b> {c.telefono || '-'}</div>
                   <div><b>Vendedor:</b> {nombrePerfil(c.vendedor_id)}</div><div><b>Responsable:</b> {nombrePerfil(c.responsable_id)}</div>
                   <div><b>Estado:</b> {estadoTexto(c)}</div>
                 </div>
-                <div className="mt-4 border-t border-gray-100 pt-3 text-right"><a href={`/super/consultas/${c.id}`} className="text-sm font-semibold text-red-600">Ver detalle</a></div>
+                <div className="mt-4 border-t border-gray-100 dark:border-slate-700 pt-3 text-right"><a href={`/super/consultas/${c.id}`} className="text-sm font-semibold text-red-600 dark:text-red-300">Ver detalle</a></div>
               </div>
             )
           })}
