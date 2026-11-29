@@ -221,6 +221,15 @@ export default async function GestionVentasPage({
   searchParams: SearchParams
 }) {
 
+  const perfInicio = performance.now()
+  let perfAnterior = perfInicio
+  const perfEtapas: Record<string, number> = {}
+  const medirEtapa = (nombre: string) => {
+    const ahora = performance.now()
+    perfEtapas[nombre] = Math.round(ahora - perfAnterior)
+    perfAnterior = ahora
+  }
+
   const supabase = await createClient()
 
   const {
@@ -236,6 +245,8 @@ export default async function GestionVentasPage({
     .single()
 
   if (!profile?.activo) redirect('/login')
+
+  medirEtapa('autenticacion_perfil')
 
   const esVendedorGestor =
     profile.rol === 'VENDEDOR' &&
@@ -317,6 +328,8 @@ export default async function GestionVentasPage({
           orden: Number(columna.orden) || 0,
         }))
       : columnasPredeterminadas
+
+  medirEtapa('configuracion_vistas')
 
   const params = await searchParams
   const q = String(params?.q ?? '').trim().toLowerCase()
@@ -645,6 +658,8 @@ export default async function GestionVentasPage({
 
   const consultas = consultasBase ?? []
 
+  medirEtapa('operaciones_consultas')
+
   const operaciones = operacionesBase ?? []
   const idsOperaciones = operaciones.map((o: any) => o.id_operacion)
   const idsClientes = Array.from(
@@ -817,6 +832,8 @@ export default async function GestionVentasPage({
   ])
 
 
+  medirEtapa('relaciones_base')
+
   if (clientesResultado.error) {
     throw new Error(
       `No se pudieron cargar los clientes: ${clientesResultado.error.message}`
@@ -944,6 +961,8 @@ export default async function GestionVentasPage({
   }
 
 
+  medirEtapa('detalles_multiproducto')
+
   const tiposDniPorProducto = new Map<number, Set<string>>()
   for (const documento of documentosDniResultado ?? []) {
     const productoId = Number(documento.producto_operacion_id)
@@ -1019,6 +1038,8 @@ export default async function GestionVentasPage({
       : Promise.resolve({ data: [], error: null }),
   ])
 
+
+  medirEtapa('catalogos_estados')
 
   if (estadosBafResultado.error) {
     throw new Error(
@@ -1100,6 +1121,8 @@ export default async function GestionVentasPage({
 
   const { data: habilitacionesResultado, error: errorHabilitaciones } =
     await habilitacionesPendientes
+
+  medirEtapa('espera_habilitaciones_y_mapas')
 
   if (errorHabilitaciones) {
     throw new Error(
@@ -1196,6 +1219,8 @@ export default async function GestionVentasPage({
           .not('fecha_resultado', 'is', null)
       )
     : { data: [], error: null }
+
+  medirEtapa('logistica_y_mapas')
 
   if (resultadosEntrega.error) {
     throw new Error(
@@ -2151,6 +2176,17 @@ export default async function GestionVentasPage({
     return fechaB - fechaA
   })
 
+
+  medirEtapa('construccion_filtros_orden')
+  if (process.env.NODE_ENV === 'development' || process.env.PGL_PERF_GESTION === '1') {
+    console.info('[PGL PERF GestionVentas]', JSON.stringify({
+      etapas_ms: perfEtapas,
+      total_pre_render_ms: Math.round(performance.now() - perfInicio),
+      operaciones: operaciones.length,
+      consultas: consultas.length,
+      filas: ventas.length,
+    }))
+  }
 
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
