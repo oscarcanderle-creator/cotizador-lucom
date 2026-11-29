@@ -181,7 +181,7 @@ export default function CorreccionesVentaPanel({
 
   if (cargando) {
     return (
-      <section className="mb-5 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-500">
+      <section className="mb-5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-sm text-gray-500 dark:text-slate-400">
         Verificando solicitudes de corrección...
       </section>
     )
@@ -189,7 +189,7 @@ export default function CorreccionesVentaPanel({
 
   if (error && !data) {
     return (
-      <section className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <section className="mb-5 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/35 px-4 py-3 text-sm text-red-700 dark:text-red-300">
         {error}
       </section>
     )
@@ -200,17 +200,17 @@ export default function CorreccionesVentaPanel({
   return (
     <section className="mb-5 space-y-3">
       {pendientes.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <div className="font-semibold text-amber-900">
+        <div className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 p-4">
+          <div className="font-semibold text-amber-900 dark:text-amber-200">
             Solicitud de corrección pendiente
           </div>
           {pendientes.map((s) => (
-            <div key={s.id} className="mt-3 rounded-lg bg-white/70 p-3 text-sm text-gray-800">
+            <div key={s.id} className="mt-3 rounded-lg bg-white/70 p-3 text-sm text-gray-800 dark:text-slate-200">
               <div><b>Campo:</b> {data.campos.find((campo) => campo.clave === s.campo_referido)?.etiqueta || s.campo_referido || "No especificado"}</div>
               {s.valor_actual && <div><b>Valor actual:</b> {s.valor_actual}</div>}
               {s.valor_sugerido && <div><b>Valor correcto:</b> {s.valor_sugerido}</div>}
               {s.observacion && <div><b>Observación:</b> {s.observacion}</div>}
-              <div className="mt-1 text-xs text-gray-500">
+              <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                 Solicitada por {s.solicitado_por_nombre || "Vendedor"} el {fecha(s.created_at)}
               </div>
               {data.es_gestor && (
@@ -229,45 +229,45 @@ export default function CorreccionesVentaPanel({
                         type="button"
                         disabled={enviando}
                         onClick={() => abrirResolucion(s, "RECHAZAR")}
-                        className="rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                        className="rounded-lg border border-red-300 dark:border-red-800 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-900 disabled:opacity-60"
                       >
                         Rechazar solicitud
                       </button>
                     </div>
                   ) : (
-                    <div className="rounded-xl border border-gray-200 bg-white p-4">
-                      <div className="mb-3 font-semibold text-gray-900">
+                    <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
+                      <div className="mb-3 font-semibold text-gray-900 dark:text-slate-100">
                         {accionActiva === "RESOLVER" ? "Resolver corrección" : "Rechazar solicitud"}
                       </div>
 
                       {accionActiva === "RESOLVER" && (
                         <div className="grid gap-3 md:grid-cols-2">
-                          <label className="text-sm text-gray-700">
+                          <label className="text-sm text-gray-700 dark:text-slate-300">
                             Valor actual
                             <input
                               readOnly
                               value={s.valor_actual || ""}
-                              className="mt-1 w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700"
+                              className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-gray-100 dark:bg-slate-900 px-3 py-2 text-gray-700 dark:text-slate-300"
                             />
                           </label>
-                          <label className="text-sm text-gray-700">
+                          <label className="text-sm text-gray-700 dark:text-slate-300">
                             Valor corregido
                             <input
                               value={valorResolucion}
                               onChange={(e) => setValorResolucion(e.target.value)}
-                              className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+                              className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
                             />
                           </label>
                         </div>
                       )}
 
-                      <label className="mt-3 block text-sm text-gray-700">
+                      <label className="mt-3 block text-sm text-gray-700 dark:text-slate-300">
                         {accionActiva === "RECHAZAR" ? "Motivo del rechazo" : "Observación de la corrección"}
                         <textarea
                           rows={2}
                           value={motivoResolucion}
                           onChange={(e) => setMotivoResolucion(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+                          className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
                           placeholder={
                             accionActiva === "RECHAZAR"
                               ? "Indicá por qué no corresponde realizar la corrección"
@@ -276,7 +276,7 @@ export default function CorreccionesVentaPanel({
                         />
                       </label>
 
-                      {error && <div className="mt-2 text-sm text-red-700">{error}</div>}
+                      {error && <div className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
@@ -299,7 +299,7 @@ export default function CorreccionesVentaPanel({
                           type="button"
                           disabled={enviando}
                           onClick={cerrarResolucion}
-                          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700"
+                          className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm text-gray-700 dark:text-slate-300"
                         >
                           Cancelar
                         </button>
@@ -314,7 +314,7 @@ export default function CorreccionesVentaPanel({
       )}
 
       {!data.es_gestor && data.puede_solicitar && pendientes.length === 0 && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
+        <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 p-4">
           {!mostrarFormulario ? (
             <button
               type="button"
@@ -327,14 +327,14 @@ export default function CorreccionesVentaPanel({
             <form onSubmit={solicitar} className="space-y-3">
               <div className="font-semibold text-blue-950">Solicitar corrección de datos de carga</div>
               <div className="grid gap-3 md:grid-cols-3">
-                <label className="text-sm text-gray-700">
+                <label className="text-sm text-gray-700 dark:text-slate-300">
                   Campo a corregir
                   <select
                     name="campo_referido"
                     required
                     value={campoSeleccionado}
                     onChange={(e) => setCampoSeleccionado(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+                    className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
                   >
                     <option value="">Seleccionar…</option>
                     {(data.campos ?? []).map((campo) => (
@@ -344,7 +344,7 @@ export default function CorreccionesVentaPanel({
                     ))}
                   </select>
                 </label>
-                <label className="text-sm text-gray-700">
+                <label className="text-sm text-gray-700 dark:text-slate-300">
                   Valor actual
                   <input
                     name="valor_actual"
@@ -354,24 +354,24 @@ export default function CorreccionesVentaPanel({
                         (campo) => campo.clave === campoSeleccionado
                       )?.valor_actual ?? ""
                     }
-                    className="mt-1 w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-gray-700"
+                    className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-gray-100 dark:bg-slate-900 px-3 py-2 text-gray-700 dark:text-slate-300"
                   />
                 </label>
-                <label className="text-sm text-gray-700">
+                <label className="text-sm text-gray-700 dark:text-slate-300">
                   Valor correcto
-                  <input name="valor_sugerido" required className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900" />
+                  <input name="valor_sugerido" required className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100" />
                 </label>
               </div>
-              <label className="block text-sm text-gray-700">
+              <label className="block text-sm text-gray-700 dark:text-slate-300">
                 Observación
-                <textarea name="observacion" rows={2} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900" placeholder="Detalle opcional para quien realizará la corrección" />
+                <textarea name="observacion" rows={2} className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100" placeholder="Detalle opcional para quien realizará la corrección" />
               </label>
-              {error && <div className="text-sm text-red-700">{error}</div>}
+              {error && <div className="text-sm text-red-700 dark:text-red-300">{error}</div>}
               <div className="flex gap-2">
                 <button disabled={enviando} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
                   {enviando ? "Enviando..." : "Enviar solicitud"}
                 </button>
-                <button type="button" onClick={() => setMostrarFormulario(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700">
+                <button type="button" onClick={() => setMostrarFormulario(false)} className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm text-gray-700 dark:text-slate-300">
                   Cancelar
                 </button>
               </div>
@@ -381,38 +381,38 @@ export default function CorreccionesVentaPanel({
       )}
 
       {!data.es_gestor && !data.puede_solicitar && pendientes.length === 0 && data.motivo_bloqueo && (
-        <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
+        <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 px-4 py-3 text-sm text-gray-600 dark:text-slate-300">
           {data.motivo_bloqueo}
         </div>
       )}
 
       {(data.historial ?? []).length > 0 && (
-        <details className="group rounded-xl border border-gray-200 bg-white">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold text-gray-900">
+        <details className="group rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold text-gray-900 dark:text-slate-100">
             <span>
               Historial de correcciones
-              <span className="ml-2 text-sm font-normal text-gray-500">
+              <span className="ml-2 text-sm font-normal text-gray-500 dark:text-slate-400">
                 ({data.historial.length})
               </span>
             </span>
-            <span className="text-gray-400 transition-transform group-open:rotate-180">
+            <span className="text-gray-400 dark:text-slate-400 transition-transform group-open:rotate-180">
               ▼
             </span>
           </summary>
 
-          <div className="border-t border-gray-100 px-4 pb-4 pt-3">
+          <div className="border-t border-gray-100 dark:border-slate-700 px-4 pb-4 pt-3">
             <div className="space-y-3">
               {data.historial.map((h) => (
-                <div key={h.id} className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-sm">
-                  <div className="font-medium text-gray-900">{h.campo}</div>
-                  <div className="mt-1 grid gap-1 text-gray-700 md:grid-cols-2">
+                <div key={h.id} className="rounded-lg border border-gray-100 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-3 text-sm">
+                  <div className="font-medium text-gray-900 dark:text-slate-100">{h.campo}</div>
+                  <div className="mt-1 grid gap-1 text-gray-700 dark:text-slate-300 md:grid-cols-2">
                     <div><b>Anterior:</b> {h.valor_anterior || "—"}</div>
                     <div><b>Nuevo:</b> {h.valor_nuevo || "—"}</div>
                   </div>
                   {h.motivo && (
-                    <div className="mt-1 text-gray-700"><b>Motivo:</b> {h.motivo}</div>
+                    <div className="mt-1 text-gray-700 dark:text-slate-300"><b>Motivo:</b> {h.motivo}</div>
                   )}
-                  <div className="mt-1 text-xs text-gray-500">
+                  <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                     Modificado por {h.modificado_por_nombre || "Usuario"} el {fecha(h.created_at)}
                   </div>
                 </div>
