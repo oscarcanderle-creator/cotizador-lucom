@@ -352,6 +352,16 @@ export default async function GestionVentasPage({
   void opcionesPendientes.catch(() => {})
   const paginaSolicitada = Math.max(1, Math.min(1000000, Math.floor(Number(params?.pagina) || 1)))
   const porPagina = [25, 50, 100, 200].includes(Number(params?.por_pagina)) ? Number(params?.por_pagina) : 50
+  const parametrosPagina = new URLSearchParams()
+  for (const [clave, valor] of Object.entries(params ?? {})) {
+    if (typeof valor === 'string' && valor !== '' && clave !== 'pagina' && clave !== 'por_pagina') parametrosPagina.set(clave, valor)
+  }
+  const urlPagina = (numero: number, cantidad = porPagina) => {
+    const parametros = new URLSearchParams(parametrosPagina)
+    parametros.set('pagina', String(numero))
+    parametros.set('por_pagina', String(cantidad))
+    return `/gestion-ventas?${parametros.toString()}`
+  }
   type RegistroPagina = { id: string; registro: 'VENTA' | 'CONSULTA'; fecha_ingreso: string }
   let paginaSql: { total: number; pagina: number; por_pagina: number; total_paginas: number; registros: RegistroPagina[] } | null = null
   let operacionesBase: any[] = []
@@ -2412,6 +2422,7 @@ export default async function GestionVentasPage({
           method="get"
           className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 md:grid-cols-2 xl:grid-cols-6"
         >
+          {usarMotorSql && <input type="hidden" name="por_pagina" value={porPagina} />}
           <div className="md:col-span-2 xl:col-span-2">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Buscar
@@ -2575,9 +2586,41 @@ export default async function GestionVentasPage({
           </div>
         </form>
 
-        <div className="mb-3 text-sm text-gray-500 dark:text-slate-400">
-          {ventas.length} {ventas.length === 1 ? 'registro' : 'registros'}
-        </div>
+        {usarMotorSql && paginaSql ? (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600 dark:text-slate-300">
+            <div>
+              {paginaSql.total === 0
+                ? 'No se encontraron registros'
+                : `Mostrando ${(paginaSql.pagina - 1) * paginaSql.por_pagina + 1}–${Math.min(paginaSql.pagina * paginaSql.por_pagina, paginaSql.total)} de ${paginaSql.total.toLocaleString('es-AR')} registros`}
+              {paginaSql.total_paginas > 0 && (
+                <span className="ml-2 text-gray-500 dark:text-slate-400">
+                  Página {paginaSql.pagina} de {paginaSql.total_paginas.toLocaleString('es-AR')}
+                </span>
+              )}
+            </div>
+            <form method="get" className="flex items-center gap-2">
+              {Array.from(parametrosPagina.entries()).map(([clave, valor]) => (
+                <input key={clave} type="hidden" name={clave} value={valor} />
+              ))}
+              <label htmlFor="gestion-por-pagina">Registros por página</label>
+              <select
+                id="gestion-por-pagina"
+                name="por_pagina"
+                defaultValue={porPagina}
+                className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+              >
+                {[25, 50, 100, 200].map(cantidad => (
+                  <option key={cantidad} value={cantidad}>{cantidad}</option>
+                ))}
+              </select>
+              <button type="submit" className="rounded-lg border border-gray-300 px-3 py-1.5 font-semibold hover:bg-gray-100 dark:border-slate-600 dark:hover:bg-slate-700">Aplicar</button>
+            </form>
+          </div>
+        ) : (
+          <div className="mb-3 text-sm text-gray-500 dark:text-slate-400">
+            {ventas.length} {ventas.length === 1 ? 'registro' : 'registros'}
+          </div>
+        )
 
         <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 lg:block">
           <table
@@ -2753,6 +2796,21 @@ export default async function GestionVentasPage({
             </div>
           )}
         </div>
+        {usarMotorSql && paginaSql && paginaSql.total_paginas > 1 && (
+          <nav aria-label="Paginación de Gestión de Ventas" className="mt-5 flex flex-wrap items-center justify-center gap-2">
+            {paginaSql.pagina > 1 ? (
+              <a href={urlPagina(paginaSql.pagina - 1)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Anterior</a>
+            ) : (
+              <span className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-400 dark:border-slate-700">Anterior</span>
+            )}
+            <span className="px-3 text-sm text-gray-700 dark:text-slate-200">Página {paginaSql.pagina} de {paginaSql.total_paginas}</span>
+            {paginaSql.pagina < paginaSql.total_paginas ? (
+              <a href={urlPagina(paginaSql.pagina + 1)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Siguiente</a>
+            ) : (
+              <span className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-400 dark:border-slate-700">Siguiente</span>
+            )}
+          </nav>
+        )}
       </div>
     </main>
   )
