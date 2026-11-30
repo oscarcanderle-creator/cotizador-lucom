@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import DashboardCancelacionesClient from './DashboardCancelacionesClient'
 
 type Tema = 'clasico' | 'ejecutivo' | 'instrumental'
 type Historico = { periodo: string; preventas_ok: number; finalizadas: number }
@@ -73,13 +74,17 @@ function MedidorCancelaciones({ valor }: { valor: number | null }) {
     </svg>
   )
 }
-export default function DashboardBafGestionClient({ oscuro }: { oscuro: boolean }) {
+export default function DashboardBafGestionClient({ oscuro, esAdmin = false }: { oscuro: boolean; esAdmin?: boolean }) {
   const [periodo, setPeriodo] = useState(mesActual)
   const [tema, setTema] = useState<Tema>('clasico')
   const [datos, setDatos] = useState<Respuesta | null>(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [verControl, setVerControl] = useState(false)
+  const [verCancelaciones, setVerCancelaciones] = useState(false)
+  const mesValido = /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)
+  const desde = periodo + '-01'
+  const hasta = mesValido ? new Date(Date.UTC(Number(periodo.slice(0,4)), Number(periodo.slice(5,7)), 0)).toISOString().slice(0,10) : ''
   useEffect(() => {
     const controlador = new AbortController()
     setCargando(true)
@@ -225,6 +230,13 @@ export default function DashboardBafGestionClient({ oscuro }: { oscuro: boolean 
             {datos.control.excluidas.map(x => <p key={x.clasificacion} className={'pl-3 text-xs ' + tenue}>{x.clasificacion}: {nf.format(x.cantidad)}</p>)}
           </div>}
         </div>
+      </div>}
+      {esAdmin && <div className={'rounded-lg border p-3 ' + panel}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h4 className="font-bold">Análisis de cancelaciones · CALL y Terreno</h4><p className={'text-xs ' + tenue}>Universo PGL por fecha de cierre. No equivale al indicador Agencia (CALL + PDV por fecha de instalación).</p></div>
+          <button type="button" disabled={!mesValido} aria-expanded={verCancelaciones} onClick={() => setVerCancelaciones(v => !v)} className="text-sm font-semibold underline disabled:opacity-50">{verCancelaciones ? 'Ocultar análisis' : 'Analizar cancelaciones'}</button>
+        </div>
+        {verCancelaciones && mesValido && <div className="mt-3"><DashboardCancelacionesClient key={periodo} desde={desde} hasta={hasta} oscuro={oscuro} onClose={() => setVerCancelaciones(false)} /></div>}
       </div>}
       <p className={'text-xs ' + tenue}>Pendientes de integración: Ingresadas, Cargadas, Desvío, rankings, responsabilidades y cierre mensual auditado.</p>
     </section>
