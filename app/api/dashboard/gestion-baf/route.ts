@@ -28,7 +28,17 @@ export async function GET(request: Request) {
     const motivos = data.motivos as { motivo: string; cantidad: number }[]
     motivos.sort((a, b) => b.cantidad - a.cantidad || a.motivo.localeCompare(b.motivo))
 
-    return NextResponse.json({ ...data, motivos }, {
+    const { data: maestro, error: errorMaestro } = await admin.from('motivos_cancelacion_baf').select('motivo,clasificacion')
+    if (errorMaestro) throw errorMaestro
+    const normalizar = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+    const mapa = new Map((maestro ?? []).map(m => [normalizar(m.motivo), m.clasificacion]))
+    const responsabilidades = { claro: 0, lucom: 0, sin_clasificar: 0 }
+    for (const m of motivos) {
+      const clase = mapa.get(normalizar(m.motivo))
+      const clave = clase === 'CLARO' ? 'claro' : clase === 'LUCOM' ? 'lucom' : 'sin_clasificar'
+      responsabilidades[clave] += Number(m.cantidad)
+    }
+    return NextResponse.json({ ...data, motivos, responsabilidades }, {
       headers: { 'Cache-Control': 'no-store' },
     })
   } catch (error) {
