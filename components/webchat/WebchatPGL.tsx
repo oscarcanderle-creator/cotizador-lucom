@@ -449,7 +449,18 @@ export default function WebchatPGL() {
         setRealtimeConectado(estado === 'SUBSCRIBED')
         if (estado === 'SUBSCRIBED') {
           // Conciliar al reconectar por si se perdieron eventos.
-          void cargarConversaciones()
+          void (async () => {
+            await cargarConversaciones()
+            const activa = conversacionActivaRef.current
+            if (chatAbiertoRef.current && activa) {
+              const cargada = await cargarMensajes(activa)
+              if (cargada) {
+                await marcarLeida(activa, cargada.ultimoMensajeId)
+              }
+            }
+          })().catch((error) => {
+            console.error('Webchat: error al reconciliar Realtime', error)
+          })
         }
       })
     }
