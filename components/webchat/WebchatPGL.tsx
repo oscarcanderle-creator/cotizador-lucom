@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { createClient } from '../../utils/supabase/client'
+
+// Activacion independiente por entorno. Produccion conserva polling hasta habilitarlo.
+const realtimeHabilitado = process.env.NEXT_PUBLIC_PGL_WEBCHAT_REALTIME === '1'
 
 type Contacto = {
   id: string
@@ -31,6 +35,7 @@ export default function WebchatPGL() {
   const [sonidoActivo, setSonidoActivo] = useState(false)
   const audioContextRef = useRef<AudioContext | null>(null)
   const [habilitado, setHabilitado] = useState(false)
+  const [realtimeConectado, setRealtimeConectado] = useState(false)
   const [abierto, setAbierto] = useState(false)
   const [contactos, setContactos] = useState<Contacto[]>([])
   const [conversaciones, setConversaciones] = useState<Conversacion[]>([])
@@ -308,10 +313,10 @@ export default function WebchatPGL() {
 
     const intervalo = window.setInterval(() => {
       void cargarConversaciones()
-    }, 10000)
+    }, realtimeHabilitado && realtimeConectado ? 180000 : 10000)
 
     return () => window.clearInterval(intervalo)
-  }, [habilitado, abierto, cargarConversaciones])
+  }, [habilitado, abierto, realtimeConectado, cargarConversaciones])
 
   useEffect(() => {
     if (!abierto || !conversacionId) return
@@ -385,6 +390,83 @@ export default function WebchatPGL() {
     }
   }, [cargarConversaciones])
 
+  // Realtime solo notifica novedades: los mensajes se siguen leyendo por la API.
+  // Sin suscripcion valida se conserva el polling anterior.
+  useEffect(() => {
+    if (!realtimeHabilitado || !habilitado || !usuarioId) return
+
+    const supabase = createClient()
+    let cancelado = false
+    let canal: ReturnType<typeof supabase.channel> | null = null
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (evento, sesion) => {
+        if (sesion?.access_token) {
+          supabase.realtime.setAuth(sesion.access_token)
+        }
+        if (evento === 'SIGNED_OUT') {
+          setRealtimeConectado(false)
+          if (canal) void supabase.removeChannel(canal)
+        }
+      }
+    )
+
+    async function conectar() {
+      const { data: { session }, error: sesionError } =
+        await supabase.auth.getSession()
+
+      if (
+        cancelado || sesionError || !session?.access_token ||
+        session.user.id !== usuarioId
+      ) return
+
+      supabase.realtime.setAuth(session.access_token)
+
+      canal = supabase.channel(`webchat:usuario:${usuarioId}`, {
+        config: { private: true },
+      })
+
+      canal.on('broadcast', { event: 'webchat_novedad' }, () => {
+        if (cancelado) return
+
+        void (async () => {
+          await cargarConversaciones()
+          const activa = conversacionActivaRef.current
+
+          if (chatAbiertoRef.current && activa) {
+            const cargada = await cargarMensajes(activa)
+            if (cargada) {
+              await marcarLeida(activa, cargada.ultimoMensajeId)
+            }
+          }
+        })().catch((error) => {
+          console.error('Webchat: error al procesar novedad', error)
+        })
+      })
+
+      canal.subscribe((estado) => {
+        if (cancelado) return
+        setRealtimeConectado(estado === 'SUBSCRIBED')
+        if (estado === 'SUBSCRIBED') {
+          // Conciliar al reconectar por si se perdieron eventos.
+          void cargarConversaciones()
+        }
+      })
+    }
+
+    void conectar().catch((error) => {
+      console.error('Webchat: no se pudo iniciar Realtime', error)
+    })
+
+    return () => {
+      cancelado = true
+      subscription.unsubscribe()
+      if (canal) void supabase.removeChannel(canal)
+    }
+  }, [
+    habilitado, usuarioId, cargarConversaciones, cargarMensajes, marcarLeida,
+  ])
+
   useEffect(() => {
     if (!abierto) return
 
@@ -412,10 +494,10 @@ export default function WebchatPGL() {
       } else {
         void cargarConversaciones()
       }
-    }, 5000)
+    }, realtimeHabilitado && realtimeConectado ? 180000 : 5000)
 
     return () => window.clearInterval(intervalo)
-  }, [abierto, conversacionId, cargarConversaciones, cargarMensajes, marcarLeida])
+  }, [abierto, conversacionId, realtimeConectado, cargarConversaciones, cargarMensajes, marcarLeida])
 
 
   async function abrirConversacion(contacto: Contacto) {
