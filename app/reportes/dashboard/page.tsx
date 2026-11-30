@@ -66,6 +66,7 @@ export default async function DashboardPage() {
             <DashboardClient puedeVerTodos={false} puedeVerGestion={false} esEquipo />
           ) : (
             <DashboardClient
+              esAdmin={profile.rol === 'ADMIN'}
               puedeVerTodos={['ADMIN', 'SUPERVISOR', 'BBOO'].includes(profile.rol)}
               puedeVerGestion={['ADMIN', 'SUPERVISOR'].includes(profile.rol)}
             />
