@@ -8,6 +8,8 @@ import ExportarVentas from '../../components/ExportarVentas'
 
 type SearchParams = Promise<{
   q?: string
+  pagina?: string
+  por_pagina?: string
 
   dni?: string
   telefono?: string
@@ -221,6 +223,15 @@ export default async function GestionVentasPage({
   searchParams: SearchParams
 }) {
 
+  const perfInicio = performance.now()
+  let perfAnterior = perfInicio
+  const perfEtapas: Record<string, number> = {}
+  const medirEtapa = (nombre: string) => {
+    const ahora = performance.now()
+    perfEtapas[nombre] = Math.round(ahora - perfAnterior)
+    perfAnterior = ahora
+  }
+
   const supabase = await createClient()
 
   const {
@@ -236,6 +247,8 @@ export default async function GestionVentasPage({
     .single()
 
   if (!profile?.activo) redirect('/login')
+
+  medirEtapa('autenticacion_perfil')
 
   const esVendedorGestor =
     profile.rol === 'VENDEDOR' &&
@@ -269,10 +282,13 @@ export default async function GestionVentasPage({
           ? 'SUPERVISOR'
           : 'ADMIN'
 
-  const [
-    { data: vistaConfigurada, error: errorVista },
-    { data: bandejasResultado, error: errorBandejas },
-  ] = await Promise.all([
+  const catalogosPendientes = Promise.all([
+    admin.from('estados_baf').select('id, nombre').limit(1000),
+    admin.from('estados_porta').select('id, nombre').limit(1000),
+    admin.from('estados_bboo').select('id, nombre').limit(1000),
+  ])
+
+  const vistasPendientes = Promise.all([
     admin
     .from('vistas_gestion_ventas')
     .select('campo, etiqueta, visible, orden, ancho')
@@ -289,35 +305,6 @@ export default async function GestionVentasPage({
 
   ])
 
-  if (errorVista) {
-    throw new Error(
-      `No se pudo cargar la configuración de la vista ${rolVista}: ${errorVista.message}`
-    )
-  }
-
-
-  const columnasPredeterminadas = [
-    { campo: 'fecha_ingreso', etiqueta: 'Fecha Ingreso', ancho: 125, orden: 1 },
-    { campo: 'tipo', etiqueta: 'Tipo', ancho: 95, orden: 2 },
-    { campo: 'vendedor', etiqueta: 'Vendedor', ancho: 170, orden: 3 },
-    { campo: 'responsable', etiqueta: 'Responsable', ancho: 170, orden: 4 },
-    { campo: 'cliente', etiqueta: 'Cliente', ancho: 190, orden: 5 },
-    { campo: 'numero_linea', etiqueta: 'Número Línea', ancho: 135, orden: 8 },
-    { campo: 'plan_cargado', etiqueta: 'Plan Cargado', ancho: 125, orden: 12 },
-    { campo: 'estado_vendedor', etiqueta: 'Estado Vendedor', ancho: 170, orden: 13 },
-    { campo: 'estado_bboo', etiqueta: 'Estado BBOO', ancho: 180, orden: 14 },
-  ]
-
-  const columnasVista =
-    (vistaConfigurada ?? []).length > 0
-      ? (vistaConfigurada ?? []).map((columna: any) => ({
-          campo: String(columna.campo),
-          etiqueta: String(columna.etiqueta || columna.campo),
-          ancho: Math.min(600, Math.max(60, Number(columna.ancho) || 140)),
-          orden: Number(columna.orden) || 0,
-        }))
-      : columnasPredeterminadas
-
   const params = await searchParams
   const q = String(params?.q ?? '').trim().toLowerCase()
   const filtroRegistro = String(params?.registro ?? '').trim().toUpperCase()
@@ -330,11 +317,103 @@ export default async function GestionVentasPage({
   const bandejaActiva = String(params?.bandeja ?? '').trim()
 
 
-  if (errorBandejas) {
-    throw new Error(`No se pudieron cargar las bandejas: ${errorBandejas.message}`)
+
+
+
+  type FiltroAvanzado = {
+    campo: string
+    condicion: string
+    valor: string
+    valor2: string
+    conector: 'AND' | 'OR'
   }
 
 
+  const filtrosAvanzados: FiltroAvanzado[] = [1, 2, 3, 4]
+    .map((numero) => {
+      const campo = String((params as any)[`f${numero}_field`] ?? '').trim()
+      const condicion = String((params as any)[`f${numero}_op`] ?? '').trim()
+      const valor = String((params as any)[`f${numero}_value`] ?? '').trim()
+      const valor2 = String((params as any)[`f${numero}_value2`] ?? '').trim()
+      const conector =
+        numero > 1 && String((params as any)[`f${numero}_join`] ?? 'AND') === 'OR'
+          ? 'OR'
+          : 'AND'
+
+      return { campo, condicion, valor, valor2, conector } as FiltroAvanzado
+    })
+    .filter((filtro) => filtro.campo && filtro.condicion)
+
+
+  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
+  const paginaSolicitada = Math.max(1, Math.min(1000000, Math.floor(Number(params?.pagina) || 1)))
+  const porPagina = [25, 50, 100, 200].includes(Number(params?.por_pagina)) ? Number(params?.por_pagina) : 50
+  type RegistroPagina = { id: string; registro: 'VENTA' | 'CONSULTA'; fecha_ingreso: string }
+  let paginaSql: { total: number; pagina: number; por_pagina: number; total_paginas: number; registros: RegistroPagina[] } | null = null
+  let operacionesBase: any[] = []
+  let consultasBase: any[] = []
+  if (usarMotorSql) {
+    const filtroNumericoInvalido = [filtroDni, filtroTelefono].some(v => v && !/[0-9]/.test(v))
+    if (filtroNumericoInvalido) {
+      paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
+    } else {
+      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v4', {
+        p_incluir_consultas: esVendedorGestor,
+        p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
+        p_responsable: filtroResponsable, p_estado: filtroEstado,
+        p_dni: filtroDni, p_telefono: filtroTelefono, p_filtros: filtrosAvanzados,
+        p_pagina: paginaSolicitada, p_por_pagina: porPagina, p_q: q,
+      })
+      if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
+      if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
+      paginaSql = data
+    }
+    const registros = paginaSql!.registros
+    const idsVentas = registros.filter(r => r.registro === 'VENTA').map(r => r.id)
+    const idsConsultas = esVendedorGestor ? registros.filter(r => r.registro === 'CONSULTA').map(r => r.id) : []
+  const columnasOperaciones = `
+    id_operacion,
+    tipo,
+    fecha_hora,
+    vendedor,
+    origen_dato,
+    obs,
+    cliente_id,
+    grupo_operacion
+  `
+
+
+    const [ventasResultado, consultasResultado] = await Promise.all([
+      idsVentas.length ? admin.from('operaciones').select(columnasOperaciones).in('tipo', ['BAF', 'PORTA']).in('id_operacion', idsVentas) : Promise.resolve({ data: [], error: null }),
+      idsConsultas.length ? admin.from('consultas').select(`
+          id,
+          marca_temporal,
+          tipo_consulta_id,
+          vendedor_id,
+          responsable_id,
+          cliente_id,
+          cliente,
+          dni,
+          telefono,
+          tipo_domicilio,
+          domicilio,
+          entrecalles,
+          localidad,
+          observaciones,
+          estado_consulta_id,
+          estado_deuda_id,
+          estado_cobertura_id,
+          fecha_estado,
+          fecha_gestion,
+          operacion_id
+        `)
+        .in('id', idsConsultas) : Promise.resolve({ data: [], error: null }),
+    ])
+    if (ventasResultado.error) throw new Error(ventasResultado.error.message)
+    if (consultasResultado.error) throw new Error(consultasResultado.error.message)
+    operacionesBase = ventasResultado.data ?? []
+    consultasBase = consultasResultado.data ?? []
+  } else {
   // Optimización: recuperar por ID las operaciones de un filtro logístico simple.
   const filtrosLogisticos = [1, 2, 3, 4]
     .map((n) => ({
@@ -586,7 +665,7 @@ export default async function GestionVentasPage({
     : { data: [], error: null }
 
 
-  let operacionesBase: any[] = []
+
 
   if (busquedaPorFechaEntrega && idsFiltrados !== null) {
     // Evitar URLs excesivas al consultar identificadores históricos.
@@ -636,14 +715,59 @@ export default async function GestionVentasPage({
   }
 
 
-  const { data: consultasBase, error: errorConsultas } = await consultasPendientes
+  const { data: consultasLegacy, error: errorConsultas } = await consultasPendientes
 
   if (errorConsultas) {
     throw new Error(`No se pudieron cargar las consultas: ${errorConsultas.message}`)
   }
 
 
+
+    consultasBase = consultasLegacy ?? []
+  }
+
   const consultas = consultasBase ?? []
+
+  medirEtapa('operaciones_consultas')
+
+  const [
+    { data: vistaConfigurada, error: errorVista },
+    { data: bandejasResultado, error: errorBandejas },
+  ] = await vistasPendientes
+
+  if (errorVista) {
+    throw new Error(
+      `No se pudo cargar la configuración de la vista ${rolVista}: ${errorVista.message}`
+    )
+  }
+
+
+  const columnasPredeterminadas = [
+    { campo: 'fecha_ingreso', etiqueta: 'Fecha Ingreso', ancho: 125, orden: 1 },
+    { campo: 'tipo', etiqueta: 'Tipo', ancho: 95, orden: 2 },
+    { campo: 'vendedor', etiqueta: 'Vendedor', ancho: 170, orden: 3 },
+    { campo: 'responsable', etiqueta: 'Responsable', ancho: 170, orden: 4 },
+    { campo: 'cliente', etiqueta: 'Cliente', ancho: 190, orden: 5 },
+    { campo: 'numero_linea', etiqueta: 'Número Línea', ancho: 135, orden: 8 },
+    { campo: 'plan_cargado', etiqueta: 'Plan Cargado', ancho: 125, orden: 12 },
+    { campo: 'estado_vendedor', etiqueta: 'Estado Vendedor', ancho: 170, orden: 13 },
+    { campo: 'estado_bboo', etiqueta: 'Estado BBOO', ancho: 180, orden: 14 },
+  ]
+
+  const columnasVista =
+    (vistaConfigurada ?? []).length > 0
+      ? (vistaConfigurada ?? []).map((columna: any) => ({
+          campo: String(columna.campo),
+          etiqueta: String(columna.etiqueta || columna.campo),
+          ancho: Math.min(600, Math.max(60, Number(columna.ancho) || 140)),
+          orden: Number(columna.orden) || 0,
+        }))
+      : columnasPredeterminadas
+
+  if (errorBandejas) {
+    throw new Error(`No se pudieron cargar las bandejas: ${errorBandejas.message}`)
+  }
+  medirEtapa('configuracion_vistas')
 
   const operaciones = operacionesBase ?? []
   const idsOperaciones = operaciones.map((o: any) => o.id_operacion)
@@ -702,6 +826,17 @@ export default async function GestionVentasPage({
     return { data: datos, error: null }
   }
 
+  // Las tablas históricas están vacías actualmente. Comprobarlo en cada
+  // solicitud y conservar la consulta original si vuelven a contener datos.
+  async function consultarHistoricoPorLotes(tabla: string, columnas: string, ids: string[]) {
+    if (!ids.length) return { data: [], error: null }
+    const prueba = await admin.from(tabla).select('operacion_id').limit(1)
+    if (!prueba.error && prueba.data?.length === 0) {
+      return { data: [], error: null }
+    }
+    return consultarPorLotes(tabla, columnas, 'operacion_id', ids)
+  }
+
   // Iniciar logística en paralelo con las consultas de datos asociados.
   // Se espera el resultado más adelante, antes de construir el mapa de entregas.
   const estadosEntregaPendientes = Promise.resolve(
@@ -720,6 +855,129 @@ export default async function GestionVentasPage({
     : Promise.resolve({ data: [], error: null })
 
 
+  const resultadosEntregaPendientes = entregasPendientes.then(async (entregas) => {
+    if (entregas.error) return { data: [], error: entregas.error }
+    const idsGestionesEntrega = (entregas.data ?? []).map(
+      (gestion: any) => String(gestion.id)
+    )
+  
+    return idsGestionesEntrega.length
+      ? await consultarPorLotes(
+          'lote_despacho_gestiones',
+          'gestion_entrega_id, fecha_resultado',
+          'gestion_entrega_id',
+          idsGestionesEntrega,
+          (consulta: any) => consulta
+            .eq('resultado', 'ENTREGADO')
+            .not('fecha_resultado', 'is', null)
+        )
+      : { data: [], error: null }
+  
+  
+  })
+  void resultadosEntregaPendientes.catch(() => {})
+
+  // RPC de solo lectura: IDs previamente seleccionados por el servidor.
+  const relacionesRpcPendientes = (async (): Promise<Record<string, any[]> | null> => {
+    if (!idsOperaciones.length || process.env.PGL_GESTION_RELACIONES_LEGACY === '1') return null
+    try {
+      const { data, error } = await admin.rpc('gestion_ventas_relaciones_v1', {
+        p_operacion_ids: idsOperaciones,
+      })
+      if (error || !data || typeof data !== 'object') throw new Error('RPC no disponible')
+      const resultado: Record<string, any[]> = {}
+      for (const clave of [
+        'clientes', 'productos', 'detalle_baf', 'detalle_movil',
+        'gestion_baf', 'gestion_movil', 'documentos_dni',
+        'historico_baf', 'historico_porta',
+        'gestion_historica.baf', 'gestion_historica.porta',
+      ]) {
+        const valor = clave.split('.').reduce((obj: any, parte) => obj?.[parte], data)
+        if (!Array.isArray(valor)) throw new Error('Respuesta RPC incompleta')
+        resultado[clave] = valor
+      }
+      return resultado
+    } catch {
+      console.warn('[PGL GestionVentas] RPC relaciones no disponible; usando consultas anteriores')
+      return null
+    }
+  })()
+  async function relacionRpc(
+    clave: string,
+    anterior: () => PromiseLike<{ data: any; error: any }> | { data: any; error: any }
+  ): Promise<{ data: any; error: any }> {
+    const relaciones = await relacionesRpcPendientes
+    return relaciones ? { data: relaciones[clave], error: null } : await anterior()
+  }
+
+  // Los detalles dependen únicamente de los productos, no de clientes,
+  // perfiles ni tablas históricas. Iniciar su carga en cuanto estén disponibles.
+  const productosNuevosPendientes = relacionRpc('productos', () => idsOperaciones.length > 0
+      ? consultarPorLotes(
+          'operacion_productos',
+          'id, operacion_id, tipo_producto, responsable_id, orden, producto_snapshot, plan_snapshot',
+          'operacion_id',
+          idsOperaciones,
+          (q) => q.eq('activo', true).order('orden', { ascending: true })
+        )
+      : Promise.resolve({ data: [], error: null }))
+  const detallesProductosPendientes = productosNuevosPendientes.then(async (productosNuevosResultado) => {
+    const productosNuevos = productosNuevosResultado.data ?? []
+    const idsProductosNuevos = productosNuevos.map((p: any) => p.id)
+
+
+    const productosMovilesParaEvaluar = productosNuevos.filter(
+      (producto: any) =>
+        ['PORTA', 'LINEA_NUEVA'].includes(String(producto.tipo_producto))
+    )
+
+    const habilitacionesPendientes =
+      productosMovilesParaEvaluar.length > 0
+        ? Promise.resolve(
+            admin.rpc('evaluar_habilitaciones_productos_moviles', {
+              p_producto_operacion_ids: productosMovilesParaEvaluar.map(
+                (producto: any) => producto.id
+              ),
+            })
+          )
+        : Promise.resolve({ data: [], error: null })
+
+
+    // Documentación DNI y datos multiproducto independientes.
+    const documentosDniPendientes =
+      relacionRpc('documentos_dni', () => idsProductosNuevos.length > 0
+        ? admin
+            .from('documentos_producto_movil')
+            .select('producto_operacion_id,tipo_documento')
+            .in('producto_operacion_id', idsProductosNuevos)
+            .is('eliminado_at', null)
+        : { data: [], error: null })
+
+
+    const [detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta] = await Promise.all([
+      relacionRpc('detalle_baf', () => idsProductosNuevos.length > 0
+        ? admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null })),
+      relacionRpc('detalle_movil', () => idsProductosNuevos.length > 0
+        ? admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null })),
+      relacionRpc('gestion_baf', () => idsProductosNuevos.length > 0
+        ? admin.from('gestion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null })),
+      relacionRpc('gestion_movil', () => idsProductosNuevos.length > 0
+        ? admin.from('gestion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
+        : Promise.resolve({ data: [], error: null })),
+      documentosDniPendientes,
+    ])
+
+
+
+    return { productosNuevos, habilitacionesPendientes, detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta }
+  })
+
+  // La espera principal conserva la validación original de errores.
+  void detallesProductosPendientes.catch(() => {})
+
   const [
     clientesResultado,
     bafResultado,
@@ -732,26 +990,25 @@ export default async function GestionVentasPage({
     tiposConsultaResultado,
     estadosConsultaResultado,
   ] = await Promise.all([
-    idsClientes.length > 0
+    relacionRpc('clientes', () => idsClientes.length > 0
       ? consultarPorLotes(
           'clientes',
           'id, dni, tipo_documento, nombre, apellido, telefono',
           'id',
           idsClientes
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
-      ? consultarPorLotes(
+    relacionRpc('historico_baf', () => idsOperaciones.length > 0
+      ? consultarHistoricoPorLotes(
           'operaciones_baf',
           'operacion_id, plan, modalidad_plan',
-          'operacion_id',
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
-      ? consultarPorLotes(
+    relacionRpc('historico_porta', () => idsOperaciones.length > 0
+      ? consultarHistoricoPorLotes(
           'operaciones_porta',
           `
           operacion_id,
@@ -762,28 +1019,25 @@ export default async function GestionVentasPage({
             numero_linea,
             tipo_sim
           `,
-          'operacion_id',
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
-      ? consultarPorLotes(
+    relacionRpc('gestion_historica.baf', () => idsOperaciones.length > 0
+      ? consultarHistoricoPorLotes(
           'gestion_baf',
           'operacion_id, responsable_id, fecha_gestion, updated_at, estado_baf_id, sds, fecha_instalacion, orden_trabajo',
-          'operacion_id',
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
-    idsOperaciones.length > 0
-      ? consultarPorLotes(
+    relacionRpc('gestion_historica.porta', () => idsOperaciones.length > 0
+      ? consultarHistoricoPorLotes(
           'gestion_porta',
           'operacion_id, responsable_id, updated_at, estado_porta_id, estado_bboo_id, bboo_id, medio_despacho_chip_id, fecha_carga_stl, fecha_porta, pin_lnva_nro, sim, plan_cargado, sds, numero_seguimiento',
-          'operacion_id',
           idsOperaciones
         )
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null })),
 
     admin
       .from('profiles')
@@ -795,15 +1049,7 @@ export default async function GestionVentasPage({
       .select('id, nombre')
       .order('nombre', { ascending: true }),
 
-    idsOperaciones.length > 0
-      ? consultarPorLotes(
-          'operacion_productos',
-          'id, operacion_id, tipo_producto, responsable_id, orden, producto_snapshot, plan_snapshot',
-          'operacion_id',
-          idsOperaciones,
-          (q) => q.eq('activo', true).order('orden', { ascending: true })
-        )
-      : Promise.resolve({ data: [], error: null }),
+    productosNuevosPendientes,
     admin
       .from('tipos_consulta')
       .select('id, codigo, nombre')
@@ -816,6 +1062,8 @@ export default async function GestionVentasPage({
       .order('orden', { ascending: true }),
   ])
 
+
+  medirEtapa('relaciones_base')
 
   if (clientesResultado.error) {
     throw new Error(
@@ -885,55 +1133,8 @@ export default async function GestionVentasPage({
     (estadosConsultaResultado.data ?? []).map((e: any) => [e.id, e])
   )
 
-  const productosNuevos = productosNuevosResultado.data ?? []
-  const idsProductosNuevos = productosNuevos.map((p: any) => p.id)
-
+  const { productosNuevos, habilitacionesPendientes, detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta } = await detallesProductosPendientes
   const habilitacionesMoviles = new Map<number, any>()
-
-  const productosMovilesParaEvaluar = productosNuevos.filter(
-    (producto: any) =>
-      ['PORTA', 'LINEA_NUEVA'].includes(String(producto.tipo_producto))
-  )
-
-  const habilitacionesPendientes =
-    productosMovilesParaEvaluar.length > 0
-      ? Promise.resolve(
-          admin.rpc('evaluar_habilitaciones_productos_moviles', {
-            p_producto_operacion_ids: productosMovilesParaEvaluar.map(
-              (producto: any) => producto.id
-            ),
-          })
-        )
-      : Promise.resolve({ data: [], error: null })
-
-
-  // Documentación DNI y datos multiproducto independientes.
-  const documentosDniPendientes =
-    idsProductosNuevos.length > 0
-      ? admin
-          .from('documentos_producto_movil')
-          .select('producto_operacion_id,tipo_documento')
-          .in('producto_operacion_id', idsProductosNuevos)
-          .is('eliminado_at', null)
-      : { data: [], error: null }
-
-
-  const [detalleBafNuevoResultado, detalleMovilNuevoResultado, gestionBafNuevaResultado, gestionMovilNuevaResultado, documentosDniRespuesta] = await Promise.all([
-    idsProductosNuevos.length > 0
-      ? admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    idsProductosNuevos.length > 0
-      ? admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    idsProductosNuevos.length > 0
-      ? admin.from('gestion_producto_baf').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    idsProductosNuevos.length > 0
-      ? admin.from('gestion_producto_movil').select('*').in('producto_operacion_id', idsProductosNuevos)
-      : Promise.resolve({ data: [], error: null }),
-    documentosDniPendientes,
-  ])
-
 
   const { data: documentosDniResultado, error: errorDocumentosDni } = documentosDniRespuesta
 
@@ -943,6 +1144,8 @@ export default async function GestionVentasPage({
     )
   }
 
+
+  medirEtapa('detalles_multiproducto')
 
   const tiposDniPorProducto = new Map<number, Set<string>>()
   for (const documento of documentosDniResultado ?? []) {
@@ -992,11 +1195,14 @@ export default async function GestionVentasPage({
     )
   )
 
-  const [
-    estadosBafResultado,
-    estadosPortaResultado,
-    estadosBbooResultado,
-  ] = await Promise.all([
+  const catalogosAnticipados = await catalogosPendientes
+  const [estadosBafResultado, estadosPortaResultado, estadosBbooResultado] =
+    catalogosAnticipados.every(r => !r.error && Array.isArray(r.data) && r.data.length < 1000)
+      ? catalogosAnticipados.map((r, i) => {
+          const ids = new Set([estadosBafIds, estadosPortaIds, estadosBbooIds][i])
+          return { data: (r.data ?? []).filter(e => ids.has(e.id)), error: null }
+        })
+      : await Promise.all([
     estadosBafIds.length > 0
       ? admin
           .from('estados_baf')
@@ -1019,6 +1225,7 @@ export default async function GestionVentasPage({
       : Promise.resolve({ data: [], error: null }),
   ])
 
+  medirEtapa('catalogos_estados')
 
   if (estadosBafResultado.error) {
     throw new Error(
@@ -1062,7 +1269,7 @@ export default async function GestionVentasPage({
     (estadosBbooResultado.data ?? []).map((e: any) => [e.id, e.nombre])
   )
 
-  const gestionBafPorOperacion = new Map(
+  const gestionBafPorOperacion = new Map<string, any>(
     (gestionBafResultado.data ?? []).map((g: any) => [
       g.operacion_id,
       {
@@ -1074,7 +1281,7 @@ export default async function GestionVentasPage({
     ])
   )
 
-  const gestionPortaPorOperacion = new Map(
+  const gestionPortaPorOperacion = new Map<string, any>(
     (gestionPortaResultado.data ?? []).map((g: any) => [
       g.operacion_id,
       {
@@ -1094,12 +1301,14 @@ export default async function GestionVentasPage({
 
   const detalleBafNuevoPorProducto = new Map((detalleBafNuevoResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
   const detalleMovilNuevoPorProducto = new Map((detalleMovilNuevoResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
-  const gestionBafNuevaPorProducto = new Map((gestionBafNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
-  const gestionMovilNuevaPorProducto = new Map((gestionMovilNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
+  const gestionBafNuevaPorProducto = new Map<number, any>((gestionBafNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
+  const gestionMovilNuevaPorProducto = new Map<number, any>((gestionMovilNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
 
 
   const { data: habilitacionesResultado, error: errorHabilitaciones } =
     await habilitacionesPendientes
+
+  medirEtapa('espera_habilitaciones_y_mapas')
 
   if (errorHabilitaciones) {
     throw new Error(
@@ -1181,21 +1390,9 @@ export default async function GestionVentasPage({
   }
 
   // Fecha efectiva de entrega: último resultado ENTREGADO por gestión.
-  const idsGestionesEntrega = gestionesEntregaDatos.map(
-    (gestion: any) => String(gestion.id)
-  )
+  const resultadosEntrega = await resultadosEntregaPendientes
 
-  const resultadosEntrega = idsGestionesEntrega.length
-    ? await consultarPorLotes(
-        'lote_despacho_gestiones',
-        'gestion_entrega_id, fecha_resultado',
-        'gestion_entrega_id',
-        idsGestionesEntrega,
-        (consulta: any) => consulta
-          .eq('resultado', 'ENTREGADO')
-          .not('fecha_resultado', 'is', null)
-      )
-    : { data: [], error: null }
+  medirEtapa('logistica_y_mapas')
 
   if (resultadosEntrega.error) {
     throw new Error(
@@ -1515,30 +1712,6 @@ export default async function GestionVentasPage({
   vendedores.sort((a, b) => a.localeCompare(b, 'es'))
   responsables.sort((a, b) => a.localeCompare(b, 'es'))
   estados.sort((a, b) => a.localeCompare(b, 'es'))
-
-  type FiltroAvanzado = {
-    campo: string
-    condicion: string
-    valor: string
-    valor2: string
-    conector: 'AND' | 'OR'
-  }
-
-
-  const filtrosAvanzados: FiltroAvanzado[] = [1, 2, 3, 4]
-    .map((numero) => {
-      const campo = String((params as any)[`f${numero}_field`] ?? '').trim()
-      const condicion = String((params as any)[`f${numero}_op`] ?? '').trim()
-      const valor = String((params as any)[`f${numero}_value`] ?? '').trim()
-      const valor2 = String((params as any)[`f${numero}_value2`] ?? '').trim()
-      const conector =
-        numero > 1 && String((params as any)[`f${numero}_join`] ?? 'AND') === 'OR'
-          ? 'OR'
-          : 'AND'
-
-      return { campo, condicion, valor, valor2, conector } as FiltroAvanzado
-    })
-    .filter((filtro) => filtro.campo && filtro.condicion)
 
   const hayFiltrosAplicados = Boolean(
     q ||
@@ -2022,7 +2195,7 @@ export default async function GestionVentasPage({
     ...consultasCompletas,
   ]
 
-  const registrosFiltrados = registrosGestion.filter((registro: any) => {
+  const registrosFiltrados = usarMotorSql ? registrosGestion : registrosGestion.filter((registro: any) => {
     const esConsulta = registro.clase === 'CONSULTA'
 
     if (filtroRegistro) {
@@ -2139,7 +2312,12 @@ export default async function GestionVentasPage({
    * Los filtros y la disposición de columnas no alteran el orden de las filas.
    * Más reciente primero, según la fecha original de ingreso.
    */
+  const ordenSql = new Map((paginaSql?.registros ?? []).map((r, i) => [r.registro + ':' + r.id, i]))
   const ventas = [...registrosFiltrados].sort((a: any, b: any) => {
+    if (usarMotorSql) {
+      const clave = (r: any) => r.clase === 'CONSULTA' ? 'CONSULTA:' + r.id : 'VENTA:' + r.id_operacion
+      return (ordenSql.get(clave(a)) ?? 0) - (ordenSql.get(clave(b)) ?? 0)
+    }
     const fechaA = new Date(
       a.clase === 'CONSULTA' ? a.fecha_ingreso : a.fecha_hora || 0
     ).getTime()
@@ -2151,6 +2329,20 @@ export default async function GestionVentasPage({
     return fechaB - fechaA
   })
 
+
+  medirEtapa('construccion_filtros_orden')
+  if (process.env.NODE_ENV === 'development' || process.env.PGL_PERF_GESTION === '1') {
+    console.info('[PGL PERF GestionVentas]', JSON.stringify({
+      fuente_busqueda: usarMotorSql ? 'rpc_v4' : 'legacy',
+      total_coincidencias: paginaSql?.total ?? null,
+      fuente_relaciones: (await relacionesRpcPendientes) ? 'rpc' : 'legacy',
+      etapas_ms: perfEtapas,
+      total_pre_render_ms: Math.round(performance.now() - perfInicio),
+      operaciones: operaciones.length,
+      consultas: consultas.length,
+      filas: ventas.length,
+    }))
+  }
 
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
