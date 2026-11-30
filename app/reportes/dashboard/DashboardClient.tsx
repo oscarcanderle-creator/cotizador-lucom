@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import DashboardGestionClient from './DashboardGestionClient'
 import DashboardBafGestionClient from './DashboardBafGestionClient'
 import DashboardObjetivos from './DashboardObjetivos'
+import DashboardCancelacionesClient from './DashboardCancelacionesClient'
 
 type TotalesPdv = { '2PLAY': number; '3PLAY': number; 'AÑADIR TV': number; total: number }
 type RespuestaPdv = {
@@ -1417,7 +1418,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
                   {indicador.clave === 'canceladas' && esAdmin && !esEquipo && canal === 'call' && datos && (
-                    <button type="button" onClick={() => setMostrarCancelacionesAdmin(v => !v)} aria-expanded={mostrarCancelacionesAdmin} aria-controls="detalle-cancelaciones-admin" className="mb-1 text-xs font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-sky-300">{mostrarCancelacionesAdmin ? 'Ocultar detalle' : 'Ver por vendedor'}</button>
+                    <button type="button" onClick={() => setMostrarCancelacionesAdmin(v => !v)} aria-expanded={mostrarCancelacionesAdmin} aria-controls="detalle-cancelaciones-admin" className="mb-1 text-xs font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-sky-300">{mostrarCancelacionesAdmin ? 'Ocultar análisis' : 'Analizar cancelaciones'}</button>
                   )}
                   <div className={'' + secundario + ' text-xs'}>{indicador.titulo.replace('BAF ', '')}</div>
                   <div className="mt-1 text-2xl font-bold tabular-nums">{canal === 'call' && datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
@@ -1460,58 +1461,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
         </div>
 
         {esAdmin && !esEquipo && canal === 'call' && mostrarCancelacionesAdmin && datos && (
-          <div id="detalle-cancelaciones-admin" className={tarjeta + ' mb-4 rounded-xl border p-4'}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className={'font-bold ' + tituloSeccion}>BAF canceladas · detalle por grupo y vendedor</h3>
-              <button type="button" className={secundario + ' text-sm underline'} onClick={() => setMostrarCancelacionesAdmin(false)}>Cerrar</button>
-            </div>
-            <p className={secundario + ' mt-1 text-xs'}>Canceladas y finalizadas por fecha de cierre Claro; cargadas por fecha de gestión. Los porcentajes del mismo período no representan una cohorte.</p>
-            {!catalogoAdminListo && !errorCatalogoAdmin && <p className={secundario + ' mt-2 text-xs'}>Consultando nombres y grupos...</p>}
-            {errorCatalogoAdmin && <p role="alert" className="mt-2 text-xs text-red-600">{errorCatalogoAdmin} · Se muestran los identificadores disponibles.</p>}
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label className="text-sm font-semibold">Grupo comercial
-                <select aria-label="Filtrar grupo comercial" value={grupoCancelacionesAdmin} onChange={e => { setGrupoCancelacionesAdmin(e.target.value); setVendedorCancelacionesAdmin('') }} className={control + ' mt-1 block w-full rounded-lg border px-3 py-2 font-normal'}>
-                  <option value="todos">Todos los grupos</option>
-                  {gruposConVentasAdmin.map(sigla => <option key={sigla} value={sigla}>{gruposCancelacionesAdmin[sigla] ? gruposCancelacionesAdmin[sigla] + ' (' + sigla + ')' : sigla}</option>)}
-                </select>
-              </label>
-              <div className={'rounded-lg border p-3 ' + borde}>
-                <div className={secundario + ' text-xs'}>Canceladas · selección</div>
-                <div className="text-2xl font-bold tabular-nums text-red-600">{formatoNumero.format(totalesGrupoAdmin)}</div>
-              </div>
-              <div className={'rounded-lg border p-3 ' + borde}>
-                <div className={secundario + ' text-xs'}>Canceladas · CALL total</div>
-                <div className="text-2xl font-bold tabular-nums">{formatoNumero.format(datos.totales.canceladas)}</div>
-              </div>
-            </div>
-            {totalRankingAdmin !== datos.totales.canceladas && <p role="alert" className="mt-2 text-sm text-red-600">Advertencia: el total por vendedor no coincide con el total BAF del período.</p>}
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead><tr className={'border-b text-left ' + borde}><th className="py-2 pr-3">Pos.</th><th className="py-2 pr-3">Vendedor</th><th className="py-2 pr-3">Grupo</th><th className="py-2 pr-3 text-right">Cargadas</th><th className="py-2 pr-3 text-right">Finalizadas</th><th className="py-2 pr-3 text-right">Canceladas</th><th className="py-2 text-right">Canc. / cargadas*</th></tr></thead>
-                <tbody>
-                  {rankingFiltradoAdmin.map(([clave,t],i) => <tr key={clave} className={'border-b ' + borde + (vendedorCancelacionesAdmin === clave ? ' bg-blue-500/10' : '')}>
-                    <td className="py-2 pr-3 tabular-nums">{i+1}</td>
-                    <td className="py-2 pr-3"><button type="button" onClick={() => setVendedorCancelacionesAdmin(clave)} className="text-left font-medium text-blue-600 hover:underline dark:text-sky-300" title={clave}>{nombreAdmin(clave)}</button></td>
-                    <td className="py-2 pr-3">{gruposCancelacionesAdmin[siglaAdmin(clave)] || siglaAdmin(clave)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatoNumero.format(t.cargadas)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatoNumero.format(t.finalizadas)}</td>
-                    <td className="py-2 pr-3 text-right font-semibold tabular-nums text-red-600">{formatoNumero.format(t.canceladas)}</td>
-                    <td className="py-2 text-right tabular-nums">{t.cargadas ? (t.canceladas / t.cargadas * 100).toLocaleString('es-AR',{maximumFractionDigits:1}) + '%' : 'Sin base'}</td>
-                  </tr>)}
-                </tbody>
-              </table>
-              {rankingFiltradoAdmin.length === 0 && <p className={secundario + ' py-5 text-center text-sm'}>Sin movimientos para este grupo en el período.</p>}
-            </div>
-            <p className={secundario + ' mt-2 text-xs'}>*Relación entre cancelaciones y cargadas del período; no es una tasa de cancelación de las mismas ventas. Seleccioná un vendedor para ver sus indicadores.</p>
-            {vendedorSeleccionadoAdmin && <div className={'mt-4 rounded-lg border p-4 ' + borde}>
-              <h4 className={'font-bold ' + tituloSeccion}>Gestión individual · {nombreAdmin(vendedorSeleccionadoAdmin[0])}</h4>
-              <p className={secundario + ' text-xs'}>Grupo: {gruposCancelacionesAdmin[siglaAdmin(vendedorSeleccionadoAdmin[0])] || siglaAdmin(vendedorSeleccionadoAdmin[0])}</p>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {indicadores.map(ind => <div key={ind.clave} className={'rounded-lg border p-3 text-center ' + borde}><div className={secundario + ' text-xs'}>{ind.titulo}</div><div className="mt-1 text-xl font-bold tabular-nums">{formatoNumero.format(vendedorSeleccionadoAdmin[1][ind.clave])}</div></div>)}
-              </div>
-              <p className={secundario + ' mt-3 text-xs'}>El detalle diario individual no está disponible en la consulta BAF agregada; para evitar cifras inventadas, se muestran los indicadores verificados por vendedor.</p>
-            </div>}
-          </div>
+          <DashboardCancelacionesClient key={datos.desde + ':' + datos.hasta} desde={datos.desde} hasta={datos.hasta} oscuro={oscuro} onClose={() => setMostrarCancelacionesAdmin(false)} />
         )}
 
         {esEquipo && equipo && (() => {
