@@ -358,9 +358,10 @@ function adaptarMovilEquipo(e: EquipoRespuesta): DetallePlanes {
   }
 }
 
-export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEquipo = false }: {
+export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmin = false, esEquipo = false }: {
   puedeVerTodos: boolean
   puedeVerGestion: boolean
+  esAdmin?: boolean
   esEquipo?: boolean
 }) {
   const [vendedorDetalle, setVendedorDetalle] = useState('')
@@ -839,7 +840,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
       )}
 
       {vistaDashboard === 'baf' && puedeVerGestion && (
-        <DashboardBafGestionClient oscuro={oscuro} />
+        <DashboardBafGestionClient oscuro={oscuro} esAdmin={esAdmin && !esEquipo} />
       )}
 
       <div className={vistaDashboard !== 'agencia' ? 'hidden' : 'p-4 sm:p-5'}>
@@ -1387,8 +1388,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esEqui
             <div className={"mt-3 grid grid-cols-2 gap-2 " + (esEquipo ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
-                  <div className={'' + secundario + ' text-xs'}>{indicador.titulo.replace('BAF ', '')}</div>
-                  <div className="mt-1 text-2xl font-bold tabular-nums">{canal === 'call' && datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
                   {indicador.clave === 'canceladas' && canal === 'call' && datos && (
                     <div className={"mt-1 text-xs font-semibold " + (esEquipo && datos.totales.canceladas === 0 ? secundario : "text-red-600")}>
                       {esEquipo ? (datos.totales.cargadas ? (datos.totales.canceladas / datos.totales.cargadas * 100).toLocaleString('es-AR', {maximumFractionDigits: 1}) + '% sobre cargadas' : 'Sin cargadas en el período') : (datos.totales.finalizadas + datos.totales.canceladas) > 0

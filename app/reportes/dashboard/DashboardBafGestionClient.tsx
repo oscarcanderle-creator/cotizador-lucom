@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import DashboardCancelacionesClient from './DashboardCancelacionesClient'
 
 type Tema = 'clasico' | 'ejecutivo' | 'instrumental'
 type Historico = { periodo: string; preventas_ok: number; finalizadas: number }
@@ -14,6 +15,7 @@ type Respuesta = {
     backlog: number
     porcentaje_canceladas: number | null
   }
+  responsabilidades: { claro: number; lucom: number; sin_clasificar: number }
   historico: Historico[]
   motivos: { motivo: string; cantidad: number }[]
   control: {
@@ -73,13 +75,17 @@ function MedidorCancelaciones({ valor }: { valor: number | null }) {
     </svg>
   )
 }
-export default function DashboardBafGestionClient({ oscuro }: { oscuro: boolean }) {
+export default function DashboardBafGestionClient({ oscuro, esAdmin = false }: { oscuro: boolean; esAdmin?: boolean }) {
   const [periodo, setPeriodo] = useState(mesActual)
   const [tema, setTema] = useState<Tema>('clasico')
   const [datos, setDatos] = useState<Respuesta | null>(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
   const [verControl, setVerControl] = useState(false)
+  const [verCancelaciones, setVerCancelaciones] = useState(false)
+  const mesValido = /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)
+  const desde = periodo + '-01'
+  const hasta = mesValido ? new Date(Date.UTC(Number(periodo.slice(0,4)), Number(periodo.slice(5,7)), 0)).toISOString().slice(0,10) : ''
   useEffect(() => {
     const controlador = new AbortController()
     setCargando(true)
@@ -102,6 +108,8 @@ export default function DashboardBafGestionClient({ oscuro }: { oscuro: boolean 
   const tenue = oscuro ? 'text-slate-400' : 'text-slate-500'
   const accent = tema === 'instrumental' ? '#7c3aed' : tema === 'ejecutivo' ? '#0d9488' : '#2563eb'
   const f = datos?.periodo === periodo ? datos.fija : undefined
+  const responsabilidades = datos?.periodo === periodo ? datos.responsabilidades : undefined
+  const cierres = f ? f.finalizadas + f.canceladas : 0
   const historico = datos?.historico ?? []
   const maxGrafico = Math.max(1, ...historico.flatMap(m => [m.preventas_ok, m.finalizadas]))
   const estado = clasificacion(f?.porcentaje_canceladas ?? null)
@@ -152,6 +160,16 @@ export default function DashboardBafGestionClient({ oscuro }: { oscuro: boolean 
             <MedidorCancelaciones valor={f?.porcentaje_canceladas ?? null} />
             <div className="text-center text-sm font-bold" style={{ color: estado.color }}>{estado.texto}</div>
             <p className={'mt-1 text-center text-xs ' + tenue}>Canceladas / (Finalizadas + Canceladas) · fecha de instalación</p>
+            {responsabilidades && <div className="mt-3 border-t border-slate-500/30 pt-3">
+              <div className={'mb-2 text-center text-xs font-semibold '+tenue}>Responsabilidades sobre cierres totales</div>
+              <div className="flex h-3 overflow-hidden rounded-full bg-slate-500/20">
+                {[{n:'CLARO',v:responsabilidades.claro,c:'#2563eb'},{n:'LUCOM',v:responsabilidades.lucom,c:'#d97706'},{n:'Sin clasificar',v:responsabilidades.sin_clasificar,c:'#64748b'}].map(x=><div key={x.n} title={x.n+': '+x.v} style={{width:(f?.canceladas ? x.v/f.canceladas*100 : 0)+'%',backgroundColor:x.c}} />)}
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+                {[{n:'CLARO',v:responsabilidades.claro,c:'#2563eb'},{n:'LUCOM',v:responsabilidades.lucom,c:'#d97706'},...(responsabilidades.sin_clasificar ? [{n:'Sin clasificar',v:responsabilidades.sin_clasificar,c:'#64748b'}] : [])].map(x=><div key={x.n}><div className={'text-xs font-semibold '+tenue}>{x.n}</div><div className="text-xl font-bold tabular-nums" style={{color:x.c}}>{cierres ? (100*x.v/cierres).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%' : '—'}</div><div className={'text-xs '+tenue}>{nf.format(x.v)} cancelaciones</div></div>)}
+              </div>
+              <p className={'mt-2 text-center text-[11px] '+tenue}>Barra: composición de cancelaciones. Tasas: sobre {nf.format(cierres)} cierres.</p>
+            </div>}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {tarjeta('Backlog', f?.backlog, 'Asignadas actuales', '#d97706')}
@@ -199,7 +217,7 @@ export default function DashboardBafGestionClient({ oscuro }: { oscuro: boolean 
         </div>
         <div className={'rounded-lg border p-3 ' + panel}>
           <h4 className="font-bold">Motivos de cancelación · {etiquetaMes(periodo)}</h4>
-          <p className={'mb-2 mt-1 text-xs ' + tenue}>Clasificación de responsabilidades pendiente de validación.</p>
+          <p className={'mb-2 mt-1 text-xs ' + tenue}>Clasificación de responsabilidades disponible en el análisis de cancelaciones para ADMIN.</p>
           {!datos.motivos.length && <p className={'text-sm ' + tenue}>Sin cancelaciones registradas para este período.</p>}
           <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
             {datos.motivos.map(item => (
@@ -226,7 +244,14 @@ export default function DashboardBafGestionClient({ oscuro }: { oscuro: boolean 
           </div>}
         </div>
       </div>}
-      <p className={'text-xs ' + tenue}>Pendientes de integración: Ingresadas, Cargadas, Desvío, rankings, responsabilidades y cierre mensual auditado.</p>
+      {esAdmin && <div className={'rounded-lg border p-3 ' + panel}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h4 className="font-bold">Análisis de cancelaciones · Agencia</h4><p className={'text-xs ' + tenue}>Fuente REPFIJA · Fecha de instalación · Todos los canales comerciales.</p></div>
+          <button type="button" disabled={!mesValido} aria-expanded={verCancelaciones} onClick={() => setVerCancelaciones(v => !v)} className="text-sm font-semibold underline disabled:opacity-50">{verCancelaciones ? 'Ocultar análisis' : 'Analizar cancelaciones'}</button>
+        </div>
+        {verCancelaciones && mesValido && <div className="mt-3"><DashboardCancelacionesClient key={periodo} desde={desde} hasta={hasta} oscuro={oscuro} onClose={() => setVerCancelaciones(false)} /></div>}
+      </div>}
+      <p className={'text-xs ' + tenue}>Pendientes de integración: Ingresadas, Desvío, análisis de cargadas, finalizadas y asignadas, y cierre mensual auditado.</p>
     </section>
   )
 }
