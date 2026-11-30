@@ -204,7 +204,7 @@ export default function DashboardBafGestionClient({ oscuro, esAdmin = false }: {
         </div>
         <div className={'rounded-lg border p-3 ' + panel}>
           <h4 className="font-bold">Motivos de cancelación · {etiquetaMes(periodo)}</h4>
-          <p className={'mb-2 mt-1 text-xs ' + tenue}>Clasificación de responsabilidades pendiente de validación.</p>
+          <p className={'mb-2 mt-1 text-xs ' + tenue}>Clasificación de responsabilidades disponible en el análisis de cancelaciones para ADMIN.</p>
           {!datos.motivos.length && <p className={'text-sm ' + tenue}>Sin cancelaciones registradas para este período.</p>}
           <div className="grid gap-x-6 gap-y-2 md:grid-cols-2">
             {datos.motivos.map(item => (
@@ -233,12 +233,12 @@ export default function DashboardBafGestionClient({ oscuro, esAdmin = false }: {
       </div>}
       {esAdmin && <div className={'rounded-lg border p-3 ' + panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h4 className="font-bold">Análisis de cancelaciones · CALL y Terreno</h4><p className={'text-xs ' + tenue}>Universo PGL por fecha de cierre. No equivale al indicador Agencia (CALL + PDV por fecha de instalación).</p></div>
+          <div><h4 className="font-bold">Análisis de cancelaciones · Agencia</h4><p className={'text-xs ' + tenue}>Fuente REPFIJA · Fecha de instalación · Todos los canales comerciales.</p></div>
           <button type="button" disabled={!mesValido} aria-expanded={verCancelaciones} onClick={() => setVerCancelaciones(v => !v)} className="text-sm font-semibold underline disabled:opacity-50">{verCancelaciones ? 'Ocultar análisis' : 'Analizar cancelaciones'}</button>
         </div>
         {verCancelaciones && mesValido && <div className="mt-3"><DashboardCancelacionesClient key={periodo} desde={desde} hasta={hasta} oscuro={oscuro} onClose={() => setVerCancelaciones(false)} /></div>}
       </div>}
-      <p className={'text-xs ' + tenue}>Pendientes de integración: Ingresadas, Cargadas, Desvío, rankings, responsabilidades y cierre mensual auditado.</p>
+      <p className={'text-xs ' + tenue}>Pendientes de integración: Ingresadas, Desvío, análisis de cargadas, finalizadas y asignadas, y cierre mensual auditado.</p>
     </section>
   )
 }
