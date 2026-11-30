@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import DashboardGestionClient from './DashboardGestionClient'
 import DashboardBafGestionClient from './DashboardBafGestionClient'
 import DashboardObjetivos from './DashboardObjetivos'
-import DashboardCancelacionesClient from './DashboardCancelacionesClient'
 
 type TotalesPdv = { '2PLAY': number; '3PLAY': number; 'AÑADIR TV': number; total: number }
 type RespuestaPdv = {
@@ -366,13 +365,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
   esEquipo?: boolean
 }) {
   const [vendedorDetalle, setVendedorDetalle] = useState('')
-  const [mostrarCancelacionesAdmin, setMostrarCancelacionesAdmin] = useState(false)
-  const [grupoCancelacionesAdmin, setGrupoCancelacionesAdmin] = useState('todos')
-  const [vendedorCancelacionesAdmin, setVendedorCancelacionesAdmin] = useState('')
-  const [nombresCancelacionesAdmin, setNombresCancelacionesAdmin] = useState<Record<string, string>>({})
-  const [gruposCancelacionesAdmin, setGruposCancelacionesAdmin] = useState<Record<string, string>>({})
-  const [errorCatalogoAdmin, setErrorCatalogoAdmin] = useState('')
-  const [catalogoAdminListo, setCatalogoAdminListo] = useState(false)
   const [rankingEquipo, setRankingEquipo] = useState('baf_cargadas')
   const [negocioEvolutivo, setNegocioEvolutivo] = useState<'baf' | 'porta' | 'ln'>('baf')
   const [equipo, setEquipo] = useState<EquipoRespuesta | null>(null)
@@ -681,19 +673,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
   }, [periodo, canal, puedeVerTodos, esEquipo, vistaDashboard])
 
   const nombreVendedor = (clave: string) => equipo?.nombresVendedores?.[clave] || clave.replace(/^[A-Z0-9]{2}\s+/, '')
-  const nombreAdmin = (clave: string) => nombresCancelacionesAdmin[clave.trim().toUpperCase().replace(/\s*<[^<>]*>\s*$/, '')] || clave.replace(/^[A-Z0-9]{2}\s+/, '')
-  useEffect(() => {
-    if (!esAdmin || !mostrarCancelacionesAdmin || vistaDashboard !== 'agencia' || canal !== 'call') return
-    const controlador = new AbortController()
-    setErrorCatalogoAdmin('')
-    setCatalogoAdminListo(false)
-    fetch('/api/dashboard/admin-cancelaciones/catalogos', { signal: controlador.signal, cache: 'no-store' })
-      .then(async r => { const json = await r.json(); if (!r.ok) throw new Error(json.error || 'No se pudieron cargar los nombres de vendedores.'); return json as { nombres: Record<string,string>; grupos: Record<string,string> } })
-      .then(r => { if (!controlador.signal.aborted) { setNombresCancelacionesAdmin(r.nombres); setGruposCancelacionesAdmin(r.grupos); setCatalogoAdminListo(true) } })
-      .catch((err: unknown) => { if (!controlador.signal.aborted) setErrorCatalogoAdmin(err instanceof Error ? err.message : 'Error al cargar nombres.') })
-    return () => controlador.abort()
-  }, [esAdmin, mostrarCancelacionesAdmin, vistaDashboard, canal])
-
   const oscuro = tema === 'oscuro'
   const fondo = oscuro ? 'bg-[#101827] text-white' : 'bg-gray-50 text-gray-900'
   const tarjeta = oscuro
@@ -747,14 +726,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
     return acumulado
   }, { ingresadas: 0, cargadas: 0, finalizadas: 0, canceladas: 0 })
   const concilia = datos && indicadores.every(indicador => totalCanales[indicador.clave] === datos.totales[indicador.clave])
-  const siglaAdmin = (v: string) => /^[A-Z0-9]{2}$/.test(v.trim().toUpperCase().split(/\s+/)[0]) ? v.trim().toUpperCase().split(/\s+/)[0] : 'SIN GRUPO'
-  const rankingAdmin = Object.entries(datos?.porVendedor ?? {}).filter(([, t]) => t.canceladas > 0 || t.cargadas > 0 || t.finalizadas > 0 || t.ingresadas > 0)
-  const gruposConVentasAdmin = [...new Set(rankingAdmin.map(([v]) => siglaAdmin(v)))].sort((a,b) => a.localeCompare(b, 'es'))
-  const rankingFiltradoAdmin = rankingAdmin.filter(([v]) => grupoCancelacionesAdmin === 'todos' || siglaAdmin(v) === grupoCancelacionesAdmin)
-    .sort((a,b) => b[1].canceladas - a[1].canceladas || nombreAdmin(a[0]).localeCompare(nombreAdmin(b[0]), 'es'))
-  const vendedorSeleccionadoAdmin = rankingFiltradoAdmin.find(([v]) => v === vendedorCancelacionesAdmin)
-  const totalRankingAdmin = rankingAdmin.reduce((acc,[,t]) => acc + t.canceladas,0)
-  const totalesGrupoAdmin = rankingFiltradoAdmin.reduce((acc,[,t]) => acc + t.canceladas,0)
   function valorComercialActual(nombre: string): number | null {
     if (nombre === 'BAF') {
       if (canal === 'todos') {
@@ -869,7 +840,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
       )}
 
       {vistaDashboard === 'baf' && puedeVerGestion && (
-        <DashboardBafGestionClient oscuro={oscuro} />
+        <DashboardBafGestionClient oscuro={oscuro} esAdmin={esAdmin && !esEquipo} />
       )}
 
       <div className={vistaDashboard !== 'agencia' ? 'hidden' : 'p-4 sm:p-5'}>
@@ -1417,11 +1388,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             <div className={"mt-3 grid grid-cols-2 gap-2 " + (esEquipo ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
-                  {indicador.clave === 'canceladas' && esAdmin && !esEquipo && canal === 'call' && datos && (
-                    <button type="button" onClick={() => setMostrarCancelacionesAdmin(v => !v)} aria-expanded={mostrarCancelacionesAdmin} aria-controls="detalle-cancelaciones-admin" className="mb-1 text-xs font-semibold text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-sky-300">{mostrarCancelacionesAdmin ? 'Ocultar análisis' : 'Analizar cancelaciones'}</button>
-                  )}
-                  <div className={'' + secundario + ' text-xs'}>{indicador.titulo.replace('BAF ', '')}</div>
-                  <div className="mt-1 text-2xl font-bold tabular-nums">{canal === 'call' && datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
                   {indicador.clave === 'canceladas' && canal === 'call' && datos && (
                     <div className={"mt-1 text-xs font-semibold " + (esEquipo && datos.totales.canceladas === 0 ? secundario : "text-red-600")}>
                       {esEquipo ? (datos.totales.cargadas ? (datos.totales.canceladas / datos.totales.cargadas * 100).toLocaleString('es-AR', {maximumFractionDigits: 1}) + '% sobre cargadas' : 'Sin cargadas en el período') : (datos.totales.finalizadas + datos.totales.canceladas) > 0
@@ -1459,10 +1425,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             ) : <div className={'' + secundario + ' mt-3 p-5 text-center text-sm'}>Sin datos del período.</div>}
           </div>
         </div>
-
-        {esAdmin && !esEquipo && canal === 'call' && mostrarCancelacionesAdmin && datos && (
-          <DashboardCancelacionesClient key={datos.desde + ':' + datos.hasta} desde={datos.desde} hasta={datos.hasta} oscuro={oscuro} onClose={() => setMostrarCancelacionesAdmin(false)} />
-        )}
 
         {esEquipo && equipo && (() => {
           const opciones = [
