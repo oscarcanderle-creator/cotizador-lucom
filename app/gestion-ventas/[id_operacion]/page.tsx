@@ -591,7 +591,7 @@ export default async function DetalleVentaPage({
       .select('id, nombre, vendedor'),
     admin
       .from('entidades_claro')
-      .select('profile_id,nombre')
+      .select('profile_id,activo,entidades_claro_codigos(tipo_codigo,codigo,activo,vigente_desde,vigente_hasta)')
       .not('profile_id', 'is', null),
     admin
       .from('operaciones')
@@ -727,7 +727,17 @@ export default async function DetalleVentaPage({
   if (entidadesResult.error) console.error('Error al consultar entidades:', entidadesResult.error.message)
   const entidadesPorPerfil = new Map<string, string>()
   for (const entidad of entidadesResult.data ?? []) {
-    if (entidad.profile_id && entidad.nombre?.trim()) entidadesPorPerfil.set(entidad.profile_id, entidad.nombre.trim())
+    if (!entidad.profile_id || !entidad.activo) continue
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+    const codigos = (entidad.entidades_claro_codigos ?? [])
+      .filter(c => c.activo && ['AGE', 'AGET'].includes(String(c.tipo_codigo).trim().toUpperCase()) &&
+        (!c.vigente_desde || String(c.vigente_desde).slice(0, 10) <= hoy) &&
+        (!c.vigente_hasta || String(c.vigente_hasta).slice(0, 10) >= hoy))
+      .map(c => String(c.tipo_codigo).trim().toUpperCase() + ' ' + String(c.codigo ?? '').trim())
+      .filter(c => c.trim() !== 'AGE' && c.trim() !== 'AGET')
+    const anteriores = entidadesPorPerfil.get(entidad.profile_id)
+    const valores = [...new Set([...(anteriores ? anteriores.split(' / ') : []), ...codigos])].sort()
+    if (valores.length) entidadesPorPerfil.set(entidad.profile_id, valores.join(' / '))
   }
   const entidadPerfil = (perfilId: string | null | undefined) => perfilId ? entidadesPorPerfil.get(perfilId) : undefined
   const vendedorNormalizado = String(op.vendedor ?? '').trim().toUpperCase()
