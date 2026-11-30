@@ -4,8 +4,9 @@ import { createAdminClient } from '../../../../utils/supabase/admin'
 
 const LOTE = 500
 type Fila = {
-  id_operacion: string
-  fecha_cierre: string
+  reporte_fija_id: number
+  id_operacion: string | null
+  fecha_instalacion: string
   fecha_carga: string | null
   sds: string | null
   ot: string | null
@@ -13,10 +14,8 @@ type Fila = {
   vendedor_id: string
   nombre_oficial: string
   vendedor_pgl: string | null
-  grupo_pgl_sigla: string
-  grupo_pgl_nombre: string
-  grupo_titular_sigla: string
-  grupo_titular_nombre: string
+  grupo_sigla: string
+  grupo_nombre: string
   canal: string
   motivo: string
   clasificacion: string
@@ -63,6 +62,7 @@ export async function GET(request: Request) {
     const q = new URL(request.url).searchParams
     const desde = q.get('desde') ?? ''
     const hasta = q.get('hasta') ?? ''
+    const canal = q.get('canal') ?? ''
     const grupo = q.get('grupo') ?? ''
     const vendedor = q.get('vendedor') ?? ''
     const clasificacion = q.get('clasificacion') ?? ''
@@ -81,6 +81,8 @@ export async function GET(request: Request) {
     const admin = createAdminClient()
     const resumen = totales()
     const vendedores = new Map<string, Item>()
+    const canales = new Map<string, Item>()
+    const opcionesCanales = new Map<string,string>()
     const grupos = new Map<string, Item>()
     const motivos = new Map<string, Item>()
     const diarios = new Map<string, Item>()
@@ -90,28 +92,30 @@ export async function GET(request: Request) {
     const detalle: Fila[] = []
     const inicio = (pagina - 1) * limite
     for (let offset = 0; ; offset += LOTE) {
-      const { data, error } = await admin.rpc('dashboard_cancelaciones_baf_v2', {
-        p_desde: desde, p_hasta: hasta,
-      }).order('fecha_cierre', { ascending: false })
-        .order('id_operacion').order('sds').order('ot')
+      const { data, error } = await admin.rpc('dashboard_baf_enriquecido_v2', {
+        p_desde: desde, p_hasta: hasta, p_indicador: 'CANCELADAS',
+      }).order('fecha_instalacion', { ascending: false })
+        .order('reporte_fija_id')
         .range(offset, offset + LOTE - 1)
       if (error) throw error
       const filas = (data ?? []) as Fila[]
       for (const f of filas) {
         const vid = perspectiva === 'claro' ? f.vendedor_id : (f.vendedor_pgl?.trim() || 'SIN_IDENTIFICAR')
         const nombre = perspectiva === 'claro' ? f.nombre_oficial : vid
-        const gid = f.grupo_pgl_sigla
+        const gid = f.grupo_sigla
+        opcionesCanales.set(f.canal, f.canal)
         opcionesVendedores.set(vid, nombre)
-        opcionesGrupos.set(gid, f.grupo_pgl_nombre)
+        opcionesGrupos.set(gid, f.grupo_nombre)
         opcionesMotivos.add(f.motivo)
-        if ((grupo && gid !== grupo) || (vendedor && vid !== vendedor) ||
+        if ((canal && f.canal !== canal) || (grupo && gid !== grupo) || (vendedor && vid !== vendedor) ||
             (clasificacion && f.clasificacion !== clasificacion) || (motivo && f.motivo !== motivo)) continue
         const posicion = resumen.total
         sumar(resumen, f)
+        acumular(canales, f.canal, f.canal, f)
         acumular(vendedores, vid, nombre, f)
-        acumular(grupos, gid, f.grupo_pgl_nombre, f)
+        acumular(grupos, gid, f.grupo_nombre, f)
         acumular(motivos, f.motivo, f.motivo, f)
-        acumular(diarios, f.fecha_cierre, f.fecha_cierre, f)
+        acumular(diarios, f.fecha_instalacion, f.fecha_instalacion, f)
         if (posicion >= inicio && detalle.length < limite) detalle.push(f)
       }
       if (filas.length < LOTE) break
@@ -120,9 +124,9 @@ export async function GET(request: Request) {
       .sort((a,b) => a.nombre.localeCompare(b.nombre,'es'))
     return NextResponse.json({
       desde, hasta, perspectiva, resumen,
-      vendedores: ranking(vendedores), grupos: ranking(grupos), motivos: ranking(motivos),
+      canales: ranking(canales), vendedores: ranking(vendedores), grupos: ranking(grupos), motivos: ranking(motivos),
       diarios: [...diarios.values()].sort((a,b) => a.id.localeCompare(b.id)),
-      opciones: { vendedores: opciones(opcionesVendedores), grupos: opciones(opcionesGrupos), motivos: [...opcionesMotivos].sort((a,b) => a.localeCompare(b,'es')) },
+      opciones: { canales: opciones(opcionesCanales), vendedores: opciones(opcionesVendedores), grupos: opciones(opcionesGrupos), motivos: [...opcionesMotivos].sort((a,b) => a.localeCompare(b,'es')) },
       detalle, pagina, limite, totalPaginas: Math.ceil(resumen.total / limite),
     }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
