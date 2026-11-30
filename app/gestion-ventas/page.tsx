@@ -346,6 +346,10 @@ export default async function GestionVentasPage({
 
 
   const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
+  const opcionesPendientes = usarMotorSql
+    ? Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor }))
+    : Promise.resolve(null)
+  void opcionesPendientes.catch(() => {})
   const paginaSolicitada = Math.max(1, Math.min(1000000, Math.floor(Number(params?.pagina) || 1)))
   const porPagina = [25, 50, 100, 200].includes(Number(params?.por_pagina)) ? Number(params?.por_pagina) : 50
   type RegistroPagina = { id: string; registro: 'VENTA' | 'CONSULTA'; fecha_ingreso: string }
@@ -1519,7 +1523,7 @@ export default async function GestionVentasPage({
     mediosDespacho.map((m: any) => [m.id, m.nombre])
   )
 
-  const companias = Array.from(
+  let companias = Array.from(
     new Set(
       (portaResultado.data ?? [])
         .map((p: any) => String(p.compania_actual ?? '').trim())
@@ -1669,7 +1673,7 @@ export default async function GestionVentasPage({
     }
   })
 
-  const vendedores = Array.from(
+  let vendedores = Array.from(
     new Set([
       ...operacionesCompletas
         .map((o: any) => String(o.vendedor ?? '').trim())
@@ -1680,7 +1684,7 @@ export default async function GestionVentasPage({
     ])
   ) as string[]
 
-  const responsables = Array.from(
+  let responsables = Array.from(
     new Set([
       ...operacionesCompletas.flatMap((o: any) => nombresResponsables(o)),
       ...consultasCompletas
@@ -1689,7 +1693,7 @@ export default async function GestionVentasPage({
     ])
   ) as string[]
 
-  const estados = Array.from(
+  let estados = Array.from(
     new Set([
       ...operacionesCompletas.flatMap((o: any) => {
         const p = o.productos_nuevos ?? []
@@ -1709,6 +1713,22 @@ export default async function GestionVentasPage({
     ])
   ) as string[]
 
+  let bbooAsignados = Array.from(new Set(operacionesCompletas.flatMap((o: any) => nombresBboo(o)))).sort((a, b) => a.localeCompare(b, 'es'))
+  const opcionesResultado = await opcionesPendientes
+  if (opcionesResultado) {
+    if (opcionesResultado.error) throw new Error('No se pudieron cargar las opciones globales: ' + opcionesResultado.error.message)
+    const opciones = opcionesResultado.data
+    const leerOpciones = (clave: string): string[] => {
+      const valores = opciones?.[clave]
+      if (!Array.isArray(valores) || valores.some(v => typeof v !== 'string')) throw new Error('Opciones globales inválidas: ' + clave)
+      return [...new Set<string>(valores)].sort((a, b) => a.localeCompare(b, 'es'))
+    }
+    vendedores = leerOpciones('vendedores')
+    responsables = leerOpciones('responsables')
+    estados = leerOpciones('estados')
+    companias = leerOpciones('companias')
+    bbooAsignados = leerOpciones('bboo_asignados')
+  }
   vendedores.sort((a, b) => a.localeCompare(b, 'es'))
   responsables.sort((a, b) => a.localeCompare(b, 'es'))
   estados.sort((a, b) => a.localeCompare(b, 'es'))
@@ -2335,6 +2355,7 @@ export default async function GestionVentasPage({
     console.info('[PGL PERF GestionVentas]', JSON.stringify({
       fuente_busqueda: usarMotorSql ? 'rpc_v4' : 'legacy',
       total_coincidencias: paginaSql?.total ?? null,
+      opciones: { vendedores: vendedores.length, responsables: responsables.length, estados: estados.length, companias: companias.length, bboo: bbooAsignados.length },
       fuente_relaciones: (await relacionesRpcPendientes) ? 'rpc' : 'legacy',
       etapas_ms: perfEtapas,
       total_pre_render_ms: Math.round(performance.now() - perfInicio),
@@ -2525,7 +2546,7 @@ export default async function GestionVentasPage({
             estados={estados}
             vendedores={vendedores}
             responsables={responsables}
-            bbooAsignados={Array.from(new Set(operacionesCompletas.flatMap((o: any) => nombresBboo(o)))).sort((a, b) => a.localeCompare(b, 'es'))}
+            bbooAsignados={bbooAsignados}
             mediosDespacho={mediosDespacho.map((m: any) => String(m.nombre ?? '')).filter(Boolean)}
             companias={companias}
             tiposConsulta={(tiposConsultaResultado.data ?? [])
