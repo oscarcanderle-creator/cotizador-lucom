@@ -1,6 +1,8 @@
 import AppHeader from '../../../components/AppHeader'
 import { createAdminClient } from '../../../utils/supabase/admin'
-import { validarAdmin, crearMotivo, actualizarMotivo } from './actions'
+import { validarAdmin, crearMotivo } from './actions'
+
+import MotivoFila from './MotivoFila'
 
 const campo = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900'
 const boton = 'rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700'
@@ -44,15 +46,7 @@ export default async function MotivosCancelacionPage() {
       <section className="rounded-xl border bg-white">
         <h2 className="border-b p-5 font-semibold text-gray-900">Motivos registrados</h2>
         <div className="divide-y">
-          {motivos.map(m => <form key={m.id} action={actualizarMotivo} className="grid items-center gap-3 p-4 lg:grid-cols-[2fr_1fr_1fr_2fr_auto_auto]">
-            <input type="hidden" name="id" value={m.id} />
-            <span className="text-sm font-medium text-gray-900">{m.motivo}</span>
-            <Clasificacion valor={m.clasificacion} />
-            <input name="categoria" defaultValue={m.categoria ?? ''} placeholder="Categoría" aria-label="Categoría" className={campo} />
-            <input name="observaciones" defaultValue={m.observaciones ?? ''} placeholder="Observaciones" aria-label="Observaciones" className={campo} />
-            <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="activo" defaultChecked={m.activo} /> Activo</label>
-            <button className="rounded-lg border px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50">Guardar</button>
-          </form>)}
+          {motivos.map(m => <MotivoFila key={m.id} motivo={m} />)}
         </div>
       </section>
     </div>
