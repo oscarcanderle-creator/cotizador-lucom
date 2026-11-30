@@ -2620,7 +2620,7 @@ export default async function GestionVentasPage({
           <div className="mb-3 text-sm text-gray-500 dark:text-slate-400">
             {ventas.length} {ventas.length === 1 ? 'registro' : 'registros'}
           </div>
-        )
+        )}
 
         <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 lg:block">
           <table
