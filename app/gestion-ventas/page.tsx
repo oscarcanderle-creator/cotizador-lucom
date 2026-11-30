@@ -8,6 +8,8 @@ import ExportarVentas from '../../components/ExportarVentas'
 
 type SearchParams = Promise<{
   q?: string
+  pagina?: string
+  por_pagina?: string
 
   dni?: string
   telefono?: string
@@ -318,6 +320,100 @@ export default async function GestionVentasPage({
 
 
 
+  type FiltroAvanzado = {
+    campo: string
+    condicion: string
+    valor: string
+    valor2: string
+    conector: 'AND' | 'OR'
+  }
+
+
+  const filtrosAvanzados: FiltroAvanzado[] = [1, 2, 3, 4]
+    .map((numero) => {
+      const campo = String((params as any)[`f${numero}_field`] ?? '').trim()
+      const condicion = String((params as any)[`f${numero}_op`] ?? '').trim()
+      const valor = String((params as any)[`f${numero}_value`] ?? '').trim()
+      const valor2 = String((params as any)[`f${numero}_value2`] ?? '').trim()
+      const conector =
+        numero > 1 && String((params as any)[`f${numero}_join`] ?? 'AND') === 'OR'
+          ? 'OR'
+          : 'AND'
+
+      return { campo, condicion, valor, valor2, conector } as FiltroAvanzado
+    })
+    .filter((filtro) => filtro.campo && filtro.condicion)
+
+
+  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
+  const paginaSolicitada = Math.max(1, Math.min(1000000, Math.floor(Number(params?.pagina) || 1)))
+  const porPagina = [25, 50, 100, 200].includes(Number(params?.por_pagina)) ? Number(params?.por_pagina) : 50
+  type RegistroPagina = { id: string; registro: 'VENTA' | 'CONSULTA'; fecha_ingreso: string }
+  let paginaSql: { total: number; pagina: number; por_pagina: number; total_paginas: number; registros: RegistroPagina[] } | null = null
+  let operacionesBase: any[] = []
+  let consultasBase: any[] = []
+  if (usarMotorSql) {
+    const filtroNumericoInvalido = [filtroDni, filtroTelefono].some(v => v && !/[0-9]/.test(v))
+    if (filtroNumericoInvalido) {
+      paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
+    } else {
+      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v4', {
+        p_incluir_consultas: esVendedorGestor,
+        p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
+        p_responsable: filtroResponsable, p_estado: filtroEstado,
+        p_dni: filtroDni, p_telefono: filtroTelefono, p_filtros: filtrosAvanzados,
+        p_pagina: paginaSolicitada, p_por_pagina: porPagina, p_q: q,
+      })
+      if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
+      if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
+      paginaSql = data
+    }
+    const registros = paginaSql!.registros
+    const idsVentas = registros.filter(r => r.registro === 'VENTA').map(r => r.id)
+    const idsConsultas = esVendedorGestor ? registros.filter(r => r.registro === 'CONSULTA').map(r => r.id) : []
+  const columnasOperaciones = `
+    id_operacion,
+    tipo,
+    fecha_hora,
+    vendedor,
+    origen_dato,
+    obs,
+    cliente_id,
+    grupo_operacion
+  `
+
+
+    const [ventasResultado, consultasResultado] = await Promise.all([
+      idsVentas.length ? admin.from('operaciones').select(columnasOperaciones).in('tipo', ['BAF', 'PORTA']).in('id_operacion', idsVentas) : Promise.resolve({ data: [], error: null }),
+      idsConsultas.length ? admin.from('consultas').select(`
+          id,
+          marca_temporal,
+          tipo_consulta_id,
+          vendedor_id,
+          responsable_id,
+          cliente_id,
+          cliente,
+          dni,
+          telefono,
+          tipo_domicilio,
+          domicilio,
+          entrecalles,
+          localidad,
+          observaciones,
+          estado_consulta_id,
+          estado_deuda_id,
+          estado_cobertura_id,
+          fecha_estado,
+          fecha_gestion,
+          operacion_id
+        `)
+        .in('id', idsConsultas) : Promise.resolve({ data: [], error: null }),
+    ])
+    if (ventasResultado.error) throw new Error(ventasResultado.error.message)
+    if (consultasResultado.error) throw new Error(consultasResultado.error.message)
+    operacionesBase = ventasResultado.data ?? []
+    consultasBase = consultasResultado.data ?? []
+  } else {
   // Optimización: recuperar por ID las operaciones de un filtro logístico simple.
   const filtrosLogisticos = [1, 2, 3, 4]
     .map((n) => ({
@@ -569,7 +665,7 @@ export default async function GestionVentasPage({
     : { data: [], error: null }
 
 
-  let operacionesBase: any[] = []
+
 
   if (busquedaPorFechaEntrega && idsFiltrados !== null) {
     // Evitar URLs excesivas al consultar identificadores históricos.
@@ -619,12 +715,16 @@ export default async function GestionVentasPage({
   }
 
 
-  const { data: consultasBase, error: errorConsultas } = await consultasPendientes
+  const { data: consultasLegacy, error: errorConsultas } = await consultasPendientes
 
   if (errorConsultas) {
     throw new Error(`No se pudieron cargar las consultas: ${errorConsultas.message}`)
   }
 
+
+
+    consultasBase = consultasLegacy ?? []
+  }
 
   const consultas = consultasBase ?? []
 
@@ -1613,30 +1713,6 @@ export default async function GestionVentasPage({
   responsables.sort((a, b) => a.localeCompare(b, 'es'))
   estados.sort((a, b) => a.localeCompare(b, 'es'))
 
-  type FiltroAvanzado = {
-    campo: string
-    condicion: string
-    valor: string
-    valor2: string
-    conector: 'AND' | 'OR'
-  }
-
-
-  const filtrosAvanzados: FiltroAvanzado[] = [1, 2, 3, 4]
-    .map((numero) => {
-      const campo = String((params as any)[`f${numero}_field`] ?? '').trim()
-      const condicion = String((params as any)[`f${numero}_op`] ?? '').trim()
-      const valor = String((params as any)[`f${numero}_value`] ?? '').trim()
-      const valor2 = String((params as any)[`f${numero}_value2`] ?? '').trim()
-      const conector =
-        numero > 1 && String((params as any)[`f${numero}_join`] ?? 'AND') === 'OR'
-          ? 'OR'
-          : 'AND'
-
-      return { campo, condicion, valor, valor2, conector } as FiltroAvanzado
-    })
-    .filter((filtro) => filtro.campo && filtro.condicion)
-
   const hayFiltrosAplicados = Boolean(
     q ||
     filtroRegistro ||
@@ -2119,7 +2195,7 @@ export default async function GestionVentasPage({
     ...consultasCompletas,
   ]
 
-  const registrosFiltrados = registrosGestion.filter((registro: any) => {
+  const registrosFiltrados = usarMotorSql ? registrosGestion : registrosGestion.filter((registro: any) => {
     const esConsulta = registro.clase === 'CONSULTA'
 
     if (filtroRegistro) {
@@ -2236,7 +2312,12 @@ export default async function GestionVentasPage({
    * Los filtros y la disposición de columnas no alteran el orden de las filas.
    * Más reciente primero, según la fecha original de ingreso.
    */
+  const ordenSql = new Map((paginaSql?.registros ?? []).map((r, i) => [r.registro + ':' + r.id, i]))
   const ventas = [...registrosFiltrados].sort((a: any, b: any) => {
+    if (usarMotorSql) {
+      const clave = (r: any) => r.clase === 'CONSULTA' ? 'CONSULTA:' + r.id : 'VENTA:' + r.id_operacion
+      return (ordenSql.get(clave(a)) ?? 0) - (ordenSql.get(clave(b)) ?? 0)
+    }
     const fechaA = new Date(
       a.clase === 'CONSULTA' ? a.fecha_ingreso : a.fecha_hora || 0
     ).getTime()
@@ -2252,6 +2333,8 @@ export default async function GestionVentasPage({
   medirEtapa('construccion_filtros_orden')
   if (process.env.NODE_ENV === 'development' || process.env.PGL_PERF_GESTION === '1') {
     console.info('[PGL PERF GestionVentas]', JSON.stringify({
+      fuente_busqueda: usarMotorSql ? 'rpc_v4' : 'legacy',
+      total_coincidencias: paginaSql?.total ?? null,
       fuente_relaciones: (await relacionesRpcPendientes) ? 'rpc' : 'legacy',
       etapas_ms: perfEtapas,
       total_pre_render_ms: Math.round(performance.now() - perfInicio),
