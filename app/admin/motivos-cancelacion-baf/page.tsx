@@ -21,6 +21,8 @@ export default async function MotivosCancelacionPage() {
     .select('id, motivo, clasificacion, categoria, observaciones, activo').order('motivo')
   if (error) throw new Error('No se pudieron cargar los motivos: ' + error.message)
   const motivos = data ?? []
+  const { data: detectados, error: errorDeteccion } = await createAdminClient().rpc('detectar_motivos_cancelacion_baf')
+  const nuevos = (detectados ?? []) as { motivo: string; cantidad: number }[]
   return <main className="min-h-screen bg-gray-50">
     <AppHeader rol={profile.rol} usuario={profile.nombre?.trim() || user.email || 'Administrador'} actual="ADMIN" />
     <div className="mx-auto max-w-6xl px-4 py-6 sm:p-8">
@@ -33,6 +35,20 @@ export default async function MotivosCancelacionPage() {
           <div className="text-2xl font-bold text-gray-900">{tipo === 'TOTAL' ? motivos.length : motivos.filter(m => m.clasificacion === tipo).length}</div>
         </div>)}
       </div>
+      <section className="mb-6 rounded-xl border bg-white p-5">
+        <h2 className="mb-3 font-semibold text-gray-900">Control de nuevos motivos</h2>
+        {errorDeteccion ? <p role="alert" className="text-sm text-red-700">No se pudo verificar la existencia de nuevos motivos.</p> : nuevos.length === 0 ? <p className="text-sm font-medium text-green-700">✓ Todos los motivos informados están registrados.</p> : <>
+          <p className="mb-3 text-sm text-amber-800">{nuevos.length} motivos pendientes de incorporación.</p>
+          <div className="divide-y">
+            {nuevos.map(n => <form key={n.motivo} action={crearMotivo} className="grid items-center gap-3 py-3 sm:grid-cols-[2fr_1fr_auto]">
+              <input type="hidden" name="motivo" value={n.motivo} />
+              <div><div className="font-medium text-gray-900">{n.motivo}</div><div className="text-xs text-gray-600">{n.cantidad} cancelaciones asociadas</div></div>
+              <Clasificacion />
+              <button type="submit" className={boton}>Incorporar</button>
+            </form>)}
+          </div>
+        </>}
+      </section>
       <section className="mb-6 rounded-xl border bg-white p-5">
         <h2 className="mb-3 font-semibold text-gray-900">Nuevo motivo</h2>
         <form action={crearMotivo} className="grid gap-3 sm:grid-cols-2">
