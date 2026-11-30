@@ -730,11 +730,10 @@ export default async function DetalleVentaPage({
     if (!entidad.profile_id || !entidad.activo) continue
     const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
     const codigos = (entidad.entidades_claro_codigos ?? [])
-      .filter(c => c.activo && ['AGE', 'AGET'].includes(String(c.tipo_codigo).trim().toUpperCase()) &&
+      .filter(c => c.activo && /^AGET?\s*\d+$/i.test(String(c.codigo ?? '').trim()) &&
         (!c.vigente_desde || String(c.vigente_desde).slice(0, 10) <= hoy) &&
         (!c.vigente_hasta || String(c.vigente_hasta).slice(0, 10) >= hoy))
-      .map(c => String(c.tipo_codigo).trim().toUpperCase() + ' ' + String(c.codigo ?? '').trim())
-      .filter(c => c.trim() !== 'AGE' && c.trim() !== 'AGET')
+      .map(c => String(c.codigo ?? '').trim().toUpperCase())
     const anteriores = entidadesPorPerfil.get(entidad.profile_id)
     const valores = [...new Set([...(anteriores ? anteriores.split(' / ') : []), ...codigos])].sort()
     if (valores.length) entidadesPorPerfil.set(entidad.profile_id, valores.join(' / '))
