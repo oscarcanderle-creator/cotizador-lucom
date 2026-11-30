@@ -45,6 +45,7 @@ export default function EntidadesClaroClient({
   const [tipo, setTipo] = useState('TODOS')
   const [estado, setEstado] = useState('TODOS')
   const [vinculo, setVinculo] = useState('TODOS')
+  const [aplicados, setAplicados] = useState({ buscar: '', estado: 'TODOS', vinculo: 'TODOS' })
 
   const normalizar = (valor: string) =>
     valor.normalize('NFD')
@@ -70,6 +71,7 @@ export default function EntidadesClaroClient({
   ]
 
   const filtradas = useMemo(() => {
+    const { buscar, estado, vinculo } = aplicados
     const texto = normalizar(buscar)
 
     return entidades.filter(e => {
@@ -89,7 +91,7 @@ export default function EntidadesClaroClient({
 
       return normalizar(contenido).includes(texto)
     })
-  }, [entidades, buscar, tipo, estado, vinculo])
+  }, [entidades, aplicados, tipo])
 
   const totalCodigos = entidades.reduce(
     (total, e) => total + e.entidades_claro_codigos.length, 0
@@ -169,7 +171,7 @@ export default function EntidadesClaroClient({
         </div>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl p-4">
+      <form className="bg-white border border-gray-200 rounded-xl p-4" onSubmit={e => { e.preventDefault(); setAplicados({ buscar, estado, vinculo }) }}>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <input
             className={`${campo} md:col-span-2`}
@@ -195,10 +197,14 @@ export default function EntidadesClaroClient({
           </select>
         </div>
 
-        <div className="mt-3 text-xs text-gray-500">
-          Mostrando {filtradas.length} de {entidades.length} titulares
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs text-gray-500">Mostrando {filtradas.length} de {entidades.length} titulares</span>
+          <div className="flex gap-2">
+            <button type="button" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100" onClick={() => { setBuscar(''); setEstado('TODOS'); setVinculo('TODOS'); setTipo('TODOS'); setAplicados({ buscar: '', estado: 'TODOS', vinculo: 'TODOS' }) }}>LIMPIAR</button>
+            <button type="submit" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">APLICAR</button>
+          </div>
         </div>
-      </div>
+      </form>
 
       <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto">
         <table className="w-full text-sm text-left text-gray-700">
