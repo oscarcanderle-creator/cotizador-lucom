@@ -15,6 +15,7 @@ type Respuesta = {
     backlog: number
     porcentaje_canceladas: number | null
   }
+  responsabilidades: { claro: number; lucom: number; sin_clasificar: number }
   historico: Historico[]
   motivos: { motivo: string; cantidad: number }[]
   control: {
@@ -107,6 +108,8 @@ export default function DashboardBafGestionClient({ oscuro, esAdmin = false }: {
   const tenue = oscuro ? 'text-slate-400' : 'text-slate-500'
   const accent = tema === 'instrumental' ? '#7c3aed' : tema === 'ejecutivo' ? '#0d9488' : '#2563eb'
   const f = datos?.periodo === periodo ? datos.fija : undefined
+  const responsabilidades = datos?.periodo === periodo ? datos.responsabilidades : undefined
+  const cierres = f ? f.finalizadas + f.canceladas : 0
   const historico = datos?.historico ?? []
   const maxGrafico = Math.max(1, ...historico.flatMap(m => [m.preventas_ok, m.finalizadas]))
   const estado = clasificacion(f?.porcentaje_canceladas ?? null)
@@ -157,6 +160,16 @@ export default function DashboardBafGestionClient({ oscuro, esAdmin = false }: {
             <MedidorCancelaciones valor={f?.porcentaje_canceladas ?? null} />
             <div className="text-center text-sm font-bold" style={{ color: estado.color }}>{estado.texto}</div>
             <p className={'mt-1 text-center text-xs ' + tenue}>Canceladas / (Finalizadas + Canceladas) · fecha de instalación</p>
+            {responsabilidades && <div className="mt-3 border-t border-slate-500/30 pt-3">
+              <div className={'mb-2 text-center text-xs font-semibold '+tenue}>Responsabilidades sobre cierres totales</div>
+              <div className="flex h-3 overflow-hidden rounded-full bg-slate-500/20">
+                {[{n:'CLARO',v:responsabilidades.claro,c:'#2563eb'},{n:'LUCOM',v:responsabilidades.lucom,c:'#d97706'},{n:'Sin clasificar',v:responsabilidades.sin_clasificar,c:'#64748b'}].map(x=><div key={x.n} title={x.n+': '+x.v} style={{width:(f?.canceladas ? x.v/f.canceladas*100 : 0)+'%',backgroundColor:x.c}} />)}
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+                {[{n:'CLARO',v:responsabilidades.claro,c:'#2563eb'},{n:'LUCOM',v:responsabilidades.lucom,c:'#d97706'},...(responsabilidades.sin_clasificar ? [{n:'Sin clasificar',v:responsabilidades.sin_clasificar,c:'#64748b'}] : [])].map(x=><div key={x.n}><div className={'text-xs font-semibold '+tenue}>{x.n}</div><div className="text-xl font-bold tabular-nums" style={{color:x.c}}>{cierres ? (100*x.v/cierres).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%' : '—'}</div><div className={'text-xs '+tenue}>{nf.format(x.v)} cancelaciones</div></div>)}
+              </div>
+              <p className={'mt-2 text-center text-[11px] '+tenue}>Barra: composición de cancelaciones. Tasas: sobre {nf.format(cierres)} cierres.</p>
+            </div>}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {tarjeta('Backlog', f?.backlog, 'Asignadas actuales', '#d97706')}
