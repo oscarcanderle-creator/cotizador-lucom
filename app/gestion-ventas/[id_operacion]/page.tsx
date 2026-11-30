@@ -1445,9 +1445,7 @@ export default async function DetalleVentaPage({
                                     {nombreResponsableProducto(responsableActual)}
                                   </div>
 {entidadPerfil(responsableActual) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActual)}</span></div>}
-                                  <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
-                                    Al iniciar la gestión, el Responsable se asigna automáticamente al usuario gestor.
-                                  </p>
+                                  
                                 </>
                               )}
                             </div>
@@ -1949,9 +1947,7 @@ export default async function DetalleVentaPage({
                     </span>
                   </div>
 {entidadPerfil(responsableActualId) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActualId)}</span></div>}
-                  <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
-                    Al presionar Gestionar, la venta se asigna automáticamente al usuario gestor.
-                  </p>
+                  
                 </>
               )}
             </div>
