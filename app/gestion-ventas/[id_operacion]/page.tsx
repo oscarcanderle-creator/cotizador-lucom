@@ -541,6 +541,7 @@ export default async function DetalleVentaPage({
     mediosDespachoResult,
     usuariosBbooResult,
     perfilesVisualizacionResult,
+    entidadesResult,
     operacionResult,
   ] = await Promise.all([
     supabase
@@ -588,6 +589,10 @@ export default async function DetalleVentaPage({
     admin
       .from('profiles')
       .select('id, nombre, vendedor'),
+    admin
+      .from('entidades_claro')
+      .select('profile_id,nombre')
+      .not('profile_id', 'is', null),
     admin
       .from('operaciones')
       .select(`
@@ -719,6 +724,16 @@ export default async function DetalleVentaPage({
   if (!operacion) notFound()
 
   const op: any = operacion
+  if (entidadesResult.error) console.error('Error al consultar entidades:', entidadesResult.error.message)
+  const entidadesPorPerfil = new Map<string, string>()
+  for (const entidad of entidadesResult.data ?? []) {
+    if (entidad.profile_id && entidad.nombre?.trim()) entidadesPorPerfil.set(entidad.profile_id, entidad.nombre.trim())
+  }
+  const entidadPerfil = (perfilId: string | null | undefined) => perfilId ? entidadesPorPerfil.get(perfilId) : undefined
+  const vendedorNormalizado = String(op.vendedor ?? '').trim().toUpperCase()
+  const perfilesVendedor = (perfilesVisualizacion ?? []).filter(p => vendedorNormalizado !== '' && String(p.vendedor ?? '').trim().toUpperCase() === vendedorNormalizado)
+  const perfilVendedor = perfilesVendedor.find(p => p.id === op.usuario_id) ?? (perfilesVendedor.length === 1 ? perfilesVendedor[0] : undefined)
+  const entidadVendedor = entidadPerfil(perfilVendedor?.id)
 
   const query = await searchParams
   const consultaIdSolicitada = Number(query?.consulta ?? 0)
@@ -1177,7 +1192,7 @@ export default async function DetalleVentaPage({
               <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Operación</h2>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Campo label="Fecha / Hora" value={fechaArgentina(op.fecha_hora)} />
-                <Campo label="Vendedor" value={op.vendedor} />
+                <div><Campo label="Vendedor" value={op.vendedor} />{entidadVendedor && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadVendedor}</span></div>}</div>
                 <Campo label="Origen del dato" value={op.origen_dato} />
                 {String(op.origen_dato || '').toUpperCase() === 'PSR' && (
                   <>
@@ -1411,6 +1426,7 @@ export default async function DetalleVentaPage({
                                   <div className="mt-2 text-xs text-gray-500 dark:text-slate-400">
                                     Responsable comercial: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreResponsableProducto(responsableActual)}</span>
                                   </div>
+{entidadPerfil(responsableActual) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActual)}</span></div>}
                                 </>
                               ) : (
                                 <>
@@ -1418,6 +1434,7 @@ export default async function DetalleVentaPage({
                                   <div className="mt-1 text-sm font-semibold text-gray-800 dark:text-slate-200">
                                     {nombreResponsableProducto(responsableActual)}
                                   </div>
+{entidadPerfil(responsableActual) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActual)}</span></div>}
                                   <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                                     Al iniciar la gestión, el Responsable se asigna automáticamente al usuario gestor.
                                   </p>
@@ -1429,6 +1446,7 @@ export default async function DetalleVentaPage({
                               <div className="mt-1 break-words text-sm font-semibold text-gray-800 dark:text-slate-200">
                                 {op.vendedor?.trim() || "Sin vendedor"}
                               </div>
+{entidadVendedor && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadVendedor}</span></div>}
                             </div>
                           </div>
 
@@ -1907,6 +1925,7 @@ export default async function DetalleVentaPage({
                         (responsableActualId ? 'Usuario no disponible' : 'Sin asignar')}
                     </span>
                   </div>
+{entidadPerfil(responsableActualId) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActualId)}</span></div>}
                 </>
               ) : (
                 <>
@@ -1919,6 +1938,7 @@ export default async function DetalleVentaPage({
                         (responsableActualId ? 'Usuario no disponible' : 'Sin asignar')}
                     </span>
                   </div>
+{entidadPerfil(responsableActualId) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActualId)}</span></div>}
                   <p className="mt-2 text-xs text-gray-500 dark:text-slate-400">
                     Al presionar Gestionar, la venta se asigna automáticamente al usuario gestor.
                   </p>
@@ -1934,7 +1954,7 @@ export default async function DetalleVentaPage({
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Campo label="Fecha / Hora" value={fechaArgentina(op.fecha_hora)} />
-              <Campo label="Vendedor" value={op.vendedor} />
+              <div><Campo label="Vendedor" value={op.vendedor} />{entidadVendedor && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadVendedor}</span></div>}</div>
               <Campo label="Origen del dato" value={op.origen_dato} />
               {String(op.origen_dato || '').toUpperCase() === 'PSR' && (
                 <>
