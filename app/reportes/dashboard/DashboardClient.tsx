@@ -371,6 +371,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
   const [nombresCancelacionesAdmin, setNombresCancelacionesAdmin] = useState<Record<string, string>>({})
   const [gruposCancelacionesAdmin, setGruposCancelacionesAdmin] = useState<Record<string, string>>({})
   const [errorCatalogoAdmin, setErrorCatalogoAdmin] = useState('')
+  const [catalogoAdminListo, setCatalogoAdminListo] = useState(false)
   const [rankingEquipo, setRankingEquipo] = useState('baf_cargadas')
   const [negocioEvolutivo, setNegocioEvolutivo] = useState<'baf' | 'porta' | 'ln'>('baf')
   const [equipo, setEquipo] = useState<EquipoRespuesta | null>(null)
@@ -684,9 +685,10 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
     if (!esAdmin || !mostrarCancelacionesAdmin || vistaDashboard !== 'agencia' || canal !== 'call') return
     const controlador = new AbortController()
     setErrorCatalogoAdmin('')
+    setCatalogoAdminListo(false)
     fetch('/api/dashboard/admin-cancelaciones/catalogos', { signal: controlador.signal, cache: 'no-store' })
       .then(async r => { const json = await r.json(); if (!r.ok) throw new Error(json.error || 'No se pudieron cargar los nombres de vendedores.'); return json as { nombres: Record<string,string>; grupos: Record<string,string> } })
-      .then(r => { if (!controlador.signal.aborted) { setNombresCancelacionesAdmin(r.nombres); setGruposCancelacionesAdmin(r.grupos) } })
+      .then(r => { if (!controlador.signal.aborted) { setNombresCancelacionesAdmin(r.nombres); setGruposCancelacionesAdmin(r.grupos); setCatalogoAdminListo(true) } })
       .catch((err: unknown) => { if (!controlador.signal.aborted) setErrorCatalogoAdmin(err instanceof Error ? err.message : 'Error al cargar nombres.') })
     return () => controlador.abort()
   }, [esAdmin, mostrarCancelacionesAdmin, vistaDashboard, canal])
@@ -1464,6 +1466,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
               <button type="button" className={secundario + ' text-sm underline'} onClick={() => setMostrarCancelacionesAdmin(false)}>Cerrar</button>
             </div>
             <p className={secundario + ' mt-1 text-xs'}>Canceladas y finalizadas por fecha de cierre Claro; cargadas por fecha de gestión. Los porcentajes del mismo período no representan una cohorte.</p>
+            {!catalogoAdminListo && !errorCatalogoAdmin && <p className={secundario + ' mt-2 text-xs'}>Consultando nombres y grupos...</p>}
             {errorCatalogoAdmin && <p role="alert" className="mt-2 text-xs text-red-600">{errorCatalogoAdmin} · Se muestran los identificadores disponibles.</p>}
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <label className="text-sm font-semibold">Grupo comercial
