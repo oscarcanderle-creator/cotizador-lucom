@@ -189,6 +189,15 @@ export default async function AdminPage() {
             </div>
           </a>
 
+          {/* MOTIVOS CANCELACION BAF */}
+          <a
+            href="/admin/motivos-cancelacion-baf"
+            className="bg-gray-100 border border-gray-200 rounded-xl p-5 hover:bg-gray-200 hover:border-gray-300 hover:shadow-sm transition"
+          >
+            <div className="text-lg font-semibold text-gray-900">Motivos de Cancelación BAF</div>
+            <div className="text-sm text-gray-500 mt-2">Clasificación Claro / Lucom, categorías y mantenimiento de motivos de cancelación.</div>
+          </a>
+
           {/* ESTADOS PORTA */}
           <a
             href="/admin/estados-porta"
