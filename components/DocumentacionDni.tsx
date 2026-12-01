@@ -168,7 +168,7 @@ export default function DocumentacionDni({
   const documentacionCompleta = completo || (frente && dorso)
 
   return (
-    <section className="border-t border-gray-200 dark:border-slate-700 bg-slate-50 p-5">
+    <section className="border-t border-gray-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="text-sm font-bold text-gray-900 dark:text-slate-100">
@@ -182,8 +182,8 @@ export default function DocumentacionDni({
         <span
           className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
             documentacionCompleta
-              ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/35 text-green-700 dark:text-green-300'
-              : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/35 text-amber-800 dark:text-amber-200'
+              ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950 text-green-700 dark:text-green-300'
+              : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200'
           }`}
         >
           {documentacionCompleta ? 'Completa' : 'Pendiente'}
@@ -264,7 +264,7 @@ export default function DocumentacionDni({
           </label>
 
           {['PORTA', 'LINEA_NUEVA'].includes(tipoProducto) && (
-            <label className="cursor-pointer rounded-lg bg-slate-800 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-900">
+            <label className="cursor-pointer rounded-lg bg-slate-800 dark:bg-slate-700 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-900 dark:hover:bg-slate-600">
               {subiendo === 'CHIP_OK' ? 'Subiendo...' : '+ CHIP-OK'}
               <input
                 type="file"
