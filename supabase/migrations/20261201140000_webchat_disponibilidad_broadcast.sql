@@ -16,6 +16,7 @@ $$;
 revoke all on function public.chat_presencia_puede_leer(boolean) from public, anon, authenticated;
 grant execute on function public.chat_presencia_puede_leer(boolean) to authenticated;
 
+drop policy if exists webchat_disponibilidad_escuchar on realtime.messages;
 create policy webchat_disponibilidad_escuchar
 on realtime.messages for select to authenticated
 using (
@@ -61,6 +62,7 @@ end;
 $$;
 revoke all on function public.chat_disponibilidad_avisar() from public, anon, authenticated;
 
+drop trigger if exists chat_presencia_avisar_disponibilidad on public.chat_presencia;
 create trigger chat_presencia_avisar_disponibilidad
 after insert or update of ultima_actividad_en on public.chat_presencia
 for each row execute function public.chat_disponibilidad_avisar();
