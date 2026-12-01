@@ -1444,7 +1444,7 @@ export default async function DetalleVentaPage({
                                     {nombreResponsableProducto(responsableActual)}
                                   </div>
 {entidadPerfil(responsableActual) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActual)}</span></div>}
-                                  
+
                                 </>
                               )}
                             </div>
@@ -1946,7 +1946,7 @@ export default async function DetalleVentaPage({
                     </span>
                   </div>
 {entidadPerfil(responsableActualId) && <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Entidad: <span className="font-semibold text-gray-700 dark:text-slate-300">{entidadPerfil(responsableActualId)}</span></div>}
-                  
+
                 </>
               )}
             </div>
