@@ -125,6 +125,46 @@ export default async function AdminReglasPage({
     ordenReglas.splice(0, ordenReglas.length, ...restantes)
   }
 
+  const codigosBeneficioConvergencia = [
+    'BENEFICIO_CONVERGENCIA_GB',
+    'BENEFICIO_CONVERGENCIA_MESES',
+  ]
+
+  const reglasBeneficioConvergencia = ordenReglas
+    .filter((regla) =>
+      codigosBeneficioConvergencia.includes(regla.codigo)
+    )
+    .sort(
+      (a, b) =>
+        codigosBeneficioConvergencia.indexOf(a.codigo) -
+        codigosBeneficioConvergencia.indexOf(b.codigo)
+    )
+
+  const restantesConvergencia = ordenReglas.filter(
+    (regla) =>
+      !codigosBeneficioConvergencia.includes(regla.codigo)
+  )
+
+  const posicionConvergencia = restantesConvergencia.findLastIndex(
+    (regla) =>
+      regla.codigo === 'CONVERGENCIA_2' ||
+      regla.codigo === 'CONVERGENCIA_3'
+  )
+
+  restantesConvergencia.splice(
+    posicionConvergencia === -1
+      ? restantesConvergencia.length
+      : posicionConvergencia + 1,
+    0,
+    ...reglasBeneficioConvergencia
+  )
+
+  ordenReglas.splice(
+    0,
+    ordenReglas.length,
+    ...restantesConvergencia
+  )
+
   async function actualizarRegla(
     formData: FormData
   ) {

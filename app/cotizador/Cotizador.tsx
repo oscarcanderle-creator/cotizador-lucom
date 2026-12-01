@@ -761,6 +761,16 @@ export default function Cotizador({
 
     5000
 
+  const beneficioConvergenciaGB =
+    Number(reglas.BENEFICIO_CONVERGENCIA_GB ?? 0)
+
+  const beneficioConvergenciaMeses =
+    Number(reglas.BENEFICIO_CONVERGENCIA_MESES ?? 0)
+
+  const beneficioConvergenciaActivo =
+    beneficioConvergenciaGB > 0 &&
+    beneficioConvergenciaMeses > 0
+
   const porcentajeClaroPay =
 
     reglas.CLARO_PAY ?? 15
@@ -3864,7 +3874,7 @@ async function compartirPropuesta() {
 
                       {linea.tipoDescuento ===
 
-                        'CONEXION_FULL' && (
+                        'CONEXION_FULL' && beneficioConvergenciaActivo && (
 
                         <div className="mt-1.5 flex items-center gap-1.5 text-sm sm:text-base font-bold text-green-800">
 
@@ -3872,7 +3882,7 @@ async function compartirPropuesta() {
 
                           <span>
 
-                            Conexión Full - 10 Gb de Regalo x 12 meses
+                            Conexión Full - {beneficioConvergenciaGB} GB de Regalo x {beneficioConvergenciaMeses} meses
 
                           </span>
 
