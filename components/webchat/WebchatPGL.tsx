@@ -68,14 +68,25 @@ export default function WebchatPGL() {
     () => contactos.map((contacto) => contacto.id),
     [contactos]
   )
-  const { estados: estadosPresenciaRealtime } = useWebchatPresence(
+  const accesoGlobal = useMemo(
+    () => contactos.some((contacto) => !(
+      contacto.rol === 'SUPERVISOR' ||
+      contacto.rol === 'BBOO' ||
+      contacto.es_gestor
+    )),
+    [contactos],
+  )
+  const { estados: estadosPresenciaRealtime, conectado: presenciaRealtimeConectada } = useWebchatPresence(
     habilitado,
     usuarioId,
     idsContactos,
-    destinatario?.id ?? null
+    destinatario?.id ?? null,
+    accesoGlobal,
   )
   const estaConectado = (id: string) =>
-    estadosPresenciaRealtime[id] ?? usuariosConectados.includes(id)
+    presenciaRealtimeConectada
+      ? (estadosPresenciaRealtime[id] ?? usuariosConectados.includes(id))
+      : usuariosConectados.includes(id)
 
   useEffect(() => {
     setSonidoActivo(
@@ -266,45 +277,44 @@ export default function WebchatPGL() {
     if (!habilitado || !usuarioId) return
 
     let cancelado = false
+    let enCurso = false
 
     async function actualizarPresencia() {
-
+      if (cancelado || enCurso) return
+      enCurso = true
       try {
         const registro = await fetch('/api/webchat/presencia', {
           method: 'POST',
           cache: 'no-store',
         })
-
         if (!registro.ok) {
           console.error('Webchat: error al registrar presencia', registro.status)
         }
 
+        // Con Realtime activo, la conciliacion HTTP pasa a ser ocasional.
+        // Ante desconexion, se recupera el intervalo corto automaticamente.
+        if (presenciaRealtimeConectada && usuariosConectados.length > 0) return
+
         const respuesta = await fetch('/api/webchat/presencia', {
           cache: 'no-store',
         })
-
         if (!respuesta.ok) return
-
         const datos = await respuesta.json()
-
-        if (!cancelado) {
-          setUsuariosConectados(datos.conectados ?? [])
-        }
+        if (!cancelado) setUsuariosConectados(datos.conectados ?? [])
       } catch (error) {
         console.error('Webchat: error de presencia', error)
+      } finally {
+        enCurso = false
       }
     }
 
     void actualizarPresencia()
-
     const intervalo = window.setInterval(() => {
       void actualizarPresencia()
     }, 20000)
 
     const alVolver = () => {
-      if (document.visibilityState === 'visible') {
-        void actualizarPresencia()
-      }
+      if (document.visibilityState === 'visible') void actualizarPresencia()
     }
 
     document.addEventListener('visibilitychange', alVolver)
@@ -318,7 +328,7 @@ export default function WebchatPGL() {
       window.removeEventListener('focus', alVolver)
       window.removeEventListener('online', alVolver)
     }
-  }, [habilitado, usuarioId])
+  }, [habilitado, usuarioId, presenciaRealtimeConectada])
 
   useEffect(() => {
     if (!habilitado || abierto) return
