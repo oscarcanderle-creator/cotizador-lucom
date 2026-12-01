@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { createClient } from '../../utils/supabase/client'
+import { useWebchatPresence } from './useWebchatPresence'
 
 // Activacion independiente por entorno. Produccion conserva polling hasta habilitarlo.
 const realtimeHabilitado = process.env.NEXT_PUBLIC_PGL_WEBCHAT_REALTIME === '1'
@@ -62,6 +63,19 @@ export default function WebchatPGL() {
   const solicitudConversacionesRef = useRef(0)
   const noLeidosAnterioresRef = useRef<Map<number, number> | null>(null)
   const notificacionPendienteRef = useRef(false)
+
+  const idsContactos = useMemo(
+    () => contactos.map((contacto) => contacto.id),
+    [contactos]
+  )
+  const { estados: estadosPresenciaRealtime } = useWebchatPresence(
+    habilitado,
+    usuarioId,
+    idsContactos,
+    destinatario?.id ?? null
+  )
+  const estaConectado = (id: string) =>
+    estadosPresenciaRealtime[id] ?? usuariosConectados.includes(id)
 
   useEffect(() => {
     setSonidoActivo(
@@ -583,8 +597,8 @@ export default function WebchatPGL() {
         .includes(busqueda.toLowerCase())
     )
     .sort((a, b) => {
-      const aConectado = usuariosConectados.includes(a.id)
-      const bConectado = usuariosConectados.includes(b.id)
+      const aConectado = estaConectado(a.id)
+      const bConectado = estaConectado(b.id)
 
       if (aConectado !== bConectado) {
         return aConectado ? -1 : 1
@@ -667,12 +681,12 @@ export default function WebchatPGL() {
                   <div className="text-xs text-gray-500">
                     <span className={
                       destinatario &&
-                      usuariosConectados.includes(destinatario.id)
+                      estaConectado(destinatario.id)
                         ? 'text-green-600'
                         : 'text-gray-500'
                     }>
                       {destinatario &&
-                      usuariosConectados.includes(destinatario.id)
+                      estaConectado(destinatario.id)
                         ? '● En línea'
                         : '● Desconectado'}
                     </span>
@@ -793,16 +807,12 @@ export default function WebchatPGL() {
                         </div>
                         <div className={
                           conversacion.destinatario &&
-                          usuariosConectados.includes(
-                            conversacion.destinatario.id
-                          )
+                          estaConectado(conversacion.destinatario.id)
                             ? 'text-xs text-green-600'
                             : 'text-xs text-gray-500'
                         }>
                           {conversacion.destinatario &&
-                          usuariosConectados.includes(
-                            conversacion.destinatario.id
-                          )
+                          estaConectado(conversacion.destinatario.id)
                             ? '● En línea'
                             : '● Desconectado'}
                         </div>
@@ -833,11 +843,11 @@ export default function WebchatPGL() {
                         {contacto.es_gestor ? 'Gestor' : contacto.rol}
                       </div>
                       <div className={
-                        usuariosConectados.includes(contacto.id)
+                        estaConectado(contacto.id)
                           ? 'text-xs text-green-600'
                           : 'text-xs text-gray-500'
                       }>
-                        {usuariosConectados.includes(contacto.id)
+                        {estaConectado(contacto.id)
                           ? '● En línea'
                           : '● Desconectado'}
                       </div>
