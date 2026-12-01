@@ -28,7 +28,7 @@ export default async function ReportesPage() {
   const nombreUsuario = profile.nombre?.trim() || user.email || 'Usuario'
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <AppHeader
         rol={profile.rol}
         usuario={nombreUsuario}
@@ -38,10 +38,10 @@ export default async function ReportesPage() {
 
       <div className="mx-auto max-w-6xl px-4 py-6 sm:p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
             Reportes
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Información, consultas y análisis de la operación.
           </p>
         </div>
@@ -50,12 +50,12 @@ export default async function ReportesPage() {
           {puedeMantenimiento && (
             <Link
               href="/reportes/mantenimiento"
-              className="rounded-xl border border-gray-200 bg-gray-100 p-5 transition hover:border-gray-300 hover:bg-gray-200 hover:shadow-sm"
+              className="rounded-xl border border-gray-200 bg-gray-100 p-5 transition hover:border-gray-300 hover:bg-gray-200 hover:shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:hover:border-gray-500 dark:hover:bg-gray-700"
             >
-              <div className="text-lg font-semibold text-gray-900">
+              <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
                 Mantenimiento
               </div>
-              <div className="mt-2 text-sm text-gray-500">
+              <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
                 Importación de reportes externos y exportación operativa.
               </div>
             </Link>
@@ -63,12 +63,12 @@ export default async function ReportesPage() {
 
           <Link
             href="/reportes/informes"
-            className="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-red-300 hover:bg-red-50 hover:shadow-sm"
+            className="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-red-300 hover:bg-red-50 hover:shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:hover:border-red-500 dark:hover:bg-gray-700"
           >
-            <div className="text-lg font-semibold text-gray-900">
+            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               ReportMaker
             </div>
-            <div className="mt-2 text-sm text-gray-500">
+            <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
               Diseñá informes personalizados con columnas, períodos y filtros.
             </div>
           </Link>
@@ -76,12 +76,12 @@ export default async function ReportesPage() {
           {puedeDashboard && (
           <Link
             href="/reportes/dashboard"
-            className="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-red-300 hover:bg-red-50 hover:shadow-sm"
+            className="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-red-300 hover:bg-red-50 hover:shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:hover:border-red-500 dark:hover:bg-gray-700"
           >
-            <div className="text-lg font-semibold text-gray-900">
+            <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
               Dashboard Comercial
             </div>
-            <div className="mt-2 text-sm text-gray-500">
+            <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
               Indicadores, evolución y análisis de resultados comerciales.
             </div>
           </Link>
