@@ -1,174 +1,118 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '../../utils/supabase/client'
 
-// Presence tiene limite de canales por conexion. Reservamos capacidad para
-// mensajes, canal propio y otras funciones de PGL; el resto usa HTTP.
-const MAX_OBSERVADOS = 60
+type EstadoPresencia = Record<string, boolean>
+type Aviso = { usuario_id?: unknown; vence_en?: unknown }
 
-type PresenciaObservada = Record<string, boolean>
-
+// Los avisos se emiten mediante trigger SQL sobre canales privados.
+// Nunca se confia en identidades publicadas por otros navegadores.
 export function useWebchatPresence(
   habilitado: boolean,
   usuarioId: string,
   contactosIds: string[],
-  contactoSeleccionadoId: string | null,
+  _contactoSeleccionadoId: string | null,
+  accesoGlobal: boolean,
 ) {
-  const [estados, setEstados] = useState<PresenciaObservada>({})
+  const [estados, setEstados] = useState<EstadoPresencia>({})
+  const [conectado, setConectado] = useState(false)
+  const claveContactos = contactosIds.join(',')
 
-  const ids = useMemo(() => {
-    const permitidos = new Set(contactosIds)
-    const observados = contactosIds.slice(0, MAX_OBSERVADOS)
+  useEffect(() => {
     if (
-      contactoSeleccionadoId &&
-      permitidos.has(contactoSeleccionadoId) &&
-      !observados.includes(contactoSeleccionadoId)
+      process.env.NEXT_PUBLIC_PGL_WEBCHAT_PRESENCE !== '1' ||
+      !habilitado || !usuarioId
     ) {
-      observados.push(contactoSeleccionadoId)
+      setConectado(false)
+      setEstados({})
+      return
     }
-    return observados
-  }, [contactosIds, contactoSeleccionadoId])
-
-  const claveIds = ids.join(',')
-
-  // Publicar la presencia propia una sola vez. Cambiar el contacto
-  // seleccionado NO debe provocar una desconexion momentanea.
-  useEffect(() => {
-    if (
-      process.env.NEXT_PUBLIC_PGL_WEBCHAT_PRESENCE !== '1' ||
-      !habilitado || !usuarioId
-    ) return
 
     const supabase = createClient()
     let cancelado = false
-    let propio: ReturnType<typeof supabase.channel> | null = null
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (evento, sesion) => {
-        if (sesion?.access_token) {
-          supabase.realtime.setAuth(sesion.access_token)
-        }
-        if (evento === 'SIGNED_OUT' && propio) {
-          void propio.untrack()
-          void supabase.removeChannel(propio)
-        }
-      }
-    )
-
-    async function conectar() {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (cancelado || !session || session.user.id !== usuarioId) return
-
-      supabase.realtime.setAuth(session.access_token)
-      propio = supabase.channel(`webchat:presencia:${usuarioId}`, {
-        config: { private: true, presence: { key: usuarioId } },
-      })
-
-      propio.subscribe((estado) => {
-        if (cancelado || !propio) return
-        if (estado === 'SUBSCRIBED') {
-          void propio.track({ disponible: true }).catch((error) => {
-            console.error('Webchat: no se pudo publicar presencia', error)
-          })
-        }
-      })
-    }
-
-    void conectar().catch((error) => {
-      console.error('Webchat: error al conectar presencia propia', error)
-    })
-
-    return () => {
-      cancelado = true
-      subscription.unsubscribe()
-      if (propio) {
-        void propio.untrack()
-        void supabase.removeChannel(propio)
-      }
-    }
-  }, [habilitado, usuarioId])
-
-  // Observacion limitada a contactos autorizados. En presencia de usuarios
-  // de produccion sin Realtime, el indicador sigue usando la API HTTP.
-  useEffect(() => {
-    if (
-      process.env.NEXT_PUBLIC_PGL_WEBCHAT_PRESENCE !== '1' ||
-      !habilitado || !usuarioId
-    ) return
-
-    const supabase = createClient()
-    let cancelado = false
+    const contactos = new Set(claveContactos.split(',').filter(Boolean))
+    const vencimientos = new Map<string, number>()
     const canales: ReturnType<typeof supabase.channel>[] = []
-    const previamentePresentes = new Set<string>()
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (evento, sesion) => {
-        if (sesion?.access_token) {
-          supabase.realtime.setAuth(sesion.access_token)
-        }
-        if (evento === 'SIGNED_OUT') {
-          cancelado = true
-          for (const canal of canales) void supabase.removeChannel(canal)
-          setEstados({})
+
+    const publicar = () => {
+      if (cancelado) return
+      const ahora = Date.now()
+      const actualizados: EstadoPresencia = {}
+      for (const [id, vence] of vencimientos) {
+        if (vence > ahora && contactos.has(id)) {
+          actualizados[id] = true
+        } else {
+          vencimientos.delete(id)
         }
       }
+      setEstados(actualizados)
+    }
+
+    const procesar = (payload: Aviso) => {
+      if (cancelado || typeof payload.usuario_id !== 'string' ||
+          !contactos.has(payload.usuario_id)) return
+      const vencimiento = typeof payload.vence_en === 'string'
+        ? Date.parse(payload.vence_en)
+        : NaN
+      if (!Number.isFinite(vencimiento)) return
+      vencimientos.set(payload.usuario_id, vencimiento)
+      publicar()
+    }
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (evento, sesion) => {
+        if (sesion?.access_token) supabase.realtime.setAuth(sesion.access_token)
+        if (evento === 'SIGNED_OUT') {
+          setConectado(false)
+          vencimientos.clear()
+          setEstados({})
+          for (const canal of canales) void supabase.removeChannel(canal)
+        }
+      },
     )
 
     async function conectar() {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (cancelado || !session || session.user.id !== usuarioId) return
-
+      const { data: { session }, error } = await supabase.auth.getSession()
+      if (cancelado || error || !session || session.user.id !== usuarioId) return
       supabase.realtime.setAuth(session.access_token)
 
-      for (const id of claveIds.split(',').filter(Boolean)) {
-        if (id === usuarioId) continue
+      const temas = ['webchat:disponibilidad:gestores']
+      if (accesoGlobal) temas.push('webchat:disponibilidad:global')
+      const estadosCanales = new Map<string, boolean>()
 
-        const canal = supabase.channel(`webchat:presencia:${id}`, {
-          config: { private: true },
-        })
+      for (const tema of temas) {
+        const canal = supabase.channel(tema, { config: { private: true } })
         canales.push(canal)
-
-        canal.on('presence', { event: 'sync' }, () => {
-          if (cancelado) return
-
-          const activo = Object.values(canal.presenceState())
-            .some((sesiones) => sesiones.length > 0)
-
-          if (activo) previamentePresentes.add(id)
-
-          if (previamentePresentes.has(id)) {
-            setEstados((actuales) => (
-              actuales[id] === activo
-                ? actuales
-                : { ...actuales, [id]: activo }
-            ))
-          }
+        canal.on('broadcast', { event: 'webchat_disponibilidad' }, ({ payload }) => {
+          procesar(payload as Aviso)
         })
-
         canal.subscribe((estado) => {
           if (cancelado) return
-          if (estado === 'CHANNEL_ERROR' || estado === 'CLOSED' || estado === 'TIMED_OUT') {
-            setEstados((actuales) => {
-              if (!(id in actuales)) return actuales
-              const siguiente = { ...actuales }
-              delete siguiente[id]
-              return siguiente
-            })
+          estadosCanales.set(tema, estado === 'SUBSCRIBED')
+          const todos = temas.every((t) => estadosCanales.get(t))
+          if (!todos) {
+            vencimientos.clear()
+            setEstados({})
           }
+          setConectado(todos)
         })
       }
     }
 
     void conectar().catch((error) => {
-      console.error('Webchat: error al observar contactos', error)
+      console.error('Webchat: error al observar disponibilidad', error)
     })
+
+    const intervalo = window.setInterval(publicar, 5000)
 
     return () => {
       cancelado = true
       subscription.unsubscribe()
+      window.clearInterval(intervalo)
       for (const canal of canales) void supabase.removeChannel(canal)
     }
-  }, [habilitado, usuarioId, claveIds])
+  }, [habilitado, usuarioId, claveContactos, accesoGlobal])
 
-  return { estados }
+  return { estados, conectado }
 }
