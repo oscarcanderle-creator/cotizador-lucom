@@ -48,6 +48,7 @@ export default function WebchatPGL() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [usuarioId, setUsuarioId] = useState('')
+  const [accesoGlobal, setAccesoGlobal] = useState(false)
   const [usuariosConectados, setUsuariosConectados] =
     useState<string[]>([])
   const finalRef = useRef<HTMLDivElement>(null)
@@ -67,14 +68,6 @@ export default function WebchatPGL() {
   const idsContactos = useMemo(
     () => contactos.map((contacto) => contacto.id),
     [contactos]
-  )
-  const accesoGlobal = useMemo(
-    () => contactos.some((contacto) => !(
-      contacto.rol === 'SUPERVISOR' ||
-      contacto.rol === 'BBOO' ||
-      contacto.es_gestor
-    )),
-    [contactos],
   )
   const { estados: estadosPresenciaRealtime, conectado: presenciaRealtimeConectada } = useWebchatPresence(
     habilitado,
@@ -197,6 +190,7 @@ export default function WebchatPGL() {
     const datos = await respuesta.json()
     setContactos(datos.usuarios ?? [])
     setUsuarioId(datos.usuario_id ?? '')
+    setAccesoGlobal(datos.acceso_global === true)
     setHabilitado(true)
   }, [])
 
