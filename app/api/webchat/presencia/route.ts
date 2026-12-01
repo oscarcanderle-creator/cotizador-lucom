@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { autenticarWebchat } from '../../../../lib/webchat/auth'
+import { puedeContactar, type PerfilChat } from '../../../../lib/webchat/permisos'
 
 export const dynamic = 'force-dynamic'
 
@@ -59,11 +60,29 @@ export async function GET() {
 
     if (error) throw error
 
+    const ids = (data ?? []).map((registro) => registro.usuario_id)
+    const autorizados: string[] = []
+
+    // Consultar solamente perfiles conectados y aplicar las reglas del chat.
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data: perfiles, error: perfilesError } = await auth.admin
+        .from('profiles')
+        .select('id, nombre, vendedor, rol, activo, puede_gestionar_ventas')
+        .in('id', ids.slice(i, i + 100))
+        .eq('activo', true)
+
+      if (perfilesError) throw perfilesError
+
+      for (const perfil of (perfiles ?? []) as PerfilChat[]) {
+        if (puedeContactar(auth.perfil, perfil)) {
+          autorizados.push(perfil.id)
+        }
+      }
+    }
+
     return NextResponse.json(
       {
-        conectados: (data ?? []).map(
-          (registro) => registro.usuario_id
-        ),
+        conectados: autorizados,
       },
       {
         headers: {

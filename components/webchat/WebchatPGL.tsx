@@ -1,7 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { createClient } from '../../utils/supabase/client'
+import { useWebchatPresence } from './useWebchatPresence'
+
+// Activacion independiente por entorno. Produccion conserva polling hasta habilitarlo.
+const realtimeHabilitado = process.env.NEXT_PUBLIC_PGL_WEBCHAT_REALTIME === '1'
 
 type Contacto = {
   id: string
@@ -31,6 +36,7 @@ export default function WebchatPGL() {
   const [sonidoActivo, setSonidoActivo] = useState(false)
   const audioContextRef = useRef<AudioContext | null>(null)
   const [habilitado, setHabilitado] = useState(false)
+  const [realtimeConectado, setRealtimeConectado] = useState(false)
   const [abierto, setAbierto] = useState(false)
   const [contactos, setContactos] = useState<Contacto[]>([])
   const [conversaciones, setConversaciones] = useState<Conversacion[]>([])
@@ -57,6 +63,19 @@ export default function WebchatPGL() {
   const solicitudConversacionesRef = useRef(0)
   const noLeidosAnterioresRef = useRef<Map<number, number> | null>(null)
   const notificacionPendienteRef = useRef(false)
+
+  const idsContactos = useMemo(
+    () => contactos.map((contacto) => contacto.id),
+    [contactos]
+  )
+  const { estados: estadosPresenciaRealtime } = useWebchatPresence(
+    habilitado,
+    usuarioId,
+    idsContactos,
+    destinatario?.id ?? null
+  )
+  const estaConectado = (id: string) =>
+    estadosPresenciaRealtime[id] ?? usuariosConectados.includes(id)
 
   useEffect(() => {
     setSonidoActivo(
@@ -308,10 +327,10 @@ export default function WebchatPGL() {
 
     const intervalo = window.setInterval(() => {
       void cargarConversaciones()
-    }, 10000)
+    }, realtimeHabilitado && realtimeConectado ? 180000 : 10000)
 
     return () => window.clearInterval(intervalo)
-  }, [habilitado, abierto, cargarConversaciones])
+  }, [habilitado, abierto, realtimeConectado, cargarConversaciones])
 
   useEffect(() => {
     if (!abierto || !conversacionId) return
@@ -385,6 +404,94 @@ export default function WebchatPGL() {
     }
   }, [cargarConversaciones])
 
+  // Realtime solo notifica novedades: los mensajes se siguen leyendo por la API.
+  // Sin suscripcion valida se conserva el polling anterior.
+  useEffect(() => {
+    if (!realtimeHabilitado || !habilitado || !usuarioId) return
+
+    const supabase = createClient()
+    let cancelado = false
+    let canal: ReturnType<typeof supabase.channel> | null = null
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (evento, sesion) => {
+        if (sesion?.access_token) {
+          supabase.realtime.setAuth(sesion.access_token)
+        }
+        if (evento === 'SIGNED_OUT') {
+          setRealtimeConectado(false)
+          if (canal) void supabase.removeChannel(canal)
+        }
+      }
+    )
+
+    async function conectar() {
+      const { data: { session }, error: sesionError } =
+        await supabase.auth.getSession()
+
+      if (
+        cancelado || sesionError || !session?.access_token ||
+        session.user.id !== usuarioId
+      ) return
+
+      supabase.realtime.setAuth(session.access_token)
+
+      canal = supabase.channel(`webchat:usuario:${usuarioId}`, {
+        config: { private: true },
+      })
+
+      canal.on('broadcast', { event: 'webchat_novedad' }, () => {
+        if (cancelado) return
+
+        void (async () => {
+          await cargarConversaciones()
+          const activa = conversacionActivaRef.current
+
+          if (chatAbiertoRef.current && activa) {
+            const cargada = await cargarMensajes(activa)
+            if (cargada) {
+              await marcarLeida(activa, cargada.ultimoMensajeId)
+            }
+          }
+        })().catch((error) => {
+          console.error('Webchat: error al procesar novedad', error)
+        })
+      })
+
+      canal.subscribe((estado) => {
+        if (cancelado) return
+        setRealtimeConectado(estado === 'SUBSCRIBED')
+        if (estado === 'SUBSCRIBED') {
+          // Conciliar al reconectar por si se perdieron eventos.
+          void (async () => {
+            await cargarConversaciones()
+            const activa = conversacionActivaRef.current
+            if (chatAbiertoRef.current && activa) {
+              const cargada = await cargarMensajes(activa)
+              if (cargada) {
+                await marcarLeida(activa, cargada.ultimoMensajeId)
+              }
+            }
+          })().catch((error) => {
+            console.error('Webchat: error al reconciliar Realtime', error)
+          })
+        }
+      })
+    }
+
+    void conectar().catch((error) => {
+      console.error('Webchat: no se pudo iniciar Realtime', error)
+    })
+
+    return () => {
+      cancelado = true
+      subscription.unsubscribe()
+      if (canal) void supabase.removeChannel(canal)
+    }
+  }, [
+    habilitado, usuarioId, cargarConversaciones, cargarMensajes, marcarLeida,
+  ])
+
   useEffect(() => {
     if (!abierto) return
 
@@ -412,10 +519,10 @@ export default function WebchatPGL() {
       } else {
         void cargarConversaciones()
       }
-    }, 5000)
+    }, realtimeHabilitado && realtimeConectado ? 180000 : 5000)
 
     return () => window.clearInterval(intervalo)
-  }, [abierto, conversacionId, cargarConversaciones, cargarMensajes, marcarLeida])
+  }, [abierto, conversacionId, realtimeConectado, cargarConversaciones, cargarMensajes, marcarLeida])
 
 
   async function abrirConversacion(contacto: Contacto) {
@@ -490,8 +597,8 @@ export default function WebchatPGL() {
         .includes(busqueda.toLowerCase())
     )
     .sort((a, b) => {
-      const aConectado = usuariosConectados.includes(a.id)
-      const bConectado = usuariosConectados.includes(b.id)
+      const aConectado = estaConectado(a.id)
+      const bConectado = estaConectado(b.id)
 
       if (aConectado !== bConectado) {
         return aConectado ? -1 : 1
@@ -574,12 +681,12 @@ export default function WebchatPGL() {
                   <div className="text-xs text-gray-500">
                     <span className={
                       destinatario &&
-                      usuariosConectados.includes(destinatario.id)
+                      estaConectado(destinatario.id)
                         ? 'text-green-600'
                         : 'text-gray-500'
                     }>
                       {destinatario &&
-                      usuariosConectados.includes(destinatario.id)
+                      estaConectado(destinatario.id)
                         ? '● En línea'
                         : '● Desconectado'}
                     </span>
@@ -700,16 +807,12 @@ export default function WebchatPGL() {
                         </div>
                         <div className={
                           conversacion.destinatario &&
-                          usuariosConectados.includes(
-                            conversacion.destinatario.id
-                          )
+                          estaConectado(conversacion.destinatario.id)
                             ? 'text-xs text-green-600'
                             : 'text-xs text-gray-500'
                         }>
                           {conversacion.destinatario &&
-                          usuariosConectados.includes(
-                            conversacion.destinatario.id
-                          )
+                          estaConectado(conversacion.destinatario.id)
                             ? '● En línea'
                             : '● Desconectado'}
                         </div>
@@ -740,11 +843,11 @@ export default function WebchatPGL() {
                         {contacto.es_gestor ? 'Gestor' : contacto.rol}
                       </div>
                       <div className={
-                        usuariosConectados.includes(contacto.id)
+                        estaConectado(contacto.id)
                           ? 'text-xs text-green-600'
                           : 'text-xs text-gray-500'
                       }>
-                        {usuariosConectados.includes(contacto.id)
+                        {estaConectado(contacto.id)
                           ? '● En línea'
                           : '● Desconectado'}
                       </div>
