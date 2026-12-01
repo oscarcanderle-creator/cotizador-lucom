@@ -66,8 +66,11 @@ export default function WebchatPGL() {
   const notificacionPendienteRef = useRef(false)
 
   const idsContactos = useMemo(
-    () => contactos.map((contacto) => contacto.id),
-    [contactos]
+    () => [...new Set([
+      ...contactos.map((contacto) => contacto.id),
+      ...conversaciones.flatMap((c) => c.destinatario?.rol === 'ADMIN' ? [c.destinatario.id] : []),
+    ])].sort(),
+    [contactos, conversaciones]
   )
   const { estados: estadosPresenciaRealtime, conectado: presenciaRealtimeConectada } = useWebchatPresence(
     habilitado,
