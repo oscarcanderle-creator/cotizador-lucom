@@ -50,18 +50,34 @@ export async function GET() {
     }
 
     const limite = new Date(
-      Date.now() - 180 * 1000
+      Date.now() - 60 * 1000
     ).toISOString()
 
     const { data, error } = await auth.admin
       .from('chat_presencia')
-      .select('usuario_id')
+      .select('usuario_id, ultima_actividad_en')
       .gte('ultima_actividad_en', limite)
 
     if (error) throw error
 
     const ids = (data ?? []).map((registro) => registro.usuario_id)
     const autorizados: string[] = []
+    const vencimientos: { usuario_id: string; vence_en: string }[] = []
+    const vigencias = new Map((data ?? []).map((r) => [r.usuario_id, r.ultima_actividad_en]))
+
+    const { data: propias, error: propiasError } = await auth.admin
+      .from('chat_participantes').select('conversacion_id').eq('usuario_id', auth.user.id)
+    if (propiasError) throw propiasError
+    const adminsConversacion = new Set<string>()
+    const conversaciones = (propias ?? []).map(p => p.conversacion_id)
+    for (let i = 0; i < conversaciones.length; i += 100) {
+      const { data: otros, error: otrosError } = await auth.admin
+        .from('chat_participantes').select('usuario_id')
+        .in('conversacion_id', conversaciones.slice(i, i + 100))
+        .neq('usuario_id', auth.user.id)
+      if (otrosError) throw otrosError
+      for (const otro of otros ?? []) adminsConversacion.add(otro.usuario_id)
+    }
 
     // Consultar solamente perfiles conectados y aplicar las reglas del chat.
     for (let i = 0; i < ids.length; i += 100) {
@@ -74,8 +90,14 @@ export async function GET() {
       if (perfilesError) throw perfilesError
 
       for (const perfil of (perfiles ?? []) as PerfilChat[]) {
-        if (puedeContactar(auth.perfil, perfil)) {
+        if (puedeContactar(auth.perfil, perfil) ||
+            (perfil.rol === 'ADMIN' && adminsConversacion.has(perfil.id))) {
           autorizados.push(perfil.id)
+          const actividad = vigencias.get(perfil.id)
+          if (actividad) vencimientos.push({
+            usuario_id: perfil.id,
+            vence_en: new Date(Date.parse(actividad) + 60000).toISOString(),
+          })
         }
       }
     }
@@ -83,6 +105,7 @@ export async function GET() {
     return NextResponse.json(
       {
         conectados: autorizados,
+        vencimientos,
       },
       {
         headers: {

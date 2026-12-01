@@ -91,7 +91,7 @@ export async function GET() {
       }))
 
     return NextResponse.json(
-      { usuarios:contactos, usuario_id:user.id },
+      { usuarios:contactos, usuario_id:user.id, acceso_global:accesoGeneral },
       {
         headers: {
           'Cache-Control': 'no-store',
