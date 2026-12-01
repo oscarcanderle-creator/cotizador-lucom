@@ -127,6 +127,7 @@ export function useWebchatPresence(
 
       const temas = ['webchat:disponibilidad:gestores']
       if (accesoGlobal) temas.push('webchat:disponibilidad:global')
+      else temas.push(`webchat:disponibilidad:privada:${usuarioId}`)
       const estadosCanales = new Map<string, boolean>()
 
       for (const tema of temas) {
