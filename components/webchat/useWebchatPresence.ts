@@ -48,7 +48,14 @@ export function useWebchatPresence(
           vencimientos.delete(id)
         }
       }
-      setEstados(actualizados)
+      setEstados((anteriores) => {
+        const claves = Object.keys(anteriores)
+        if (
+          claves.length === Object.keys(actualizados).length &&
+          claves.every((id) => anteriores[id] === actualizados[id])
+        ) return anteriores
+        return actualizados
+      })
     }
 
     const procesar = (payload: Aviso) => {
@@ -86,10 +93,11 @@ export function useWebchatPresence(
           const vigente = Math.max(vence, actuales.get(aviso.usuario_id) ?? 0)
           if (vigente > ahora) vencimientos.set(aviso.usuario_id, vigente)
         }
-        // Conserva avisos Realtime que llegaron mientras se hacia la consulta.
+        // Retener avisos que llegaron durante la consulta sin volver
+        // a introducir usuarios que ya no figuran en el servidor.
         for (const [id, vence] of actuales) {
-          if (vence > ahora && !vencimientos.has(id)) {
-            vencimientos.set(id, vence)
+          if (vence > ahora && vencimientos.has(id)) {
+            vencimientos.set(id, Math.max(vence, vencimientos.get(id) ?? 0))
           }
         }
         publicar()
