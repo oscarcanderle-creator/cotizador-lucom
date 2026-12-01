@@ -16,7 +16,6 @@ export function useWebchatPresence(
   contactoSeleccionadoId: string | null,
 ) {
   const [estados, setEstados] = useState<PresenciaObservada>({})
-  const [conectado, setConectado] = useState(false)
 
   const ids = useMemo(() => {
     const permitidos = new Set(contactosIds)
@@ -33,36 +32,84 @@ export function useWebchatPresence(
 
   const claveIds = ids.join(',')
 
+  // Publicar la presencia propia una sola vez. Cambiar el contacto
+  // seleccionado NO debe provocar una desconexion momentanea.
   useEffect(() => {
     if (
       process.env.NEXT_PUBLIC_PGL_WEBCHAT_PRESENCE !== '1' ||
-      !habilitado ||
-      !usuarioId
+      !habilitado || !usuarioId
     ) return
 
     const supabase = createClient()
     let cancelado = false
-    const canales: ReturnType<typeof supabase.channel>[] = []
-    const previamentePresentes = new Set<string>()
-
-    const limpiar = () => {
-      for (const canal of canales) {
-        void supabase.removeChannel(canal)
-      }
-      canales.length = 0
-    }
+    let propio: ReturnType<typeof supabase.channel> | null = null
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (evento, sesion) => {
         if (sesion?.access_token) {
           supabase.realtime.setAuth(sesion.access_token)
         }
+        if (evento === 'SIGNED_OUT' && propio) {
+          void propio.untrack()
+          void supabase.removeChannel(propio)
+        }
+      }
+    )
 
+    async function conectar() {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (cancelado || !session || session.user.id !== usuarioId) return
+
+      supabase.realtime.setAuth(session.access_token)
+      propio = supabase.channel(`webchat:presencia:${usuarioId}`, {
+        config: { private: true, presence: { key: usuarioId } },
+      })
+
+      propio.subscribe((estado) => {
+        if (cancelado || !propio) return
+        if (estado === 'SUBSCRIBED') {
+          void propio.track({ disponible: true }).catch((error) => {
+            console.error('Webchat: no se pudo publicar presencia', error)
+          })
+        }
+      })
+    }
+
+    void conectar().catch((error) => {
+      console.error('Webchat: error al conectar presencia propia', error)
+    })
+
+    return () => {
+      cancelado = true
+      subscription.unsubscribe()
+      if (propio) {
+        void propio.untrack()
+        void supabase.removeChannel(propio)
+      }
+    }
+  }, [habilitado, usuarioId])
+
+  // Observacion limitada a contactos autorizados. En presencia de usuarios
+  // de produccion sin Realtime, el indicador sigue usando la API HTTP.
+  useEffect(() => {
+    if (
+      process.env.NEXT_PUBLIC_PGL_WEBCHAT_PRESENCE !== '1' ||
+      !habilitado || !usuarioId
+    ) return
+
+    const supabase = createClient()
+    let cancelado = false
+    const canales: ReturnType<typeof supabase.channel>[] = []
+    const previamentePresentes = new Set<string>()
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (evento, sesion) => {
+        if (sesion?.access_token) {
+          supabase.realtime.setAuth(sesion.access_token)
+        }
         if (evento === 'SIGNED_OUT') {
           cancelado = true
-          limpiar()
+          for (const canal of canales) void supabase.removeChannel(canal)
           setEstados({})
-          setConectado(false)
         }
       }
     )
@@ -73,26 +120,6 @@ export function useWebchatPresence(
 
       supabase.realtime.setAuth(session.access_token)
 
-      // Una presencia por pestaña/dispositivo. El canal admite varias
-      // presencias de un mismo usuario sin marcarlo offline prematuramente.
-      const propio = supabase.channel(`webchat:presencia:${usuarioId}`, {
-        config: { private: true, presence: { key: usuarioId } },
-      })
-      canales.push(propio)
-      propio.subscribe((estado) => {
-        if (cancelado) return
-        if (estado === 'SUBSCRIBED') {
-          void propio.track({ disponible: true }).then((resultado) => {
-            if (!cancelado) setConectado(resultado === 'ok')
-          })
-        } else {
-          setConectado(false)
-        }
-      })
-
-      // Solo escuchamos contactos devueltos por /api/webchat/usuarios.
-      // Una ausencia inicial NO se interpreta como desconexion: el usuario
-      // puede seguir en la version anterior, que usa HTTP.
       for (const id of claveIds.split(',').filter(Boolean)) {
         if (id === usuarioId) continue
 
@@ -133,15 +160,15 @@ export function useWebchatPresence(
     }
 
     void conectar().catch((error) => {
-      console.error('Webchat: error al conectar presencia Realtime', error)
+      console.error('Webchat: error al observar contactos', error)
     })
 
     return () => {
       cancelado = true
       subscription.unsubscribe()
-      limpiar()
+      for (const canal of canales) void supabase.removeChannel(canal)
     }
   }, [habilitado, usuarioId, claveIds])
 
-  return { estados, conectado }
+  return { estados }
 }
