@@ -85,7 +85,7 @@ export default function WebchatPGL() {
   )
   const estaConectado = (id: string) =>
     presenciaRealtimeConectada
-      ? (estadosPresenciaRealtime[id] ?? usuariosConectados.includes(id))
+      ? estadosPresenciaRealtime[id] === true
       : usuariosConectados.includes(id)
 
   useEffect(() => {
@@ -293,7 +293,7 @@ export default function WebchatPGL() {
 
         // Con Realtime activo, la conciliacion HTTP pasa a ser ocasional.
         // Ante desconexion, se recupera el intervalo corto automaticamente.
-        if (presenciaRealtimeConectada && usuariosConectados.length > 0) return
+        if (presenciaRealtimeConectada) return
 
         const respuesta = await fetch('/api/webchat/presencia', {
           cache: 'no-store',
