@@ -31,6 +31,8 @@ export function useWebchatPresence(
 
     const supabase = createClient()
     let cancelado = false
+    let listo = false
+    let numeroConsulta = 0
     const contactos = new Set(claveContactos.split(',').filter(Boolean))
     const vencimientos = new Map<string, number>()
     const canales: ReturnType<typeof supabase.channel>[] = []
@@ -56,14 +58,52 @@ export function useWebchatPresence(
         ? Date.parse(payload.vence_en)
         : NaN
       if (!Number.isFinite(vencimiento)) return
-      vencimientos.set(payload.usuario_id, vencimiento)
+      vencimientos.set(payload.usuario_id, Math.max(
+        vencimientos.get(payload.usuario_id) ?? 0, vencimiento,
+      ))
       publicar()
+    }
+
+    async function reconciliar() {
+      const consulta = ++numeroConsulta
+      try {
+        const respuesta = await fetch('/api/webchat/presencia', {
+          cache: 'no-store',
+        })
+        if (!respuesta.ok) return
+        const datos: { vencimientos?: Aviso[] } = await respuesta.json()
+        if (cancelado || !listo || consulta !== numeroConsulta) return
+
+        const actuales = new Map(vencimientos)
+        vencimientos.clear()
+        const ahora = Date.now()
+        for (const aviso of datos.vencimientos ?? []) {
+          if (typeof aviso.usuario_id !== 'string' ||
+              !contactos.has(aviso.usuario_id) ||
+              typeof aviso.vence_en !== 'string') continue
+          const vence = Date.parse(aviso.vence_en)
+          if (!Number.isFinite(vence)) continue
+          const vigente = Math.max(vence, actuales.get(aviso.usuario_id) ?? 0)
+          if (vigente > ahora) vencimientos.set(aviso.usuario_id, vigente)
+        }
+        // Conserva avisos Realtime que llegaron mientras se hacia la consulta.
+        for (const [id, vence] of actuales) {
+          if (vence > ahora && !vencimientos.has(id)) {
+            vencimientos.set(id, vence)
+          }
+        }
+        publicar()
+      } catch (error) {
+        console.error('Webchat: no se pudo conciliar disponibilidad', error)
+      }
     }
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (evento, sesion) => {
         if (sesion?.access_token) supabase.realtime.setAuth(sesion.access_token)
         if (evento === 'SIGNED_OUT') {
+          cancelado = true
+          listo = false
           setConectado(false)
           vencimientos.clear()
           setEstados({})
@@ -92,8 +132,13 @@ export function useWebchatPresence(
           estadosCanales.set(tema, estado === 'SUBSCRIBED')
           const todos = temas.every((t) => estadosCanales.get(t))
           if (!todos) {
+            listo = false
+            numeroConsulta++
             vencimientos.clear()
             setEstados({})
+          } else if (!listo) {
+            listo = true
+            void reconciliar()
           }
           setConectado(todos)
         })
