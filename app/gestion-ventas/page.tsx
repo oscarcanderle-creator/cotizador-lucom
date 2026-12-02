@@ -1730,9 +1730,13 @@ export default async function GestionVentasPage({
 
   // Los valores de cada estado provienen de su catálogo administrativo,
   // sin depender de las últimas operaciones cargadas en pantalla.
-  const estadosBaf = Array.from(new Set((catalogosAnticipados[0].data ?? []).map((x: any) => String(x.nombre ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')) as string[]
-  const estadosVendedor = Array.from(new Set((catalogosAnticipados[1].data ?? []).map((x: any) => String(x.nombre ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')) as string[]
-  const estadosBboo = Array.from(new Set((catalogosAnticipados[2].data ?? []).map((x: any) => String(x.nombre ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')) as string[]
+  const nombresCatalogo = (items: any[], extras: string[] = []) =>
+    Array.from(new Set([...items.map((x: any) => String(x.nombre ?? '').trim()), ...extras].filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'es'))
+  const estadosBaf = nombresCatalogo(catalogosAnticipados[0].data ?? [], ['Sin gestión'])
+  const estadosVendedor = nombresCatalogo(catalogosAnticipados[1].data ?? [], ['Sin gestión', 'Pendiente OT'])
+  const estadosBboo = nombresCatalogo(catalogosAnticipados[2].data ?? [], ['Sin gestión', 'Pendiente OT'])
+  const estadosConsulta = nombresCatalogo(estadosConsultaResultado.data ?? [], ['Sin gestión'])
 
   let bbooAsignados = Array.from(new Set(operacionesCompletas.flatMap((o: any) => nombresBboo(o)))).sort((a, b) => a.localeCompare(b, 'es'))
   const opcionesResultado = await opcionesPendientes
@@ -2573,7 +2577,7 @@ export default async function GestionVentasPage({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
-              Estado
+              Estado principal (BAF / Vendedor / Consulta)
             </label>
             <select
               name="estado"
@@ -2594,6 +2598,7 @@ export default async function GestionVentasPage({
             estadosBaf={estadosBaf}
             estadosVendedor={estadosVendedor}
             estadosBboo={estadosBboo}
+            estadosConsulta={estadosConsulta}
             vendedores={vendedores}
             responsables={responsables}
             bbooAsignados={bbooAsignados}
