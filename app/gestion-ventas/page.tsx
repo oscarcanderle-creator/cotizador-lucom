@@ -5,6 +5,7 @@ import AppHeader from '../../components/AppHeader'
 import FiltrosAvanzadosVentas from '../../components/FiltrosAvanzadosVentas'
 import BandejasGestionVentas from '../../components/BandejasGestionVentas'
 import ExportarVentas from '../../components/ExportarVentas'
+import FilaGestionVentas from '../../components/FilaGestionVentas'
 
 type SearchParams = Promise<{
   q?: string
@@ -2270,10 +2271,7 @@ export default async function GestionVentasPage({
     )
   }
 
-  const anchoAccion = 90
-  const anchoTabla =
-    columnasVista.reduce((total: number, columna: any) => total + columna.ancho, 0) +
-    anchoAccion
+  const anchoTabla = columnasVista.reduce((total: number, columna: any) => total + columna.ancho, 0)
 
   const registrosGestion = [
     ...operacionesCompletas,
@@ -2692,6 +2690,7 @@ export default async function GestionVentasPage({
           </div>
         )}
 
+        <p className="mb-2 hidden text-xs text-gray-500 dark:text-slate-400 lg:block">Doble clic sobre una fila para gestionar el registro (o Enter con la fila seleccionada).</p>
         <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 lg:block">
           <table
             className="table-fixed text-left text-[13px]"
@@ -2704,7 +2703,6 @@ export default async function GestionVentasPage({
                   style={{ width: `${columna.ancho}px` }}
                 />
               ))}
-              <col style={{ width: `${anchoAccion}px` }} />
             </colgroup>
 
             <thead className="bg-gray-50 dark:bg-slate-950 text-[11px] uppercase text-gray-500 dark:text-slate-400">
@@ -2718,16 +2716,21 @@ export default async function GestionVentasPage({
                     {columna.etiqueta}
                   </th>
                 ))}
-                <th className="px-2 py-3 text-right">Acción</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
               {ventas.map((operacion: any) => {
                 const esConsultaFila = operacion.clase === 'CONSULTA'
+                const hrefGestion = esConsultaFila
+                  ? operacion.tipo_codigo === 'RELLAMADO_VENTA_GESTION' && operacion.original?.responsable_id === user.id && operacion.operacion_vinculada && operacion.operacion_vinculada !== '-'
+                    ? `/gestion-ventas/${encodeURIComponent(String(operacion.operacion_vinculada))}?consulta=${encodeURIComponent(String(operacion.id))}`
+                    : `/gestion-ventas/consulta/${encodeURIComponent(String(operacion.id))}`
+                  : `/gestion-ventas/${encodeURIComponent(operacion.id_operacion)}`
 
                 return (
-                <tr
+                <FilaGestionVentas
+                  href={hrefGestion}
                   key={
                     esConsultaFila
                       ? `consulta-${operacion.id}`
@@ -2756,40 +2759,14 @@ export default async function GestionVentasPage({
                     </td>
                   ))}
 
-                  <td className="px-2 py-3 text-right">
-                    {esConsultaFila ? (
-                      <a
-                        href={
-                          operacion.tipo_codigo === 'RELLAMADO_VENTA_GESTION' &&
-                          operacion.original?.responsable_id === user.id &&
-                          operacion.operacion_vinculada &&
-                          operacion.operacion_vinculada !== '-'
-                            ? `/gestion-ventas/${encodeURIComponent(String(operacion.operacion_vinculada))}?consulta=${encodeURIComponent(String(operacion.id))}`
-                            : `/gestion-ventas/consulta/${encodeURIComponent(String(operacion.id))}`
-                        }
-                        className="whitespace-nowrap font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200"
-                      >
-                        Gestionar
-                      </a>
-                    ) : (
-                      <a
-                        href={`/gestion-ventas/${encodeURIComponent(
-                          operacion.id_operacion
-                        )}`}
-                        className="whitespace-nowrap font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
-                      >
-                        Gestionar
-                      </a>
-                    )}
-                  </td>
-                </tr>
+                </FilaGestionVentas>
                 )
               })}
 
               {ventas.length === 0 && (
                 <tr>
                   <td
-                    colSpan={columnasVista.length + 1}
+                    colSpan={Math.max(1, columnasVista.length)}
                     className="px-4 py-10 text-center text-gray-500 dark:text-slate-400"
                   >
                     No se encontraron registros.
