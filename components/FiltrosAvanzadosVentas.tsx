@@ -31,7 +31,6 @@ const CAMPOS = [
   ['estado_vendedor', 'Estado Vendedor'],
   ['estado_bboo', 'Estado BBOO'],
   ['estado_consulta', 'Estado Consulta'],
-  ['estado', 'Estado (filtro anterior)'],
   ['tipo', 'Tipo'],
   ['vendedor', 'Vendedor'],
   ['responsable', 'Responsable'],
@@ -237,6 +236,7 @@ export default function FiltrosAvanzadosVentas({
                 className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-900 dark:text-slate-100"
               >
                 <option value="">Campo...</option>
+                {filtro.campo === 'estado' && <option value="estado">Estado (filtro anterior)</option>}
                 {CAMPOS.map(([valor, etiqueta]) => (
                   <option key={valor} value={valor}>{etiqueta}</option>
                 ))}
