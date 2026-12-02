@@ -20,6 +20,7 @@ type SearchParams = Promise<{
   estado?: string
   estado_baf?: string
   estado_porta_ln?: string
+  estado_bboo?: string
   f1_field?: string
   f1_op?: string
   f1_value?: string
@@ -318,6 +319,7 @@ export default async function GestionVentasPage({
   const filtroEstado = String(params?.estado ?? '').trim()
   const filtroEstadoBaf = String(params?.estado_baf ?? '').trim()
   const filtroEstadoPortaLn = String(params?.estado_porta_ln ?? '').trim()
+  const filtroEstadoBboo = String(params?.estado_bboo ?? '').trim()
   const bandejaActiva = String(params?.bandeja ?? '').trim()
 
 
@@ -351,7 +353,7 @@ export default async function GestionVentasPage({
 
   // El motor SQL v4 aún no incorpora los nuevos campos de estado; por ahora
   // esos filtros se ejecutan en la vía legacy sin recortar coincidencias.
-  const filtrosEstadoEspecifico = Boolean(filtroEstadoBaf || filtroEstadoPortaLn) || filtrosAvanzados.some((f) =>
+  const filtrosEstadoEspecifico = Boolean(filtroEstadoBaf || filtroEstadoPortaLn || filtroEstadoBboo) || filtrosAvanzados.some((f) =>
     ['estado_baf', 'estado_vendedor', 'estado_bboo', 'estado_consulta'].includes(f.campo)
   )
   const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1' && !filtrosEstadoEspecifico
@@ -1771,6 +1773,7 @@ export default async function GestionVentasPage({
     filtroEstado ||
     filtroEstadoBaf ||
     filtroEstadoPortaLn ||
+    filtroEstadoBboo ||
     filtroDni ||
     filtroTelefono ||
     bandejaActiva ||
@@ -1785,6 +1788,7 @@ export default async function GestionVentasPage({
     estado: filtroEstado,
     estado_baf: filtroEstadoBaf,
     estado_porta_ln: filtroEstadoPortaLn,
+    estado_bboo: filtroEstadoBboo,
     dni: filtroDni,
     telefono: filtroTelefono,
     avanzados: filtrosAvanzados,
@@ -1798,6 +1802,7 @@ export default async function GestionVentasPage({
     filtroEstado ||
     filtroEstadoBaf ||
     filtroEstadoPortaLn ||
+    filtroEstadoBboo ||
     filtroDni ||
     filtroTelefono ||
     filtrosAvanzados.length > 0
@@ -2326,6 +2331,7 @@ export default async function GestionVentasPage({
 
     if (filtroEstadoBaf && !cumpleFiltroAvanzado(registro, { campo: 'estado_baf', condicion: 'es', valor: filtroEstadoBaf, valor2: '', conector: 'AND' })) return false
     if (filtroEstadoPortaLn && !cumpleFiltroAvanzado(registro, { campo: 'estado_vendedor', condicion: 'es', valor: filtroEstadoPortaLn, valor2: '', conector: 'AND' })) return false
+    if (filtroEstadoBboo && !cumpleFiltroAvanzado(registro, { campo: 'estado_bboo', condicion: 'es', valor: filtroEstadoBboo, valor2: '', conector: 'AND' })) return false
     if (!cumpleFiltrosAvanzados(registro)) return false
 
     if (!q) return true
@@ -2551,14 +2557,14 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div>
+          <div className="flex flex-col justify-end">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Vendedor
             </label>
             <select
               name="vendedor"
               defaultValue={filtroVendedor}
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+              className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {vendedores.map((v) => (
@@ -2569,14 +2575,14 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div>
+          <div className="flex flex-col justify-end">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               {esBboo ? 'BBOO asignado' : 'Responsable'}
             </label>
             <select
               name="responsable"
               defaultValue={filtroResponsable}
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+              className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {responsables.map((r) => (
@@ -2587,7 +2593,7 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div>
+          <div className="flex flex-col justify-end">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado BAF</label>
             <select name="estado_baf" defaultValue={filtroEstadoBaf} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
@@ -2595,11 +2601,19 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado Porta LN</label>
+          <div className="flex flex-col justify-end">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado Vendedor Porta LN</label>
             <select name="estado_porta_ln" defaultValue={filtroEstadoPortaLn} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
               {estadosVendedor.map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </div>
+
+          <div className="flex flex-col justify-end">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado BBOO</label>
+            <select name="estado_bboo" defaultValue={filtroEstadoBboo} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
+              <option value="">Todos</option>
+              {estadosBboo.map((e) => <option key={e} value={e}>{e}</option>)}
             </select>
           </div>
 
