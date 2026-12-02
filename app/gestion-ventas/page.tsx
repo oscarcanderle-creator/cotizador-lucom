@@ -345,7 +345,12 @@ export default async function GestionVentasPage({
     .filter((filtro) => filtro.campo && filtro.condicion)
 
 
-  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
+  // El motor SQL v4 aún no incorpora los nuevos campos de estado; por ahora
+  // esos filtros se ejecutan en la vía legacy sin recortar coincidencias.
+  const filtrosEstadoEspecifico = filtrosAvanzados.some((f) =>
+    ['estado_baf', 'estado_vendedor', 'estado_bboo', 'estado_consulta'].includes(f.campo)
+  )
+  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1' && !filtrosEstadoEspecifico
   const opcionesPendientes = usarMotorSql
     ? Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor }))
     : Promise.resolve(null)
@@ -1723,6 +1728,12 @@ export default async function GestionVentasPage({
     ])
   ) as string[]
 
+  // Los valores de cada estado provienen de su catálogo administrativo,
+  // sin depender de las últimas operaciones cargadas en pantalla.
+  const estadosBaf = Array.from(new Set((catalogosAnticipados[0].data ?? []).map((x: any) => String(x.nombre ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')) as string[]
+  const estadosVendedor = Array.from(new Set((catalogosAnticipados[1].data ?? []).map((x: any) => String(x.nombre ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')) as string[]
+  const estadosBboo = Array.from(new Set((catalogosAnticipados[2].data ?? []).map((x: any) => String(x.nombre ?? '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'es')) as string[]
+
   let bbooAsignados = Array.from(new Set(operacionesCompletas.flatMap((o: any) => nombresBboo(o)))).sort((a, b) => a.localeCompare(b, 'es'))
   const opcionesResultado = await opcionesPendientes
   if (opcionesResultado) {
@@ -1853,6 +1864,7 @@ export default async function GestionVentasPage({
         case 'registro':
           return 'CONSULTA'
         case 'estado':
+        case 'estado_consulta':
           return String(operacion.estado ?? '')
         case 'tipo':
         case 'servicios':
@@ -1894,6 +1906,20 @@ export default async function GestionVentasPage({
         return 'VENTA'
       case 'estado':
         return estadoVisible(operacion)
+      case 'estado_consulta':
+        return ''
+      case 'estado_baf':
+        return (Array.isArray(operacion.productos_nuevos) && operacion.productos_nuevos.length)
+          ? operacion.productos_nuevos.filter((p: any) => p.tipo_producto === 'BAF').map((p: any) => p.gestion?.estado_nombre || 'Sin gestión').join(' | ')
+          : operacion.tipo === 'BAF' ? operacion.gestion_baf?.estado_nombre || 'Sin gestión' : ''
+      case 'estado_vendedor':
+      case 'estado_bboo': {
+        const clave = campo === 'estado_vendedor' ? 'estado_vendedor_nombre' : 'estado_bboo_nombre'
+        const moviles = movilesGestionados(operacion)
+        return moviles.length
+          ? moviles.map((p: any) => p.habilitacion?.habilitado === false ? 'Pendiente OT' : p.gestion?.[clave] || 'Sin gestión').join(' | ')
+          : operacion.tipo === 'PORTA' ? operacion.gestion_porta?.[clave] || 'Sin gestión' : ''
+      }
       case 'tipo':
       case 'servicios':
         return tipoVisible(operacion)
@@ -1948,6 +1974,16 @@ export default async function GestionVentasPage({
 
     if (filtro.condicion === 'vacio') return actual === ''
     if (filtro.condicion === 'no_vacio') return actual !== ''
+
+    // En multiproducto cada producto tiene un estado independiente.
+    // Comparar valores completos evita coincidencias parciales entre estados.
+    if (['estado_baf', 'estado_vendedor', 'estado_bboo'].includes(filtro.campo)) {
+      const estados = actual.split(' | ').map((valor) => valor.toLocaleLowerCase('es').trim()).filter(Boolean)
+      const buscado = esperado.toLocaleLowerCase('es')
+      if (filtro.condicion === 'es') return estados.includes(buscado)
+      if (filtro.condicion === 'no_es') return estados.length > 0 && !estados.includes(buscado)
+      return false
+    }
 
     if (['fecha_carga_stl', 'fecha_porta', ...camposFechaLogistica].includes(filtro.campo)) {
       if (!actual || !esperado) return false
@@ -2555,6 +2591,9 @@ export default async function GestionVentasPage({
 
           <FiltrosAvanzadosVentas
             estados={estados}
+            estadosBaf={estadosBaf}
+            estadosVendedor={estadosVendedor}
+            estadosBboo={estadosBboo}
             vendedores={vendedores}
             responsables={responsables}
             bbooAsignados={bbooAsignados}
