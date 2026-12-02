@@ -15,6 +15,7 @@ type Props = {
   estadosBaf: string[]
   estadosVendedor: string[]
   estadosBboo: string[]
+  estadosConsulta: string[]
   vendedores: string[]
   responsables: string[]
   bbooAsignados?: string[]
@@ -139,6 +140,7 @@ export default function FiltrosAvanzadosVentas({
   estadosBaf,
   estadosVendedor,
   estadosBboo,
+  estadosConsulta,
   vendedores,
   responsables,
   bbooAsignados = [],
@@ -165,7 +167,7 @@ export default function FiltrosAvanzadosVentas({
     if (campo === 'estado_baf') return estadosBaf
     if (campo === 'estado_vendedor') return estadosVendedor
     if (campo === 'estado_bboo') return estadosBboo
-    if (campo === 'estado_consulta') return estados
+    if (campo === 'estado_consulta') return estadosConsulta
     if (campo === 'tipo') return ['BAF', 'PORTA', 'LN', ...tiposConsulta]
     if (campo === 'vendedor') return vendedores
     if (campo === 'responsable') return responsables.filter((v) => v !== 'Sin responsable')
