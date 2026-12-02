@@ -12,6 +12,9 @@ type Filtro = {
 
 type Props = {
   estados: string[]
+  estadosBaf: string[]
+  estadosVendedor: string[]
+  estadosBboo: string[]
   vendedores: string[]
   responsables: string[]
   bbooAsignados?: string[]
@@ -23,7 +26,11 @@ type Props = {
 
 const CAMPOS = [
   ['registro', 'Registro'],
-  ['estado', 'Estado'],
+  ['estado_baf', 'Estado BAF'],
+  ['estado_vendedor', 'Estado Vendedor'],
+  ['estado_bboo', 'Estado BBOO'],
+  ['estado_consulta', 'Estado Consulta'],
+  ['estado', 'Estado (filtro anterior)'],
   ['tipo', 'Tipo'],
   ['vendedor', 'Vendedor'],
   ['responsable', 'Responsable'],
@@ -129,6 +136,9 @@ function condiciones(campo: string) {
 
 export default function FiltrosAvanzadosVentas({
   estados,
+  estadosBaf,
+  estadosVendedor,
+  estadosBboo,
   vendedores,
   responsables,
   bbooAsignados = [],
@@ -152,6 +162,10 @@ export default function FiltrosAvanzadosVentas({
   const opcionesValor = (campo: string) => {
     if (campo === 'registro') return ['VENTA', 'CONSULTA']
     if (campo === 'estado') return estados
+    if (campo === 'estado_baf') return estadosBaf
+    if (campo === 'estado_vendedor') return estadosVendedor
+    if (campo === 'estado_bboo') return estadosBboo
+    if (campo === 'estado_consulta') return estados
     if (campo === 'tipo') return ['BAF', 'PORTA', 'LN', ...tiposConsulta]
     if (campo === 'vendedor') return vendedores
     if (campo === 'responsable') return responsables.filter((v) => v !== 'Sin responsable')
