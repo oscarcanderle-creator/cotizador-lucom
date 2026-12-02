@@ -18,6 +18,8 @@ type SearchParams = Promise<{
   vendedor?: string
   responsable?: string
   estado?: string
+  estado_baf?: string
+  estado_porta_ln?: string
   f1_field?: string
   f1_op?: string
   f1_value?: string
@@ -314,6 +316,8 @@ export default async function GestionVentasPage({
   const filtroDni = String(params?.dni ?? '').trim()
   const filtroTelefono = String(params?.telefono ?? '').trim()
   const filtroEstado = String(params?.estado ?? '').trim()
+  const filtroEstadoBaf = String(params?.estado_baf ?? '').trim()
+  const filtroEstadoPortaLn = String(params?.estado_porta_ln ?? '').trim()
   const bandejaActiva = String(params?.bandeja ?? '').trim()
 
 
@@ -347,7 +351,7 @@ export default async function GestionVentasPage({
 
   // El motor SQL v4 aún no incorpora los nuevos campos de estado; por ahora
   // esos filtros se ejecutan en la vía legacy sin recortar coincidencias.
-  const filtrosEstadoEspecifico = filtrosAvanzados.some((f) =>
+  const filtrosEstadoEspecifico = Boolean(filtroEstadoBaf || filtroEstadoPortaLn) || filtrosAvanzados.some((f) =>
     ['estado_baf', 'estado_vendedor', 'estado_bboo', 'estado_consulta'].includes(f.campo)
   )
   const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1' && !filtrosEstadoEspecifico
@@ -1765,6 +1769,8 @@ export default async function GestionVentasPage({
     filtroVendedor ||
     filtroResponsable ||
     filtroEstado ||
+    filtroEstadoBaf ||
+    filtroEstadoPortaLn ||
     filtroDni ||
     filtroTelefono ||
     bandejaActiva ||
@@ -1777,6 +1783,8 @@ export default async function GestionVentasPage({
     vendedor: filtroVendedor,
     responsable: filtroResponsable,
     estado: filtroEstado,
+    estado_baf: filtroEstadoBaf,
+    estado_porta_ln: filtroEstadoPortaLn,
     dni: filtroDni,
     telefono: filtroTelefono,
     avanzados: filtrosAvanzados,
@@ -1788,6 +1796,8 @@ export default async function GestionVentasPage({
     filtroVendedor ||
     filtroResponsable ||
     filtroEstado ||
+    filtroEstadoBaf ||
+    filtroEstadoPortaLn ||
     filtroDni ||
     filtroTelefono ||
     filtrosAvanzados.length > 0
@@ -2314,6 +2324,8 @@ export default async function GestionVentasPage({
       if (filtroTelefono && (!digitos(filtroTelefono) || !digitos(telefono).includes(digitos(filtroTelefono)))) return false
     }
 
+    if (filtroEstadoBaf && !cumpleFiltroAvanzado(registro, { campo: 'estado_baf', condicion: 'es', valor: filtroEstadoBaf, valor2: '', conector: 'AND' })) return false
+    if (filtroEstadoPortaLn && !cumpleFiltroAvanzado(registro, { campo: 'estado_vendedor', condicion: 'es', valor: filtroEstadoPortaLn, valor2: '', conector: 'AND' })) return false
     if (!cumpleFiltrosAvanzados(registro)) return false
 
     if (!q) return true
@@ -2576,22 +2588,22 @@ export default async function GestionVentasPage({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
-              Estado principal (BAF / Vendedor / Consulta)
-            </label>
-            <select
-              name="estado"
-              defaultValue={filtroEstado}
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
-            >
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado BAF</label>
+            <select name="estado_baf" defaultValue={filtroEstadoBaf} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
-              {estados.map((e) => (
-                <option key={e} value={e}>
-                  {e}
-                </option>
-              ))}
+              {estadosBaf.map((e) => <option key={e} value={e}>{e}</option>)}
             </select>
           </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado Porta LN</label>
+            <select name="estado_porta_ln" defaultValue={filtroEstadoPortaLn} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
+              <option value="">Todos</option>
+              {estadosVendedor.map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </div>
+
+          {filtroEstado && <input type="hidden" name="estado" value={filtroEstado} />}
 
           <FiltrosAvanzadosVentas
             estados={estados}
