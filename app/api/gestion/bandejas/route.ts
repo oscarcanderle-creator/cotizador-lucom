@@ -78,6 +78,7 @@ export async function POST(request: Request) {
     String(filtros.estado ?? '').trim() ||
     String(filtros.estado_baf ?? '').trim() ||
     String(filtros.estado_porta_ln ?? '').trim() ||
+    String(filtros.estado_bboo ?? '').trim() ||
     String(filtros.dni ?? '').trim() ||
     String(filtros.telefono ?? '').trim() ||
     (Array.isArray(filtros.avanzados) && filtros.avanzados.length > 0)
