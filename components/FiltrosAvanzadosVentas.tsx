@@ -12,10 +12,10 @@ type Filtro = {
 
 type Props = {
   estados: string[]
-  estadosBaf: string[]
-  estadosVendedor: string[]
-  estadosBboo: string[]
-  estadosConsulta: string[]
+  estadosBaf?: string[]
+  estadosVendedor?: string[]
+  estadosBboo?: string[]
+  estadosConsulta?: string[]
   vendedores: string[]
   responsables: string[]
   bbooAsignados?: string[]
@@ -136,10 +136,10 @@ function condiciones(campo: string) {
 
 export default function FiltrosAvanzadosVentas({
   estados,
-  estadosBaf,
-  estadosVendedor,
-  estadosBboo,
-  estadosConsulta,
+  estadosBaf = [],
+  estadosVendedor = [],
+  estadosBboo = [],
+  estadosConsulta = [],
   vendedores,
   responsables,
   bbooAsignados = [],
