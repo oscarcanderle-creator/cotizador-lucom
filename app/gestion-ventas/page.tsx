@@ -1982,7 +1982,7 @@ export default async function GestionVentasPage({
     // En multiproducto cada producto tiene un estado independiente.
     // Comparar valores completos evita coincidencias parciales entre estados.
     if (['estado_baf', 'estado_vendedor', 'estado_bboo'].includes(filtro.campo)) {
-      const estados = actual.split(' | ').map((valor) => valor.toLocaleLowerCase('es').trim()).filter(Boolean)
+      const estados = String(actual).split(' | ').map((valor: string) => valor.toLocaleLowerCase('es').trim()).filter(Boolean)
       const buscado = esperado.toLocaleLowerCase('es')
       if (filtro.condicion === 'es') return estados.includes(buscado)
       if (filtro.condicion === 'no_es') return estados.length > 0 && !estados.includes(buscado)
