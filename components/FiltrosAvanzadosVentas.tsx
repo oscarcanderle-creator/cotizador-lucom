@@ -23,6 +23,7 @@ type Props = {
   companias: string[]
   tiposConsulta?: string[]
   iniciales?: Filtro[]
+  habilitarSds?: boolean
 }
 
 const CAMPOS = [
@@ -30,6 +31,7 @@ const CAMPOS = [
   ['estado_baf', 'Estado BAF'],
   ['estado_vendedor', 'Estado Vendedor'],
   ['estado_bboo', 'Estado BBOO'],
+  ['sds', 'SDS'],
   ['estado_consulta', 'Estado Consulta'],
   ['tipo', 'Tipo'],
   ['vendedor', 'Vendedor'],
@@ -69,6 +71,19 @@ const vacio: Filtro = {
 }
 
 function condiciones(campo: string) {
+  if (campo === 'sds') {
+    return [
+      ['es', 'es'],
+      ['no_es', 'no es'],
+      ['contiene', 'contiene'],
+      ['no_contiene', 'no contiene'],
+      ['comienza_con', 'comienza con'],
+      ['termina_con', 'termina con'],
+      ['vacio', 'está vacío'],
+      ['no_vacio', 'no está vacío'],
+    ]
+  }
+
   if (campo === 'legajo_enviado') return [['es', 'es'], ['no_es', 'no es']]
 
   if (campo === 'documentacion_dni') {
@@ -147,6 +162,7 @@ export default function FiltrosAvanzadosVentas({
   companias,
   tiposConsulta = [],
   iniciales = [],
+  habilitarSds = false,
 }: Props) {
   const catalogosEspecificos: Record<string, string[] | undefined> = {
     estado_baf: estadosBaf,
@@ -156,8 +172,9 @@ export default function FiltrosAvanzadosVentas({
   }
   const usaEstadosEspecificos = Object.values(catalogosEspecificos).some((v) => v !== undefined)
   const camposDisponibles = CAMPOS.filter(([campo]) =>
-    !(campo in catalogosEspecificos) || catalogosEspecificos[campo] !== undefined
-  )
+    (campo !== 'sds' || habilitarSds) &&
+    (!(campo in catalogosEspecificos) || catalogosEspecificos[campo] !== undefined)
+  ).sort((a, b) => a[1].localeCompare(b[1], 'es', { sensitivity: 'base' }))
 
   const [filtros, setFiltros] = useState<Filtro[]>(
     iniciales.length ? iniciales.slice(0, 4) : [{ ...vacio }]
@@ -290,6 +307,7 @@ export default function FiltrosAvanzadosVentas({
                       )}
                     </>
                   ) : [
+                    'sds',
                     'dni',
                     'telefono',
                     'numero_seguimiento',
@@ -305,7 +323,9 @@ export default function FiltrosAvanzadosVentas({
                       value={filtro.valor}
                       onChange={(e) => cambiar(indice, { valor: e.target.value })}
                       placeholder={
-                        filtro.campo === 'dni'
+                        filtro.campo === 'sds'
+                          ? 'SDS...'
+                          : filtro.campo === 'dni'
                           ? 'DNI...'
                           : filtro.campo === 'telefono'
                             ? 'Teléfono...'

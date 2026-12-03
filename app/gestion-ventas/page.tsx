@@ -22,6 +22,8 @@ type SearchParams = Promise<{
   estado_baf?: string
   estado_porta_ln?: string
   estado_bboo?: string
+  sds?: string
+  orden_ultima_gestion?: string
   f1_field?: string
   f1_op?: string
   f1_value?: string
@@ -333,6 +335,11 @@ export default async function GestionVentasPage({
   const filtroEstadoBaf = String(params?.estado_baf ?? '').trim()
   const filtroEstadoPortaLn = String(params?.estado_porta_ln ?? '').trim()
   const filtroEstadoBboo = String(params?.estado_bboo ?? '').trim()
+  const filtroSds = String(params?.sds ?? '').trim()
+  const ordenSolicitado = String(params?.orden_ultima_gestion ?? '').trim()
+  const ordenUltimaGestion = ['asc', 'desc'].includes(ordenSolicitado)
+    ? ordenSolicitado
+    : ''
   const bandejaActiva = String(params?.bandeja ?? '').trim()
 
 
@@ -381,6 +388,30 @@ export default async function GestionVentasPage({
     parametros.set('por_pagina', String(cantidad))
     return `/gestion-ventas?${parametros.toString()}`
   }
+  const parametrosOrden = new URLSearchParams(parametrosPagina)
+
+  const siguienteOrdenUltimaGestion =
+    ordenUltimaGestion === 'desc'
+      ? 'asc'
+      : ordenUltimaGestion === 'asc'
+        ? ''
+        : 'desc'
+
+  if (siguienteOrdenUltimaGestion) {
+    parametrosOrden.set(
+      'orden_ultima_gestion',
+      siguienteOrdenUltimaGestion
+    )
+  } else {
+    parametrosOrden.delete('orden_ultima_gestion')
+  }
+
+  parametrosOrden.set('pagina', '1')
+  parametrosOrden.set('por_pagina', String(porPagina))
+
+  const urlOrdenUltimaGestion =
+    `/gestion-ventas?${parametrosOrden.toString()}`
+
   type RegistroPagina = { id: string; registro: 'VENTA' | 'CONSULTA'; fecha_ingreso: string }
   let paginaSql: { total: number; pagina: number; por_pagina: number; total_paginas: number; registros: RegistroPagina[] } | null = null
   let operacionesBase: any[] = []
@@ -390,7 +421,7 @@ export default async function GestionVentasPage({
     if (filtroNumericoInvalido) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v5', {
+      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v6', {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
@@ -398,6 +429,8 @@ export default async function GestionVentasPage({
         p_pagina: paginaSolicitada, p_por_pagina: porPagina, p_q: q,
         p_estado_baf: filtroEstadoBaf, p_estado_vendedor: filtroEstadoPortaLn,
         p_estado_bboo: filtroEstadoBboo,
+        p_sds: filtroSds,
+        p_orden_ultima_gestion: ordenUltimaGestion,
       })
       if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
       if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
@@ -1784,6 +1817,7 @@ export default async function GestionVentasPage({
     filtroEstadoBaf ||
     filtroEstadoPortaLn ||
     filtroEstadoBboo ||
+    filtroSds ||
     filtroDni ||
     filtroTelefono ||
     bandejaActiva ||
@@ -1799,6 +1833,7 @@ export default async function GestionVentasPage({
     estado_baf: filtroEstadoBaf,
     estado_porta_ln: filtroEstadoPortaLn,
     estado_bboo: filtroEstadoBboo,
+    sds: filtroSds,
     dni: filtroDni,
     telefono: filtroTelefono,
     avanzados: filtrosAvanzados,
@@ -1813,6 +1848,7 @@ export default async function GestionVentasPage({
     filtroEstadoBaf ||
     filtroEstadoPortaLn ||
     filtroEstadoBboo ||
+    filtroSds ||
     filtroDni ||
     filtroTelefono ||
     filtrosAvanzados.length > 0
@@ -1995,7 +2031,61 @@ export default async function GestionVentasPage({
     }
   }
 
+  const valoresSds = (operacion: any): string[] => {
+    if (operacion.clase === 'CONSULTA') return []
+
+    const productos = Array.isArray(operacion.productos_nuevos)
+      ? operacion.productos_nuevos
+      : []
+
+    const valores = productos.length
+      ? productos
+          .filter((p: any) =>
+            ['BAF', 'PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto)
+          )
+          .map((p: any) => p.gestion?.sds)
+      : [
+          operacion.gestion_baf?.sds,
+          operacion.gestion_porta?.sds,
+        ]
+
+    return Array.from(new Set<string>(
+      valores
+        .map((v: any) => String(v ?? '').trim().toUpperCase())
+        .filter(Boolean)
+    ))
+  }
+
   const cumpleFiltroAvanzado = (operacion: any, filtro: FiltroAvanzado) => {
+    if (filtro.campo === 'sds') {
+      if (operacion.clase === 'CONSULTA') return false
+
+      const valores = valoresSds(operacion)
+      const buscado = filtro.valor.trim().toUpperCase()
+
+      if (filtro.condicion === 'vacio') return valores.length === 0
+      if (filtro.condicion === 'no_vacio') return valores.length > 0
+
+      if (!buscado) return false
+
+      switch (filtro.condicion) {
+        case 'es':
+          return valores.some(v => v === buscado)
+        case 'no_es':
+          return !valores.some(v => v === buscado)
+        case 'contiene':
+          return valores.some(v => v.includes(buscado))
+        case 'no_contiene':
+          return !valores.some(v => v.includes(buscado))
+        case 'comienza_con':
+          return valores.some(v => v.startsWith(buscado))
+        case 'termina_con':
+          return valores.some(v => v.endsWith(buscado))
+        default:
+          return false
+      }
+    }
+
     const actual = valorCampoAvanzado(operacion, filtro.campo).trim()
     const esperado = filtro.valor.trim()
 
@@ -2075,7 +2165,46 @@ export default async function GestionVentasPage({
     }).format(fecha)
   }
 
+  const ultimaGestionPorOperacion = new Map<string, string>()
+
+  if (columnasVista.some((c: any) => c.campo === 'ultima_gestion')) {
+    const ids = Array.from(
+      new Set<string>(
+        operaciones.map((o: any) => String(o.id_operacion))
+      )
+    )
+
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await admin.rpc(
+        'gestion_ventas_ultima_gestion_v1',
+        { p_operacion_ids: ids.slice(i, i + 200) }
+      )
+
+      if (error) {
+        throw new Error(
+          `No se pudo consultar la última gestión: ${error.message}`
+        )
+      }
+
+      for (const fila of data ?? []) {
+        ultimaGestionPorOperacion.set(
+          String(fila.operacion_id),
+          fila.ultima_gestion
+        )
+      }
+    }
+  }
+
   const valorColumna = (operacion: any, campo: string) => {
+    if (campo === 'ultima_gestion') {
+      return operacion.clase === 'CONSULTA'
+        ? null
+        : ultimaGestionPorOperacion.get(
+            String(operacion.id_operacion)
+          ) ?? null
+    }
+
+
     if (camposLogistica.has(campo)) {
       const dato = datoLogistico(operacion, campo)
       return dato || '-'
@@ -2241,6 +2370,13 @@ export default async function GestionVentasPage({
   const renderColumna = (operacion: any, campo: string) => {
     const valor = valorColumna(operacion, campo)
 
+    if (campo === 'ultima_gestion') {
+      return valor
+        ? <FechaDosLineas fecha={String(valor)} />
+        : <span />
+    }
+
+
     if (campo === 'fecha_ingreso') {
       return <FechaDosLineas fecha={valor ? String(valor) : null} />
     }
@@ -2337,6 +2473,14 @@ export default async function GestionVentasPage({
     if (filtroEstadoBaf && !cumpleFiltroAvanzado(registro, { campo: 'estado_baf', condicion: 'es', valor: filtroEstadoBaf, valor2: '', conector: 'AND' })) return false
     if (filtroEstadoPortaLn && !cumpleFiltroAvanzado(registro, { campo: 'estado_vendedor', condicion: 'es', valor: filtroEstadoPortaLn, valor2: '', conector: 'AND' })) return false
     if (filtroEstadoBboo && !cumpleFiltroAvanzado(registro, { campo: 'estado_bboo', condicion: 'es', valor: filtroEstadoBboo, valor2: '', conector: 'AND' })) return false
+    if (filtroSds && !cumpleFiltroAvanzado(registro, {
+      campo: 'sds',
+      condicion: 'contiene',
+      valor: filtroSds,
+      valor2: '',
+      conector: 'AND',
+    })) return false
+
     if (!cumpleFiltrosAvanzados(registro)) return false
 
     if (!q) return true
@@ -2364,6 +2508,10 @@ export default async function GestionVentasPage({
 
       return texto.includes(q)
     }
+
+    if (valoresSds(registro).some(
+      sds => sds.toLowerCase().includes(q.toLowerCase())
+    )) return true
 
     const cliente = registro.cliente
     const porta = registro.operaciones_porta
@@ -2486,6 +2634,13 @@ export default async function GestionVentasPage({
           className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 md:grid-cols-2 xl:grid-cols-6"
         >
           {usarMotorSql && <input type="hidden" name="por_pagina" value={porPagina} />}
+          {usarMotorSql && ordenUltimaGestion && (
+            <input
+              type="hidden"
+              name="orden_ultima_gestion"
+              value={ordenUltimaGestion}
+            />
+          )}
           <div className="md:col-span-2 xl:col-span-2">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Buscar
@@ -2494,7 +2649,7 @@ export default async function GestionVentasPage({
               type="text"
               name="q"
               defaultValue={params?.q ?? ''}
-              placeholder="ID, cliente, DNI, teléfono, NIM, línea, vendedor..."
+              placeholder="ID, cliente, DNI, teléfono, NIM, línea, SDS, vendedor..."
               className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             />
           </div>
@@ -2622,9 +2777,21 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
+          <div className="flex flex-col justify-end">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">SDS</label>
+            <input
+              type="text"
+              name="sds"
+              defaultValue={filtroSds}
+              placeholder="Buscar SDS..."
+              className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100"
+            />
+          </div>
+
           {filtroEstado && <input type="hidden" name="estado" value={filtroEstado} />}
 
           <FiltrosAvanzadosVentas
+            habilitarSds
             estados={estados}
             estadosBaf={estadosBaf}
             estadosVendedor={estadosVendedor}
@@ -2719,8 +2886,47 @@ export default async function GestionVentasPage({
                     key={columna.campo}
                     className="px-2 py-3"
                     title={columna.etiqueta}
+                    aria-sort={
+                      columna.campo === 'ultima_gestion' && usarMotorSql
+                        ? ordenUltimaGestion === 'desc'
+                          ? 'descending'
+                          : ordenUltimaGestion === 'asc'
+                            ? 'ascending'
+                            : 'none'
+                        : undefined
+                    }
                   >
-                    {columna.etiqueta}
+                    {columna.campo === 'ultima_gestion' && usarMotorSql ? (
+                      <a
+                        href={urlOrdenUltimaGestion}
+                        className="inline-flex items-center gap-1 cursor-pointer hover:text-red-600 dark:hover:text-red-400"
+                        title={
+                          siguienteOrdenUltimaGestion === 'desc'
+                            ? 'Ordenar por gestion mas reciente'
+                            : siguienteOrdenUltimaGestion === 'asc'
+                              ? 'Ordenar por gestion mas antigua'
+                              : 'Restablecer orden por fecha de ingreso'
+                        }
+                      >
+                        {columna.etiqueta}
+                        <span
+                          aria-hidden="true"
+                          className={
+                            ordenUltimaGestion
+                              ? 'text-sm font-bold text-red-600 dark:text-red-400'
+                              : 'text-sm text-gray-400'
+                          }
+                        >
+                          {ordenUltimaGestion === 'desc'
+                            ? '↓'
+                            : ordenUltimaGestion === 'asc'
+                              ? '↑'
+                              : '↕'}
+                        </span>
+                      </a>
+                    ) : (
+                      columna.etiqueta
+                    )}
                   </th>
                 ))}
               </tr>
