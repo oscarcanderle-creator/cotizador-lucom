@@ -177,6 +177,18 @@ function productoVisible(operacion: any) {
   return '-'
 }
 
+function estadosBafVisibles(operacion: any): string {
+  const productos = Array.isArray(operacion.productos_nuevos) ? operacion.productos_nuevos : []
+  if (!productos.length) return operacion.tipo === 'BAF' ? operacion.gestion_baf?.estado_nombre || 'Sin gestión' : ''
+  const estados = productos.filter((p: any) => p.tipo_producto === 'BAF').map((p: any) => p.gestion?.estado_nombre || 'Sin gestión')
+  if (estados.length && productos.some((p: any) =>
+    ['PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto) &&
+    p.habilitacion?.habilitado === false &&
+    p.habilitacion?.motivo === 'BAF_NUEVO_PENDIENTE_OT'
+  )) estados.push('Pendiente OT')
+  return Array.from(new Set(estados)).join(' | ')
+}
+
 function estadoVisible(operacion: any) {
   const productos = Array.isArray(operacion.productos_nuevos)
     ? operacion.productos_nuevos
@@ -1737,9 +1749,9 @@ export default async function GestionVentasPage({
   const nombresCatalogo = (items: any[], extras: string[] = []) =>
     Array.from(new Set([...items.map((x: any) => String(x.nombre ?? '').trim()), ...extras].filter(Boolean)))
       .sort((a, b) => a.localeCompare(b, 'es'))
-  const estadosBaf = nombresCatalogo(catalogosAnticipados[0].data ?? [], ['Sin gestión'])
-  const estadosVendedor = nombresCatalogo(catalogosAnticipados[1].data ?? [], ['Sin gestión', 'Pendiente OT'])
-  const estadosBboo = nombresCatalogo(catalogosAnticipados[2].data ?? [], ['Sin gestión', 'Pendiente OT'])
+  const estadosBaf = nombresCatalogo(catalogosAnticipados[0].data ?? [], ['Sin gestión', 'Pendiente OT'])
+  const estadosVendedor = nombresCatalogo(catalogosAnticipados[1].data ?? [], ['Sin gestión'])
+  const estadosBboo = nombresCatalogo(catalogosAnticipados[2].data ?? [], ['Sin gestión'])
   const estadosConsulta = nombresCatalogo(estadosConsultaResultado.data ?? [], ['Sin gestión'])
 
   let bbooAsignados = Array.from(new Set(operacionesCompletas.flatMap((o: any) => nombresBboo(o)))).sort((a, b) => a.localeCompare(b, 'es'))
@@ -1926,15 +1938,13 @@ export default async function GestionVentasPage({
       case 'estado_consulta':
         return ''
       case 'estado_baf':
-        return (Array.isArray(operacion.productos_nuevos) && operacion.productos_nuevos.length)
-          ? operacion.productos_nuevos.filter((p: any) => p.tipo_producto === 'BAF').map((p: any) => p.gestion?.estado_nombre || 'Sin gestión').join(' | ')
-          : operacion.tipo === 'BAF' ? operacion.gestion_baf?.estado_nombre || 'Sin gestión' : ''
+        return estadosBafVisibles(operacion)
       case 'estado_vendedor':
       case 'estado_bboo': {
         const clave = campo === 'estado_vendedor' ? 'estado_vendedor_nombre' : 'estado_bboo_nombre'
         const moviles = movilesGestionados(operacion)
         return moviles.length
-          ? moviles.map((p: any) => p.habilitacion?.habilitado === false ? 'Pendiente OT' : p.gestion?.[clave] || 'Sin gestión').join(' | ')
+          ? moviles.map((p: any) => p.gestion?.[clave] || 'Sin gestión').join(' | ')
           : operacion.tipo === 'PORTA' ? operacion.gestion_porta?.[clave] || 'Sin gestión' : ''
       }
       case 'tipo':
@@ -2136,9 +2146,9 @@ export default async function GestionVentasPage({
         case 'tipo_sim': return valoresMoviles((p) => p.detalle?.tipo_sim === 'ESIM' ? 'eSIM' : p.detalle?.tipo_sim)
         case 'plan_acordado': return valoresMoviles((p) => p.plan_snapshot)
         case 'plan_cargado': return valoresMoviles((p) => p.gestion?.plan_cargado)
-        case 'estado_vendedor': return valoresMoviles((p) => p.habilitacion?.habilitado === false ? 'Pendiente OT' : (p.gestion?.estado_vendedor_nombre || 'Sin gestión'))
-        case 'estado_bboo': return valoresMoviles((p) => p.habilitacion?.habilitado === false ? 'Pendiente OT' : (p.gestion?.estado_bboo_nombre || 'Sin gestión'))
-        case 'estado_baf': return bafNuevo?.gestion?.estado_nombre || (bafNuevo ? 'Sin gestión' : '-')
+        case 'estado_vendedor': return valoresMoviles((p) => p.gestion?.estado_vendedor_nombre || 'Sin gestión')
+        case 'estado_bboo': return valoresMoviles((p) => p.gestion?.estado_bboo_nombre || 'Sin gestión')
+        case 'estado_baf': return estadosBafVisibles(operacion) || '-'
         case 'bboo': return valoresMoviles((p) => nombrePerfilPorId(p.gestion?.bboo_id))
         case 'fecha_carga_stl': return movilesNuevos.find((p: any) => p.gestion?.fecha_carga_stl)?.gestion?.fecha_carga_stl || null
         case 'fecha_porta': return movilesNuevos.find((p: any) => p.gestion?.fecha_porta)?.gestion?.fecha_porta || null
