@@ -6,6 +6,8 @@ import FiltrosAvanzadosVentas from '../../components/FiltrosAvanzadosVentas'
 import BandejasGestionVentas from '../../components/BandejasGestionVentas'
 import ExportarVentas from '../../components/ExportarVentas'
 import FilaGestionVentas from '../../components/FilaGestionVentas'
+import TablaGestionScroll from '../../components/TablaGestionScroll'
+import MarcoGestionVentas from '../../components/MarcoGestionVentas'
 
 type SearchParams = Promise<{
   q?: string
@@ -2599,7 +2601,7 @@ export default async function GestionVentasPage({
         puedeGestionarVentas={true}
       />
 
-      <div className="mx-auto max-w-7xl p-4 sm:p-8">
+      <MarcoGestionVentas>
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
             Gestión de Ventas
@@ -2630,6 +2632,7 @@ export default async function GestionVentasPage({
         />
 
         <form
+          data-panel-filtros
           method="get"
           className="mb-6 grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 md:grid-cols-2 xl:grid-cols-6"
         >
@@ -2865,7 +2868,7 @@ export default async function GestionVentasPage({
         )}
 
         <p className="mb-2 hidden text-xs text-gray-500 dark:text-slate-400 lg:block">Doble clic sobre una fila para gestionar el registro (o Enter con la fila seleccionada).</p>
-        <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 lg:block">
+        <TablaGestionScroll>
           <table
             className="table-fixed text-left text-[13px]"
             style={{ width: `${anchoTabla}px`, minWidth: '100%' }}
@@ -2988,7 +2991,7 @@ export default async function GestionVentasPage({
               )}
             </tbody>
           </table>
-        </div>
+        </TablaGestionScroll>
 
         <div className="space-y-3 lg:hidden">
           {ventas.map((operacion: any) => (
@@ -3071,7 +3074,7 @@ export default async function GestionVentasPage({
             )}
           </nav>
         )}
-      </div>
+      </MarcoGestionVentas>
     </main>
   )
 }

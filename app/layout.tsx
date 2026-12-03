@@ -29,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.theme=localStorage.getItem('pgl-tema-global')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.ancho=(localStorage.getItem('pgl-ancho-global')??(localStorage.getItem('pgl-gestion-vista-ampliada')==='1'?'ampliado':'normal'))==='ampliado'?'ampliado':'normal'}catch(e){document.documentElement.dataset.ancho='normal'}" }} />
       </head>
       <body className="min-h-full flex flex-col">
           {children}

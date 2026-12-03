@@ -4,6 +4,7 @@ import CerrarSesion from '../app/CerrarSesion'
 
 import AppNav from './AppNav'
 import ThemeToggle from './ThemeToggle'
+import AnchoToggle from './AnchoToggle'
 
 type Actual =
   | 'VENTAS'
@@ -96,6 +97,7 @@ export default function AppHeader({
 
           <div className="h-9 w-px shrink-0 bg-white/25" />
 
+          <AnchoToggle />
           <ThemeToggle />
 
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm">
@@ -151,7 +153,8 @@ export default function AppHeader({
 
           {/* Usuario */}
           <div className="ml-auto flex shrink-0 items-center gap-2 min-[1800px]:gap-3">
-            <ThemeToggle />
+            <AnchoToggle />
+          <ThemeToggle />
             <div className="h-10 w-px bg-white/30" />
 
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm min-[1800px]:h-11 min-[1800px]:w-11 min-[1800px]:text-sm">

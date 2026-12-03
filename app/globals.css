@@ -29,3 +29,12 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* PGL - Modo ampliado global */
+@media (min-width: 1024px) {
+  :root[data-ancho="ampliado"] .pgl-contenedor {
+    width: 100%;
+    max-width: none;
+    padding-inline: 1rem;
+  }
+}
