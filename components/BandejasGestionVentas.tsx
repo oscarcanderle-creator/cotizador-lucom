@@ -17,6 +17,9 @@ type FiltrosGuardados = {
   vendedor?: string
   responsable?: string
   estado?: string
+  estado_baf?: string
+  estado_porta_ln?: string
+  estado_bboo?: string
   dni?: string
   telefono?: string
   avanzados?: FiltroAvanzado[]
@@ -44,6 +47,9 @@ function hrefBandeja(bandeja: Bandeja) {
   if (filtros.vendedor) params.set('vendedor', filtros.vendedor)
   if (filtros.responsable) params.set('responsable', filtros.responsable)
   if (filtros.estado) params.set('estado', filtros.estado)
+  if (filtros.estado_baf) params.set('estado_baf', filtros.estado_baf)
+  if (filtros.estado_porta_ln) params.set('estado_porta_ln', filtros.estado_porta_ln)
+  if (filtros.estado_bboo) params.set('estado_bboo', filtros.estado_bboo)
   if (filtros.dni) params.set('dni', filtros.dni)
   if (filtros.telefono) params.set('telefono', filtros.telefono)
 

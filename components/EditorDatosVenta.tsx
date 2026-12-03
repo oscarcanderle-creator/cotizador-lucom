@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 
 const N=(v:any)=>String(v??"").trim().toUpperCase()
-const input="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+const input="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 dark:[color-scheme:dark]"
 
 function etiquetaPlanMovil(p:any){
   const todo=`${p.producto ?? ""} ${p.plan ?? ""}`.toUpperCase().replace(/\s+/g," ").trim()
@@ -116,19 +116,19 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
   }
 
 
-  if(!habilitado) return <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
+  if(!habilitado) return <div className="rounded-2xl border border-blue-200 dark:border-slate-700 bg-blue-50 dark:bg-slate-800 p-4 text-gray-900 dark:text-slate-100">
     <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" className="mt-0.5 h-5 w-5 accent-red-600" checked={false} onChange={()=>setHabilitado(true)}/>
+      <input type="checkbox" className="mt-0.5 h-5 w-5 accent-red-600 dark:[color-scheme:dark]" checked={false} onChange={()=>setHabilitado(true)}/>
       <span><b className="block text-sm">Habilitar edición de datos de la venta</b>
-      <small className="mt-1 block text-gray-600">Cliente, Domicilio y servicios originalmente contratados.</small></span>
+      <small className="mt-1 block text-gray-600 dark:text-slate-400">Cliente, Domicilio y servicios originalmente contratados.</small></span>
     </label>
   </div>
 
-  return <div className="space-y-4 rounded-2xl border border-blue-300 bg-blue-50 p-4">
-    <label className="flex cursor-pointer gap-3"><input type="checkbox" checked onChange={()=>{setHabilitado(false);setData(null);setMensaje("")}} className="h-5 w-5 accent-red-600"/><b>Edición de datos de la venta habilitada</b></label>
-    {mensaje&&<div className="rounded-lg bg-white p-3 text-sm">{mensaje}</div>}
+  return <div className="space-y-4 rounded-2xl border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-slate-800 p-4 text-gray-900 dark:text-slate-100">
+    <label className="flex cursor-pointer gap-3"><input type="checkbox" checked onChange={()=>{setHabilitado(false);setData(null);setMensaje("")}} className="h-5 w-5 accent-red-600 dark:[color-scheme:dark]"/><b>Edición de datos de la venta habilitada</b></label>
+    {mensaje&&<div className="rounded-lg bg-white dark:bg-slate-900 p-3 text-sm text-gray-900 dark:text-slate-100">{mensaje}</div>}
     {data&&<>
-      <section className="rounded-xl bg-white p-4"><h3 className="mb-3 font-semibold">Cliente</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="rounded-xl bg-white dark:bg-slate-900 p-4"><h3 className="mb-3 font-semibold">Cliente</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Nombre","nombre","text"],
           ["Apellido","apellido","text"],
@@ -140,14 +140,14 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
           ["Correo","email","email"],
         ].map(([label,campo,type])=>
           <label key={campo}>
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</span>
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{label}</span>
             <input type={type} className={input} value={data.cliente?.[campo]??""}
               onChange={e=>setZona("cliente",campo,e.target.value)}/>
           </label>
         )}
       </div></section>
 
-      <section className="rounded-xl bg-white p-4"><h3 className="mb-3 font-semibold">Domicilio</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="rounded-xl bg-white dark:bg-slate-900 p-4"><h3 className="mb-3 font-semibold">Domicilio</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Calle / número","calle_nro"],
           ["Entre calles","entre_calles"],
@@ -159,7 +159,7 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
           ["Datos extras","datos_extras"],
         ].map(([label,campo])=>
           <label key={campo}>
-            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</span>
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{label}</span>
             <input className={input} value={data.domicilio?.[campo]??""}
               onChange={e=>setZona("domicilio",campo,e.target.value)}/>
           </label>
@@ -171,10 +171,10 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
         const catalogo=catalogoVisible(data.catalogo??[],tipo)
         const productoSeleccionado=(data.catalogo??[]).find((c:any)=>Number(c.id)===Number(p.producto_id))
         const esFwa=tipo==="LINEA_NUEVA" && etiquetaPlanMovil(productoSeleccionado)==="FWA 5G 400G"
-        return <section key={id} className="rounded-xl bg-white p-4">
+        return <section key={id} className="rounded-xl bg-white dark:bg-slate-900 p-4">
           <h3 className="mb-3 font-semibold">{tipo==="BAF"?"Internet":tipo==="PORTA"?"Portabilidad":"Línea Nueva"} #{p.orden}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="sm:col-span-2"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Producto / Plan contratado</span>
+            <label className="sm:col-span-2"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Producto / Plan contratado</span>
               <select className={input} value={p.producto_id??""} onChange={e=>{
                 const productoId=Number(e.target.value)
                 const elegido=(data.catalogo??[]).find((c:any)=>Number(c.id)===productoId)
@@ -202,7 +202,7 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
                 ]
             ).map(([label,campo])=>
               <label key={campo}>
-                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</span>
+                <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{label}</span>
                 {campo==="tipo_sim" ? (
                   <select
                     className={input}

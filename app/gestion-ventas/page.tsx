@@ -5,6 +5,7 @@ import AppHeader from '../../components/AppHeader'
 import FiltrosAvanzadosVentas from '../../components/FiltrosAvanzadosVentas'
 import BandejasGestionVentas from '../../components/BandejasGestionVentas'
 import ExportarVentas from '../../components/ExportarVentas'
+import FilaGestionVentas from '../../components/FilaGestionVentas'
 
 type SearchParams = Promise<{
   q?: string
@@ -18,6 +19,9 @@ type SearchParams = Promise<{
   vendedor?: string
   responsable?: string
   estado?: string
+  estado_baf?: string
+  estado_porta_ln?: string
+  estado_bboo?: string
   f1_field?: string
   f1_op?: string
   f1_value?: string
@@ -173,6 +177,18 @@ function productoVisible(operacion: any) {
   return '-'
 }
 
+function estadosBafVisibles(operacion: any): string {
+  const productos = Array.isArray(operacion.productos_nuevos) ? operacion.productos_nuevos : []
+  if (!productos.length) return operacion.tipo === 'BAF' ? operacion.gestion_baf?.estado_nombre || 'Sin gestión' : ''
+  const estados = productos.filter((p: any) => p.tipo_producto === 'BAF').map((p: any) => p.gestion?.estado_nombre || 'Sin gestión')
+  if (estados.length && productos.some((p: any) =>
+    ['PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto) &&
+    p.habilitacion?.habilitado === false &&
+    p.habilitacion?.motivo === 'BAF_NUEVO_PENDIENTE_OT'
+  )) estados.push('Pendiente OT')
+  return Array.from(new Set(estados)).join(' | ')
+}
+
 function estadoVisible(operacion: any) {
   const productos = Array.isArray(operacion.productos_nuevos)
     ? operacion.productos_nuevos
@@ -314,6 +330,9 @@ export default async function GestionVentasPage({
   const filtroDni = String(params?.dni ?? '').trim()
   const filtroTelefono = String(params?.telefono ?? '').trim()
   const filtroEstado = String(params?.estado ?? '').trim()
+  const filtroEstadoBaf = String(params?.estado_baf ?? '').trim()
+  const filtroEstadoPortaLn = String(params?.estado_porta_ln ?? '').trim()
+  const filtroEstadoBboo = String(params?.estado_bboo ?? '').trim()
   const bandejaActiva = String(params?.bandeja ?? '').trim()
 
 
@@ -371,12 +390,14 @@ export default async function GestionVentasPage({
     if (filtroNumericoInvalido) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v4', {
+      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v5', {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
         p_dni: filtroDni, p_telefono: filtroTelefono, p_filtros: filtrosAvanzados,
         p_pagina: paginaSolicitada, p_por_pagina: porPagina, p_q: q,
+        p_estado_baf: filtroEstadoBaf, p_estado_vendedor: filtroEstadoPortaLn,
+        p_estado_bboo: filtroEstadoBboo,
       })
       if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
       if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
@@ -1723,6 +1744,16 @@ export default async function GestionVentasPage({
     ])
   ) as string[]
 
+  // Los valores de cada estado provienen de su catálogo administrativo,
+  // sin depender de las últimas operaciones cargadas en pantalla.
+  const nombresCatalogo = (items: any[], extras: string[] = []) =>
+    Array.from(new Set([...items.map((x: any) => String(x.nombre ?? '').trim()), ...extras].filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'es'))
+  const estadosBaf = nombresCatalogo(catalogosAnticipados[0].data ?? [], ['Sin gestión', 'Pendiente OT'])
+  const estadosVendedor = nombresCatalogo(catalogosAnticipados[1].data ?? [], ['Sin gestión'])
+  const estadosBboo = nombresCatalogo(catalogosAnticipados[2].data ?? [], ['Sin gestión'])
+  const estadosConsulta = nombresCatalogo(estadosConsultaResultado.data ?? [], ['Sin gestión'])
+
   let bbooAsignados = Array.from(new Set(operacionesCompletas.flatMap((o: any) => nombresBboo(o)))).sort((a, b) => a.localeCompare(b, 'es'))
   const opcionesResultado = await opcionesPendientes
   if (opcionesResultado) {
@@ -1750,6 +1781,9 @@ export default async function GestionVentasPage({
     filtroVendedor ||
     filtroResponsable ||
     filtroEstado ||
+    filtroEstadoBaf ||
+    filtroEstadoPortaLn ||
+    filtroEstadoBboo ||
     filtroDni ||
     filtroTelefono ||
     bandejaActiva ||
@@ -1762,6 +1796,9 @@ export default async function GestionVentasPage({
     vendedor: filtroVendedor,
     responsable: filtroResponsable,
     estado: filtroEstado,
+    estado_baf: filtroEstadoBaf,
+    estado_porta_ln: filtroEstadoPortaLn,
+    estado_bboo: filtroEstadoBboo,
     dni: filtroDni,
     telefono: filtroTelefono,
     avanzados: filtrosAvanzados,
@@ -1773,6 +1810,9 @@ export default async function GestionVentasPage({
     filtroVendedor ||
     filtroResponsable ||
     filtroEstado ||
+    filtroEstadoBaf ||
+    filtroEstadoPortaLn ||
+    filtroEstadoBboo ||
     filtroDni ||
     filtroTelefono ||
     filtrosAvanzados.length > 0
@@ -1853,6 +1893,7 @@ export default async function GestionVentasPage({
         case 'registro':
           return 'CONSULTA'
         case 'estado':
+        case 'estado_consulta':
           return String(operacion.estado ?? '')
         case 'tipo':
         case 'servicios':
@@ -1894,6 +1935,18 @@ export default async function GestionVentasPage({
         return 'VENTA'
       case 'estado':
         return estadoVisible(operacion)
+      case 'estado_consulta':
+        return ''
+      case 'estado_baf':
+        return estadosBafVisibles(operacion)
+      case 'estado_vendedor':
+      case 'estado_bboo': {
+        const clave = campo === 'estado_vendedor' ? 'estado_vendedor_nombre' : 'estado_bboo_nombre'
+        const moviles = movilesGestionados(operacion)
+        return moviles.length
+          ? moviles.map((p: any) => p.gestion?.[clave] || 'Sin gestión').join(' | ')
+          : operacion.tipo === 'PORTA' ? operacion.gestion_porta?.[clave] || 'Sin gestión' : ''
+      }
       case 'tipo':
       case 'servicios':
         return tipoVisible(operacion)
@@ -1948,6 +2001,16 @@ export default async function GestionVentasPage({
 
     if (filtro.condicion === 'vacio') return actual === ''
     if (filtro.condicion === 'no_vacio') return actual !== ''
+
+    // En multiproducto cada producto tiene un estado independiente.
+    // Comparar valores completos evita coincidencias parciales entre estados.
+    if (['estado_baf', 'estado_vendedor', 'estado_bboo'].includes(filtro.campo)) {
+      const estados = String(actual).split(' | ').map((valor: string) => valor.toLocaleLowerCase('es').trim()).filter(Boolean)
+      const buscado = esperado.toLocaleLowerCase('es')
+      if (filtro.condicion === 'es') return estados.includes(buscado)
+      if (filtro.condicion === 'no_es') return estados.length > 0 && !estados.includes(buscado)
+      return false
+    }
 
     if (['fecha_carga_stl', 'fecha_porta', ...camposFechaLogistica].includes(filtro.campo)) {
       if (!actual || !esperado) return false
@@ -2083,9 +2146,9 @@ export default async function GestionVentasPage({
         case 'tipo_sim': return valoresMoviles((p) => p.detalle?.tipo_sim === 'ESIM' ? 'eSIM' : p.detalle?.tipo_sim)
         case 'plan_acordado': return valoresMoviles((p) => p.plan_snapshot)
         case 'plan_cargado': return valoresMoviles((p) => p.gestion?.plan_cargado)
-        case 'estado_vendedor': return valoresMoviles((p) => p.habilitacion?.habilitado === false ? 'Pendiente OT' : (p.gestion?.estado_vendedor_nombre || 'Sin gestión'))
-        case 'estado_bboo': return valoresMoviles((p) => p.habilitacion?.habilitado === false ? 'Pendiente OT' : (p.gestion?.estado_bboo_nombre || 'Sin gestión'))
-        case 'estado_baf': return bafNuevo?.gestion?.estado_nombre || (bafNuevo ? 'Sin gestión' : '-')
+        case 'estado_vendedor': return valoresMoviles((p) => p.gestion?.estado_vendedor_nombre || 'Sin gestión')
+        case 'estado_bboo': return valoresMoviles((p) => p.gestion?.estado_bboo_nombre || 'Sin gestión')
+        case 'estado_baf': return estadosBafVisibles(operacion) || '-'
         case 'bboo': return valoresMoviles((p) => nombrePerfilPorId(p.gestion?.bboo_id))
         case 'fecha_carga_stl': return movilesNuevos.find((p: any) => p.gestion?.fecha_carga_stl)?.gestion?.fecha_carga_stl || null
         case 'fecha_porta': return movilesNuevos.find((p: any) => p.gestion?.fecha_porta)?.gestion?.fecha_porta || null
@@ -2215,10 +2278,7 @@ export default async function GestionVentasPage({
     )
   }
 
-  const anchoAccion = 90
-  const anchoTabla =
-    columnasVista.reduce((total: number, columna: any) => total + columna.ancho, 0) +
-    anchoAccion
+  const anchoTabla = columnasVista.reduce((total: number, columna: any) => total + columna.ancho, 0)
 
   const registrosGestion = [
     ...operacionesCompletas,
@@ -2274,6 +2334,9 @@ export default async function GestionVentasPage({
       if (filtroTelefono && (!digitos(filtroTelefono) || !digitos(telefono).includes(digitos(filtroTelefono)))) return false
     }
 
+    if (filtroEstadoBaf && !cumpleFiltroAvanzado(registro, { campo: 'estado_baf', condicion: 'es', valor: filtroEstadoBaf, valor2: '', conector: 'AND' })) return false
+    if (filtroEstadoPortaLn && !cumpleFiltroAvanzado(registro, { campo: 'estado_vendedor', condicion: 'es', valor: filtroEstadoPortaLn, valor2: '', conector: 'AND' })) return false
+    if (filtroEstadoBboo && !cumpleFiltroAvanzado(registro, { campo: 'estado_bboo', condicion: 'es', valor: filtroEstadoBboo, valor2: '', conector: 'AND' })) return false
     if (!cumpleFiltrosAvanzados(registro)) return false
 
     if (!q) return true
@@ -2499,14 +2562,14 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div>
+          <div className="flex flex-col justify-end">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               Vendedor
             </label>
             <select
               name="vendedor"
               defaultValue={filtroVendedor}
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+              className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {vendedores.map((v) => (
@@ -2517,14 +2580,14 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div>
+          <div className="flex flex-col justify-end">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
               {esBboo ? 'BBOO asignado' : 'Responsable'}
             </label>
             <select
               name="responsable"
               defaultValue={filtroResponsable}
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+              className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             >
               <option value="">Todos</option>
               {responsables.map((r) => (
@@ -2535,26 +2598,38 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
-              Estado
-            </label>
-            <select
-              name="estado"
-              defaultValue={filtroEstado}
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
-            >
+          <div className="flex flex-col justify-end">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado BAF</label>
+            <select name="estado_baf" defaultValue={filtroEstadoBaf} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
-              {estados.map((e) => (
-                <option key={e} value={e}>
-                  {e}
-                </option>
-              ))}
+              {estadosBaf.map((e) => <option key={e} value={e}>{e}</option>)}
             </select>
           </div>
 
+          <div className="flex flex-col justify-end">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado Vendedor Porta LN</label>
+            <select name="estado_porta_ln" defaultValue={filtroEstadoPortaLn} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
+              <option value="">Todos</option>
+              {estadosVendedor.map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </div>
+
+          <div className="flex flex-col justify-end">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Estado BBOO</label>
+            <select name="estado_bboo" defaultValue={filtroEstadoBboo} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
+              <option value="">Todos</option>
+              {estadosBboo.map((e) => <option key={e} value={e}>{e}</option>)}
+            </select>
+          </div>
+
+          {filtroEstado && <input type="hidden" name="estado" value={filtroEstado} />}
+
           <FiltrosAvanzadosVentas
             estados={estados}
+            estadosBaf={estadosBaf}
+            estadosVendedor={estadosVendedor}
+            estadosBboo={estadosBboo}
+            estadosConsulta={estadosConsulta}
             vendedores={vendedores}
             responsables={responsables}
             bbooAsignados={bbooAsignados}
@@ -2622,6 +2697,7 @@ export default async function GestionVentasPage({
           </div>
         )}
 
+        <p className="mb-2 hidden text-xs text-gray-500 dark:text-slate-400 lg:block">Doble clic sobre una fila para gestionar el registro (o Enter con la fila seleccionada).</p>
         <div className="hidden overflow-x-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 lg:block">
           <table
             className="table-fixed text-left text-[13px]"
@@ -2634,7 +2710,6 @@ export default async function GestionVentasPage({
                   style={{ width: `${columna.ancho}px` }}
                 />
               ))}
-              <col style={{ width: `${anchoAccion}px` }} />
             </colgroup>
 
             <thead className="bg-gray-50 dark:bg-slate-950 text-[11px] uppercase text-gray-500 dark:text-slate-400">
@@ -2648,16 +2723,21 @@ export default async function GestionVentasPage({
                     {columna.etiqueta}
                   </th>
                 ))}
-                <th className="px-2 py-3 text-right">Acción</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
               {ventas.map((operacion: any) => {
                 const esConsultaFila = operacion.clase === 'CONSULTA'
+                const hrefGestion = esConsultaFila
+                  ? operacion.tipo_codigo === 'RELLAMADO_VENTA_GESTION' && operacion.original?.responsable_id === user.id && operacion.operacion_vinculada && operacion.operacion_vinculada !== '-'
+                    ? `/gestion-ventas/${encodeURIComponent(String(operacion.operacion_vinculada))}?consulta=${encodeURIComponent(String(operacion.id))}`
+                    : `/gestion-ventas/consulta/${encodeURIComponent(String(operacion.id))}`
+                  : `/gestion-ventas/${encodeURIComponent(operacion.id_operacion)}`
 
                 return (
-                <tr
+                <FilaGestionVentas
+                  href={hrefGestion}
                   key={
                     esConsultaFila
                       ? `consulta-${operacion.id}`
@@ -2686,40 +2766,14 @@ export default async function GestionVentasPage({
                     </td>
                   ))}
 
-                  <td className="px-2 py-3 text-right">
-                    {esConsultaFila ? (
-                      <a
-                        href={
-                          operacion.tipo_codigo === 'RELLAMADO_VENTA_GESTION' &&
-                          operacion.original?.responsable_id === user.id &&
-                          operacion.operacion_vinculada &&
-                          operacion.operacion_vinculada !== '-'
-                            ? `/gestion-ventas/${encodeURIComponent(String(operacion.operacion_vinculada))}?consulta=${encodeURIComponent(String(operacion.id))}`
-                            : `/gestion-ventas/consulta/${encodeURIComponent(String(operacion.id))}`
-                        }
-                        className="whitespace-nowrap font-semibold text-amber-700 dark:text-amber-300 hover:text-amber-800 dark:hover:text-amber-200"
-                      >
-                        Gestionar
-                      </a>
-                    ) : (
-                      <a
-                        href={`/gestion-ventas/${encodeURIComponent(
-                          operacion.id_operacion
-                        )}`}
-                        className="whitespace-nowrap font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
-                      >
-                        Gestionar
-                      </a>
-                    )}
-                  </td>
-                </tr>
+                </FilaGestionVentas>
                 )
               })}
 
               {ventas.length === 0 && (
                 <tr>
                   <td
-                    colSpan={columnasVista.length + 1}
+                    colSpan={Math.max(1, columnasVista.length)}
                     className="px-4 py-10 text-center text-gray-500 dark:text-slate-400"
                   >
                     No se encontraron registros.

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 
 import { createAdminClient } from '../../../../utils/supabase/admin'
 import { createClient } from '../../../../utils/supabase/server'
+import { identificacionVenta } from '../../../../utils/google/identificacionGestion'
 import { enviarEmailGmail } from '../../../../utils/google/gmail'
 import { validarSimGestion } from '@/lib/validarSim'
 
@@ -173,7 +174,7 @@ export async function POST(request: Request) {
   // directamente con el cliente de sesión.
   const { data: operacion, error: operacionError } = await adminClient
     .from('operaciones')
-    .select('id_operacion,tipo,usuario_id,vendedor,grupo_operacion')
+    .select('id_operacion,tipo,usuario_id,vendedor,grupo_operacion,cliente:clientes(nombre,apellido,dni)')
     .eq('id_operacion', operacionId)
     .single()
   if (operacionError || !operacion) {
@@ -1002,6 +1003,7 @@ export async function POST(request: Request) {
       asunto,
       '',
       referencia,
+      ...identificacionVenta(operacion.cliente, posteriorProducto),
       `Producto: ${productoOperacion.producto_snapshot || tipoVisibleProducto} · ${productoOperacion.plan_snapshot || ''}`.trim(),
       `Vendedor: ${operacion.vendedor || '—'}`,
       `Fecha de gestión: ${fechaArgentina(new Date())}`,
@@ -1263,6 +1265,7 @@ export async function POST(request: Request) {
     }
   }
 
+  let referenciasGestion: { sds?: unknown; orden_trabajo?: unknown } = {}
   const cambios: Cambio[] = []
   let tipoVisible = tipo === 'BAF' ? 'BAF' : 'PORTA'
 
@@ -1335,6 +1338,7 @@ export async function POST(request: Request) {
       })
     }
 
+    referenciasGestion = posterior
     const idsEstado = Array.from(
       new Set(
         [anterior?.estado_baf_id, posterior.estado_baf_id].filter(
@@ -1504,6 +1508,7 @@ export async function POST(request: Request) {
       })
     }
 
+    referenciasGestion = posterior
     const idsEstadoVendedor = Array.from(
       new Set(
         [anterior?.estado_porta_id, posterior.estado_porta_id].filter(
@@ -1735,7 +1740,7 @@ export async function POST(request: Request) {
   const [operacionPosteriorResult, actorProfileResult] = await Promise.all([
     adminClient
       .from('operaciones')
-      .select('id_operacion,usuario_id,vendedor')
+      .select('id_operacion,usuario_id,vendedor,cliente:clientes(nombre,apellido,dni)')
       .eq('id_operacion', operacionId)
       .single(),
     adminClient
@@ -1782,6 +1787,7 @@ export async function POST(request: Request) {
     asunto,
     '',
     referencia,
+    ...identificacionVenta(operacionPosterior.cliente, referenciasGestion),
     `Vendedor: ${operacionPosterior.vendedor || '—'}`,
     `Fecha de gestión: ${fechaArgentina(fechaGestion)}`,
     `Responsable: ${responsableNombre}`,
