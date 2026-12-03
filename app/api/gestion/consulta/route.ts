@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server'
 
 import { createAdminClient } from '../../../../utils/supabase/admin'
 import { createClient } from '../../../../utils/supabase/server'
+import { identificacionVenta } from '../../../../utils/google/identificacionGestion'
 import { enviarEmailGmail } from '../../../../utils/google/gmail'
 
 export const runtime = 'nodejs'
 
 type ConsultaGestion = {
   id: number
+  operacion_id: string | null
   vendedor_id: string
   tipo_consulta_id: number
   cliente: string | null
@@ -46,6 +48,7 @@ type BodyGestionConsulta = {
 
 const CAMPOS_CONSULTA = `
   id,
+  operacion_id,
   vendedor_id,
   tipo_consulta_id,
   cliente,
@@ -354,12 +357,23 @@ export async function POST(request: Request) {
   const responsableNombre =
     actorProfile?.nombre?.trim() || user.email || 'Usuario'
 
+  let identificacion = identificacionVenta(null, null, posterior.cliente, posterior.dni)
+  if (posterior.operacion_id) {
+    const { data: vinculada } = await adminClient.from('operaciones').select('tipo,cliente:clientes(nombre,apellido,dni)').eq('id_operacion', posterior.operacion_id).eq('usuario_id', posterior.vendedor_id).maybeSingle()
+    if (vinculada) {
+      const gestion = vinculada.tipo === 'BAF'
+        ? await adminClient.from('gestion_baf').select('sds,orden_trabajo').eq('operacion_id', posterior.operacion_id).maybeSingle()
+        : await adminClient.from('gestion_porta').select('sds').eq('operacion_id', posterior.operacion_id).maybeSingle()
+      identificacion = identificacionVenta(vinculada.cliente, gestion.data, posterior.cliente, posterior.dni)
+    }
+  }
   const asunto = 'Notificación de Gestión CONSULTA'
   const mensaje = [
     asunto,
     '',
     nombreTipo,
-    ...referencia.cuerpo,
+    ...identificacion,
+    ...referencia.cuerpo.filter(linea => !linea.startsWith('DNI:') || !identificacion.some(dato => dato.startsWith('DNI:'))),
     '',
     `Fecha de gestión: ${fechaArgentina(fechaGestion)}`,
     `Responsable: ${responsableNombre}`,
