@@ -287,7 +287,7 @@ export default async function GestionConsultaPage({
         puedeGestionarVentas={profile.puede_gestionar_ventas === true}
       />
 
-      <div className="mx-auto max-w-5xl p-4 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-5xl p-4 sm:p-8">
         <div className="mb-6 flex justify-end">
           <a
             href="/gestion-ventas"

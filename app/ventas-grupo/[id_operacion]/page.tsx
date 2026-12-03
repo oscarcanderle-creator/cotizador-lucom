@@ -97,7 +97,7 @@ export default async function DetalleVentaGrupo({ params }:{ params:Params }) {
 
   return <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
     <AppHeader rol={profile.rol} usuario={profile.nombre?.trim()||user.email||'Usuario'} actual="VENTAS_GRUPO" puedeGestionarVentas={profile.puede_gestionar_ventas===true}/>
-    <div className="mx-auto max-w-5xl p-4 sm:p-8">
+    <div className="pgl-contenedor mx-auto max-w-5xl p-4 sm:p-8">
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Venta del Grupo</h1><p className="mt-1 font-mono text-xs text-gray-500 dark:text-slate-400">{op.id_operacion}</p></div><a href="/ventas-grupo" className="text-sm font-semibold text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100">Volver a Ventas del Grupo</a></div>
       <div className="mb-5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/35 px-4 py-3 text-sm text-blue-800 dark:text-blue-200"><b>Solo lectura.</b> Esta sección permite consultar la operación, pero no modificar su gestión.</div>
       <div className="space-y-5">

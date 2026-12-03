@@ -1201,7 +1201,7 @@ if (
         actual="LOGISTICA"
       />
 
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-7xl px-4 py-6 sm:p-8">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
             Logística

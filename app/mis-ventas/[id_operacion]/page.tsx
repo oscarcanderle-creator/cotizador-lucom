@@ -594,7 +594,7 @@ export default async function DetalleVentaPage({
           actual="MIS_VENTAS"
           puedeGestionarVentas={profile.puede_gestionar_ventas === true}
         />
-        <div className="mx-auto max-w-6xl p-4 sm:p-8">
+        <div className="pgl-contenedor mx-auto max-w-6xl p-4 sm:p-8">
           <CorreccionesVentaPanel operacionId={id} />
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -876,7 +876,7 @@ export default async function DetalleVentaPage({
         actual="MIS_VENTAS"
         puedeGestionarVentas={profile.puede_gestionar_ventas === true}
       />
-      <div className="mx-auto max-w-6xl p-4 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-6xl p-4 sm:p-8">
         <GestionBloqueoControls
           tipoRecurso="VENTA"
           recursoClave={recursoClave}

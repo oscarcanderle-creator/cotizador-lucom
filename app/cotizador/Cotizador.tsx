@@ -1817,7 +1817,7 @@ async function compartirPropuesta() {
 
       />
 
-      <div className="max-w-7xl mx-auto px-3 py-3 sm:px-5 sm:py-4 grid grid-cols-1 lg:grid-cols-[1fr_440px] gap-4 lg:gap-5">
+      <div className="pgl-contenedor max-w-7xl mx-auto px-3 py-3 sm:px-5 sm:py-4 grid grid-cols-1 lg:grid-cols-[1fr_440px] gap-4 lg:gap-5">
 
         {/* ==================================================
 

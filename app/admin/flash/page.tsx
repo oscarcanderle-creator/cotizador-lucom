@@ -390,7 +390,7 @@ export default async function AdminFlashPage() {
         actual="ADMIN"
       />
 
-      <div className="max-w-6xl mx-auto px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor max-w-6xl mx-auto px-4 py-6 sm:p-8">
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
 

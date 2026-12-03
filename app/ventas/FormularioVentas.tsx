@@ -254,7 +254,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
   })
  }
  const tituloProducto=(p:ProductoCatalogo)=>[p.plan,p.origen].filter(Boolean).join(' · ')
- return <main className="min-h-screen bg-gray-100 dark:bg-slate-900 text-gray-900 dark:text-slate-100"><AppHeader rol={rol} usuario={nombreUsuario} actual="VENTAS" puedeGestionarVentas={puedeGestionarVentas}/><form ref={formRef} onSubmit={enviar} className="max-w-6xl mx-auto px-2.5 py-3 sm:px-5 sm:py-5 pb-24">
+ return <main className="min-h-screen bg-gray-100 dark:bg-slate-900 text-gray-900 dark:text-slate-100"><AppHeader rol={rol} usuario={nombreUsuario} actual="VENTAS" puedeGestionarVentas={puedeGestionarVentas}/><form ref={formRef} onSubmit={enviar} className="pgl-contenedor max-w-6xl mx-auto px-2.5 py-3 sm:px-5 sm:py-5 pb-24">
    <section className="mb-3 rounded-2xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-4">
      <h2 className="mb-2 text-base font-bold">Identificación del cliente</h2>
      <p className="mb-3 text-sm text-gray-600 dark:text-slate-300">Consultá el documento antes de cargar la venta.</p>

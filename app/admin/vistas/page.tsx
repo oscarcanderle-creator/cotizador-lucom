@@ -168,7 +168,7 @@ export default async function AdministradorVistasPage({
   return (
     <main className="min-h-screen bg-gray-50">
       <AppHeader rol={profile.rol} usuario={nombreUsuario} actual="ADMIN" />
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-6xl px-4 py-6 sm:p-8">
         <a href="/admin" className="text-sm font-semibold text-red-600 hover:text-red-700">← Volver a ADMIN</a>
         <h1 className="mt-3 text-2xl font-bold text-gray-900">Administrador de Vistas</h1>
         <p className="mt-1 text-sm text-gray-500">

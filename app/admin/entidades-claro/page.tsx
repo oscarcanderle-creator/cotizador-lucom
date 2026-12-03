@@ -129,7 +129,7 @@ export default async function EntidadesClaroPage() {
         actual="ADMIN"
       />
 
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-6 sm:p-8">
         <EntidadesClaroClient
           entidades={registros}
           usuarios={usuariosDisponibles}

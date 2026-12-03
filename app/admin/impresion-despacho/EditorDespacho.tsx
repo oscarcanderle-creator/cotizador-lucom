@@ -34,7 +34,7 @@ export default function EditorDespacho({ inicial, publicada, version, fechaPubli
   }
   const vista = modo === 'borrador' ? config : publicadaActual
   const visible = (key: keyof ConfigDespacho['campos']) => vista.campos[key]
-  return <div className="mx-auto max-w-7xl px-4 py-8 text-gray-900">
+  return <div className="pgl-contenedor mx-auto max-w-7xl px-4 py-8 text-gray-900">
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-2xl font-bold">Impresión de despacho</h1><p className="mt-1 text-sm text-gray-600">A4 vertical · Primer cuarto visible · Tres cuartos interiores</p></div>
       <a href="/admin" className="rounded-lg border px-4 py-2 text-sm">Volver a ADMIN</a>
