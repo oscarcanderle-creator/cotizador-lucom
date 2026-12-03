@@ -39,7 +39,8 @@ async function usuarioAutorizado() {
     profile?.activo === true &&
     (
       (profile.rol === 'VENDEDOR' && profile.puede_gestionar_ventas === true) ||
-      profile.rol === 'BBOO'
+      profile.rol === 'BBOO' ||
+      profile.rol === 'SUPERVISOR'
     )
 
   return { user, autorizado }
