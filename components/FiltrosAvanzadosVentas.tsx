@@ -136,10 +136,10 @@ function condiciones(campo: string) {
 
 export default function FiltrosAvanzadosVentas({
   estados,
-  estadosBaf = [],
-  estadosVendedor = [],
-  estadosBboo = [],
-  estadosConsulta = [],
+  estadosBaf,
+  estadosVendedor,
+  estadosBboo,
+  estadosConsulta,
   vendedores,
   responsables,
   bbooAsignados = [],
@@ -148,6 +148,17 @@ export default function FiltrosAvanzadosVentas({
   tiposConsulta = [],
   iniciales = [],
 }: Props) {
+  const catalogosEspecificos: Record<string, string[] | undefined> = {
+    estado_baf: estadosBaf,
+    estado_vendedor: estadosVendedor,
+    estado_bboo: estadosBboo,
+    estado_consulta: estadosConsulta,
+  }
+  const usaEstadosEspecificos = Object.values(catalogosEspecificos).some((v) => v !== undefined)
+  const camposDisponibles = CAMPOS.filter(([campo]) =>
+    !(campo in catalogosEspecificos) || catalogosEspecificos[campo] !== undefined
+  )
+
   const [filtros, setFiltros] = useState<Filtro[]>(
     iniciales.length ? iniciales.slice(0, 4) : [{ ...vacio }]
   )
@@ -163,10 +174,10 @@ export default function FiltrosAvanzadosVentas({
   const opcionesValor = (campo: string) => {
     if (campo === 'registro') return ['VENTA', 'CONSULTA']
     if (campo === 'estado') return estados
-    if (campo === 'estado_baf') return estadosBaf
-    if (campo === 'estado_vendedor') return estadosVendedor
-    if (campo === 'estado_bboo') return estadosBboo
-    if (campo === 'estado_consulta') return estadosConsulta
+    if (campo === 'estado_baf') return estadosBaf ?? []
+    if (campo === 'estado_vendedor') return estadosVendedor ?? []
+    if (campo === 'estado_bboo') return estadosBboo ?? []
+    if (campo === 'estado_consulta') return estadosConsulta ?? []
     if (campo === 'tipo') return ['BAF', 'PORTA', 'LN', ...tiposConsulta]
     if (campo === 'vendedor') return vendedores
     if (campo === 'responsable') return responsables.filter((v) => v !== 'Sin responsable')
@@ -236,8 +247,8 @@ export default function FiltrosAvanzadosVentas({
                 className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-gray-900 dark:text-slate-100"
               >
                 <option value="">Campo...</option>
-                {filtro.campo === 'estado' && <option value="estado">Estado (filtro anterior)</option>}
-                {CAMPOS.map(([valor, etiqueta]) => (
+                {(!usaEstadosEspecificos || filtro.campo === 'estado') && <option value="estado">{usaEstadosEspecificos ? 'Estado (filtro anterior)' : 'Estado'}</option>}
+                {camposDisponibles.map(([valor, etiqueta]) => (
                   <option key={valor} value={valor}>{etiqueta}</option>
                 ))}
               </select>
