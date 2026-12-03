@@ -307,7 +307,7 @@ export default async function SuperConsultaDetalle({
         actual="SUPER"
       />
 
-      <div className="mx-auto max-w-6xl p-4 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-6xl p-4 sm:p-8">
         <div className="mb-6 flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Detalle de Consulta</h1>

@@ -210,7 +210,7 @@ export default async function AdminNovedadesPage() {
         actual="ADMIN"
       />
 
-      <div className="max-w-5xl mx-auto p-8">
+      <div className="pgl-contenedor max-w-5xl mx-auto p-8">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-2xl font-semibold text-gray-900">

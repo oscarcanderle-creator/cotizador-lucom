@@ -42,7 +42,7 @@ export default async function DashboardPage() {
         puedeGestionarVentas={profile.puede_gestionar_ventas === true}
       />
 
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-7xl px-4 py-6 sm:p-8">
         <Link
           href="/reportes"
           className="text-sm font-medium text-gray-600 hover:text-red-700"

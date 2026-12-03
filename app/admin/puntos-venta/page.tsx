@@ -457,7 +457,7 @@ export default async function PuntosVentaPage() {
     <main className="min-h-screen bg-gray-50">
       <AppHeader rol={profile.rol} usuario={nombreUsuario} actual="ADMIN" />
 
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-6xl px-4 py-6 sm:p-8">
         <a
           href="/admin"
           className="text-sm font-semibold text-red-600 hover:text-red-700"

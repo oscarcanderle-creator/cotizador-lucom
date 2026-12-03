@@ -36,7 +36,7 @@ export default async function ReportesPage() {
         puedeGestionarVentas={profile.puede_gestionar_ventas === true}
       />
 
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor mx-auto max-w-6xl px-4 py-6 sm:p-8">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
             Reportes

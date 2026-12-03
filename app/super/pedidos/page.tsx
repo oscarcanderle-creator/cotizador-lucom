@@ -201,7 +201,7 @@ export default async function SuperPedidosPage({ searchParams }: { searchParams:
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader rol={profile.rol} usuario={profile.nombre?.trim() || user.email || 'Usuario'} actual="SUPER" />
-      <div className="mx-auto max-w-[1500px] p-4 sm:p-6 lg:p-8">
+      <div className="pgl-contenedor mx-auto max-w-[1500px] p-4 sm:p-6 lg:p-8">
         <div className="mb-6"><h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Super / Pedidos</h1><p className="mt-1 text-sm text-gray-500 dark:text-slate-400">Supervisión global de Pedidos. Esta pantalla es de control y lectura.</p></div>
         <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <a

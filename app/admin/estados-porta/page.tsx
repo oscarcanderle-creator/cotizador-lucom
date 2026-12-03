@@ -125,7 +125,7 @@ export default async function Page() {
         usuario={profile.nombre?.trim() || user.email || 'Administrador'}
         actual="ADMIN"
       />
-      <div className="max-w-5xl mx-auto px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor max-w-5xl mx-auto px-4 py-6 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div>
             <h1 className="text-3xl font-bold text-red-600">

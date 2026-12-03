@@ -953,7 +953,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
   const labelClass = 'mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300'
 
   return (
-    <div className="mx-auto max-w-6xl p-4 sm:p-8">
+    <div className="pgl-contenedor mx-auto max-w-6xl p-4 sm:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">Mis Consultas</h1>
