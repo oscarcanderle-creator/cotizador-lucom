@@ -352,12 +352,7 @@ export default async function GestionVentasPage({
     .filter((filtro) => filtro.campo && filtro.condicion)
 
 
-  // El motor SQL v4 aún no incorpora los nuevos campos de estado; por ahora
-  // esos filtros se ejecutan en la vía legacy sin recortar coincidencias.
-  const filtrosEstadoEspecifico = Boolean(filtroEstadoBaf || filtroEstadoPortaLn || filtroEstadoBboo) || filtrosAvanzados.some((f) =>
-    ['estado_baf', 'estado_vendedor', 'estado_bboo', 'estado_consulta'].includes(f.campo)
-  )
-  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1' && !filtrosEstadoEspecifico
+  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
   const opcionesPendientes = usarMotorSql
     ? Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor }))
     : Promise.resolve(null)
@@ -383,12 +378,14 @@ export default async function GestionVentasPage({
     if (filtroNumericoInvalido) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v4', {
+      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v5', {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
         p_dni: filtroDni, p_telefono: filtroTelefono, p_filtros: filtrosAvanzados,
         p_pagina: paginaSolicitada, p_por_pagina: porPagina, p_q: q,
+        p_estado_baf: filtroEstadoBaf, p_estado_vendedor: filtroEstadoPortaLn,
+        p_estado_bboo: filtroEstadoBboo,
       })
       if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
       if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
