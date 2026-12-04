@@ -1416,7 +1416,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
               <div className="mt-3 space-y-2">
                 {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
                   <div key={canalDetalle.nombre} className="flex items-center gap-2 text-xs">
-                    {esEquipo ? <button type="button" className="w-28 shrink-0 truncate text-left hover:underline" title={nombreVendedor(canalDetalle.nombre)} onClick={() => setVendedorDetalle(canalDetalle.nombre)}>{nombreVendedor(canalDetalle.nombre)}</button> : <span className="w-28 shrink-0 truncate" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>}
+                    {esEquipo ? <button type="button" className="w-[44%] shrink-0 break-words text-left hover:underline" title={nombreVendedor(canalDetalle.nombre)} onClick={() => setVendedorDetalle(canalDetalle.nombre)}>{nombreVendedor(canalDetalle.nombre)}</button> : <span className="w-[44%] shrink-0 break-words" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>}
                     <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
                       <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? canalDetalle.totales.cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
                     </div>
@@ -1425,7 +1425,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
                 ))}
                 {esEquipo && equipo && (equipo.derivadas?.baf_cargadas ?? 0) > 0 && (
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="w-28 shrink-0 font-semibold">Ventas derivadas L1</span>
+                    <span className="w-[44%] shrink-0 break-words font-semibold">Ventas derivadas L1</span>
                     <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
                       <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? equipo.derivadas.baf_cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
                     </div>
@@ -1532,7 +1532,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             })()}
           </div>
         })()}
-                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por grupos comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
             {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
@@ -1546,7 +1546,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
                 {canalesOrdenados.map(canalDetalle => (
                   <details key={canalDetalle.nombre} className={'rounded-lg border ' + borde}>
                     <summary className={'grid cursor-pointer grid-cols-[minmax(0,1fr)_repeat(4,minmax(48px,65px))] items-center gap-1 px-2 py-3 text-right text-xs font-semibold ' + (oscuro ? 'hover:bg-slate-600' : 'hover:bg-gray-50')}>
-                      <span className="truncate text-left">{canalDetalle.nombre}</span>
+                      <span className="min-w-0 break-words text-left">{canalDetalle.nombre}</span>
                       {indicadores.map(indicador => <span key={indicador.clave} className="tabular-nums">{formatoNumero.format(canalDetalle.totales[indicador.clave])}</span>)}
                     </summary>
                     <div className={'border-t ' + borde + ' ' + fondoSuave}>
@@ -1575,7 +1575,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
           {!esEquipo && (
             <details className={tarjeta + ' group rounded-xl border p-4'}>
               <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}>
-                <span>Distribución por grupo comercial · PORTA / LN / FWA</span>
+                <span>Detalle por grupos comerciales · PORTA / LN / FWA</span>
                 <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span>
               </summary>
               <p className={secundario + ' mt-1 text-xs'}>Productos CARGADO STL por Fecha Carga STL. Las derivadas desde L1 se imputan al grupo de destino, no al vendedor original.</p>
@@ -1598,7 +1598,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
                       {grupos.map(([nombre, grupo]) => (
                         <details key={nombre} className={'rounded-lg border ' + borde}>
                           <summary className={'grid cursor-pointer grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] items-center gap-1 px-2 py-3 text-right text-xs font-semibold ' + (oscuro ? 'hover:bg-slate-600' : 'hover:bg-gray-50')}>
-                            <span className="min-w-0 truncate text-left" title={nombre}>{nombre}</span>
+                            <span className="min-w-0 break-words text-left" title={nombre}>{nombre}</span>
                             <span className="tabular-nums">{formatoNumero.format(grupo.totales.porta)}</span>
                             <span className="tabular-nums">{formatoNumero.format(grupo.totales.ln)}</span>
                             <span className="tabular-nums">{formatoNumero.format(grupo.totales.fwa)}</span>
