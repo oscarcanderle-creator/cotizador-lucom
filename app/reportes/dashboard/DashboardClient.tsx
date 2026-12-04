@@ -1389,6 +1389,8 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             <div className={"mt-3 grid grid-cols-2 gap-2 " + (esEquipo ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
+                  <div className={secundario + ' text-xs'}>{indicador.clave === 'cargadas' ? 'Cargadas' : indicador.clave === 'finalizadas' ? 'Finalizadas' : 'Canceladas'}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
                   {indicador.clave === 'canceladas' && canal === 'call' && datos && (
                     <div className={"mt-1 text-xs font-semibold " + (esEquipo && datos.totales.canceladas === 0 ? secundario : "text-red-600")}>
                       {esEquipo ? (datos.totales.cargadas ? (datos.totales.canceladas / datos.totales.cargadas * 100).toLocaleString('es-AR', {maximumFractionDigits: 1}) + '% sobre cargadas' : 'Sin cargadas en el período') : (datos.totales.finalizadas + datos.totales.canceladas) > 0
@@ -1409,7 +1411,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
           </div>
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
             <h3 className={'font-bold ' + tituloSeccion}>Distribución comercial BAF · Cargadas</h3>
-            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de cada vendedor sobre las BAF cargadas del período.' : 'Participación de cada canal sobre las BAF cargadas del período.'}</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de vendedores y ventas derivadas sobre las BAF cargadas del período.' : 'Participación de cada canal sobre las BAF cargadas del período.'}</p>
             {datos ? (
               <div className="mt-3 space-y-2">
                 {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
@@ -1421,7 +1423,16 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
                     <span className="w-10 text-right font-semibold tabular-nums">{formatoNumero.format(canalDetalle.totales.cargadas)}</span>
                   </div>
                 ))}
-                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Ranking de BAF cargadas por vendedor.' : concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
+                {esEquipo && equipo && (equipo.derivadas?.baf_cargadas ?? 0) > 0 && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="w-28 shrink-0 font-semibold">Ventas derivadas L1</span>
+                    <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
+                      <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? equipo.derivadas.baf_cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
+                    </div>
+                    <span className="w-10 text-right font-semibold tabular-nums">{formatoNumero.format(equipo.derivadas.baf_cargadas)}</span>
+                  </div>
+                )}
+                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Producción individual y ventas derivadas, sin duplicación.' : concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
               </div>
             ) : <div className={'' + secundario + ' mt-3 p-5 text-center text-sm'}>Sin datos del período.</div>}
           </div>
