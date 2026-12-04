@@ -72,7 +72,8 @@ export default async function DetalleVentaGrupo({ params }:{ params:Params }) {
   if(error) throw new Error(`No se pudo cargar la venta: ${error.message}`)
   if(!operacion) notFound()
   const op:any=operacion
-  const {data:imputacion,error:errorImputacion}=await admin.rpc('resolver_imputacion_comercial',{p_vendedor:op.vendedor,p_origen:op.origen_dato}).single()
+  const {data:imputacionRaw,error:errorImputacion}=await admin.rpc('resolver_imputacion_comercial',{p_vendedor:op.vendedor,p_origen:op.origen_dato}).single()
+  const imputacion = imputacionRaw as {grupo_comercial:string;computa_vendedor:boolean} | null
   if(errorImputacion) throw errorImputacion
   if(!imputacion || imputacion.grupo_comercial!==sigla) notFound()
 
