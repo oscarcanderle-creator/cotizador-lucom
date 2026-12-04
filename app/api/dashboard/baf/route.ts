@@ -74,11 +74,13 @@ export async function GET(request: Request) {
       categoria: Categoria
       vendedor: string
       canal: string
+      grupo_comercial: string
+      computa_vendedor: boolean
       cantidad: number | string
     }
 
     for (let offset = 0; ; offset += LOTE) {
-      const { data, error } = await admin.rpc('dashboard_baf_v1', {
+      const { data, error } = await admin.rpc('dashboard_baf_v2', {
         p_desde: desde,
         p_hasta: hasta,
         p_sigla: global ? null : sigla,
@@ -88,6 +90,8 @@ export async function GET(request: Request) {
         .order('categoria')
         .order('vendedor')
         .order('canal')
+        .order('grupo_comercial')
+        .order('computa_vendedor')
         .range(offset, offset + LOTE - 1)
       if (error) throw error
 
@@ -96,15 +100,18 @@ export async function GET(request: Request) {
         const { fecha, indicador, categoria, vendedor, canal } = fila
         const cantidad = Number(fila.cantidad)
         if (!INDICADORES.includes(indicador) || !CATEGORIAS.includes(categoria) ||
-            !Number.isSafeInteger(cantidad) || cantidad < 0) {
+            typeof fila.computa_vendedor !== 'boolean' || !Number.isSafeInteger(cantidad) || cantidad < 0) {
           throw new Error('Resultado BAF inválido.')
         }
-        porVendedor[vendedor] ??= totalesVacios()
-        porVendedor[vendedor][indicador] += cantidad
+        if (fila.computa_vendedor) {
+          porVendedor[vendedor] ??= totalesVacios()
+          porVendedor[vendedor][indicador] += cantidad
+        }
         porCanal[canal] ??= { totales: totalesVacios(), vendedores: {} }
         porCanal[canal].totales[indicador] += cantidad
-        porCanal[canal].vendedores[vendedor] ??= totalesVacios()
-        porCanal[canal].vendedores[vendedor][indicador] += cantidad
+        const etiqueta = fila.computa_vendedor ? vendedor : 'Ventas derivadas desde L1'
+        porCanal[canal].vendedores[etiqueta] ??= totalesVacios()
+        porCanal[canal].vendedores[etiqueta][indicador] += cantidad
         totales[indicador] += cantidad
         indicadores[indicador][categoria] += cantidad
         diarios[fecha] ??= totalesVacios()

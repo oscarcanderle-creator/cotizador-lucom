@@ -718,10 +718,9 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
     { clave: 'canceladas', nombre: 'Canceladas', color: '#dc2626' },
   ]
   const ordenCanales = ['CALL LUCOM', 'LUCOM TERRENO', 'DISTRIBUCIÓN', 'LUCOM BOT-IA', 'REDES LUCOM', 'REFERIDOS', 'SIN CLASIFICAR']
-  const canalesOrdenados = ordenCanales
-    .filter(nombre => !!datos?.porCanal?.[nombre])
+  const canalesOrdenados = Object.keys(datos?.porCanal ?? {})
     .map(nombre => ({ nombre, ...datos!.porCanal[nombre] }))
-    .sort((a, b) => b.totales.cargadas - a.totales.cargadas || ordenCanales.indexOf(a.nombre) - ordenCanales.indexOf(b.nombre))
+    .sort((a, b) => b.totales.cargadas - a.totales.cargadas || (ordenCanales.includes(a.nombre) ? ordenCanales.indexOf(a.nombre) : ordenCanales.length) - (ordenCanales.includes(b.nombre) ? ordenCanales.indexOf(b.nombre) : ordenCanales.length) || a.nombre.localeCompare(b.nombre))
   const totalCanales = canalesOrdenados.reduce((acumulado, canal) => {
     for (const indicador of indicadores) acumulado[indicador.clave] += canal.totales[indicador.clave]
     return acumulado
@@ -1536,7 +1535,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por canales comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
             {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
-            <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada canal para consultar sus vendedores. Referidos incluye N1, C1, T1, P1, J1, F1, B1 y el histórico R1.</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada canal para consultar la producción individual y las ventas derivadas desde L1. Referidos conserva su clasificación histórica.</p>
             {datos && canalesOrdenados.length ? (
               <div className="mt-3 space-y-2">
                 <div className={'' + secundario + ' grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(48px,65px))] gap-1 px-2 text-right text-[10px]'}>
