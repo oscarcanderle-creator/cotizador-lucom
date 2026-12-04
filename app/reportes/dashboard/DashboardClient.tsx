@@ -327,6 +327,7 @@ type EquipoIndicadores = Record<string, number>
 type EquipoRespuesta = {
   grupo: string; nombreGrupo: string; vendedorActual: string; desde: string; hasta: string
   totales: EquipoIndicadores
+  derivadas: EquipoIndicadores
   porVendedor: Record<string, EquipoIndicadores>
   diarios: Record<string, EquipoIndicadores>
   diariosPorVendedor: Record<string, Record<string, EquipoIndicadores>>
@@ -1426,7 +1427,18 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
           </div>
         </div>
 
-        {esEquipo && equipo && (() => {
+        {esEquipo && equipo && (
+           <section className={'rounded-xl border p-4 ' + borde}>
+             <h3 className={'font-bold ' + tituloSeccion}>Ventas derivadas desde L1</h3>
+             <p className={secundario + ' mt-1 text-xs'}>Incluidas en los totales del grupo, excluidas de la producción individual. Cantidades por producto, no por operación.</p>
+             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+               {([['BAF cargadas', 'baf_cargadas'], ['PORTA activadas', 'porta_activadas'], ['LN activadas', 'ln_activadas'], ['FWA cargadas', 'fwa_cargadas']] as const).map(([nombre, clave]) => (
+                 <div key={clave}><p className={secundario + ' text-xs'}>{nombre}</p><p className="text-xl font-bold tabular-nums">{formatoNumero.format(equipo.derivadas?.[clave] ?? 0)}</p></div>
+               ))}
+             </div>
+           </section>
+         )}
+         {esEquipo && equipo && (() => {
           const opciones = [
             ['baf_cargadas', 'BAF cargadas'], ['porta_activadas', 'PORTA activadas'],
             ['ln_activadas', 'Línea Nueva activadas'], ['movil_activadas', 'Total móvil activadas'],
