@@ -1533,6 +1533,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
           </div>
         })()}
                 <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
+          <div className="min-w-0 space-y-3">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por grupos comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
             {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
@@ -1572,6 +1573,50 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             )}
             </>}
           </details>
+          <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
+            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>Detalle Planes Porta - LN</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'PORTA activadas por Fecha Porta y LN activadas por Fecha Carga STL. FWA excluido.' : 'Ventas con Estado BBOO CARGADO STL, por Fecha Carga STL. MASIVO y PYME consolidados. FWA excluido.'}</p>
+            {errorPlanes ? (
+              <p className="mt-3 rounded-lg border border-red-200 p-4 text-sm text-red-600">{errorPlanes}</p>
+            ) : detallePlanes ? (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className={'border-b text-left text-xs ' + borde}>
+                      <th className="py-2 pr-2">Plan</th>
+                      <th className="px-2 py-2 text-right">PORTA</th>
+                      <th className="px-2 py-2 text-right">LN</th>
+                      <th className="py-2 pl-2 text-right">TOTAL</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detallePlanes.planes.map(fila => (
+                      <tr key={fila.plan} className={'border-b ' + (oscuro ? 'border-slate-700' : 'border-gray-200/70')}>
+                        <td className="py-2 pr-2">{fila.plan}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">{formatoNumero.format(fila.porta)}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">{formatoNumero.format(fila.ln)}</td>
+                        <td className="py-2 pl-2 text-right font-semibold tabular-nums">{formatoNumero.format(fila.porta + fila.ln)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="font-bold">
+                      <td className="pt-3 pr-2">TOTAL</td>
+                      <td className="px-2 pt-3 text-right tabular-nums">{formatoNumero.format(detallePlanes.totales.porta)}</td>
+                      <td className="px-2 pt-3 text-right tabular-nums">{formatoNumero.format(detallePlanes.totales.ln)}</td>
+                      <td className="pt-3 pl-2 text-right tabular-nums">{formatoNumero.format(detallePlanes.totales.porta + detallePlanes.totales.ln)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+                {detallePlanes.planes.length === 0 && <p className={'' + secundario + ' py-4 text-center text-xs'}>Sin ventas cargadas en el período.</p>}
+              </div>
+            ) : (
+              <div className={'' + secundario + ' mt-3 rounded-lg border border-dashed border-gray-300 p-8 text-center text-sm'}>
+                {canal === 'call' ? 'Consultando detalle de planes...' : 'Seleccioná Call Lucom para consultar el detalle.'}
+              </div>
+            )}
+          </details>
+          </div>
           {!esEquipo && (
             <details className={tarjeta + ' group rounded-xl border p-4'}>
               <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}>
@@ -1629,49 +1674,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
                 : <p className={secundario + ' mt-3 text-sm'}>Consultando grupos comerciales...</p>}
             </details>
           )}
-          <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
-            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>Detalle Planes Porta - LN</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
-            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'PORTA activadas por Fecha Porta y LN activadas por Fecha Carga STL. FWA excluido.' : 'Ventas con Estado BBOO CARGADO STL, por Fecha Carga STL. MASIVO y PYME consolidados. FWA excluido.'}</p>
-            {errorPlanes ? (
-              <p className="mt-3 rounded-lg border border-red-200 p-4 text-sm text-red-600">{errorPlanes}</p>
-            ) : detallePlanes ? (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className={'border-b text-left text-xs ' + borde}>
-                      <th className="py-2 pr-2">Plan</th>
-                      <th className="px-2 py-2 text-right">PORTA</th>
-                      <th className="px-2 py-2 text-right">LN</th>
-                      <th className="py-2 pl-2 text-right">TOTAL</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detallePlanes.planes.map(fila => (
-                      <tr key={fila.plan} className={'border-b ' + (oscuro ? 'border-slate-700' : 'border-gray-200/70')}>
-                        <td className="py-2 pr-2">{fila.plan}</td>
-                        <td className="px-2 py-2 text-right tabular-nums">{formatoNumero.format(fila.porta)}</td>
-                        <td className="px-2 py-2 text-right tabular-nums">{formatoNumero.format(fila.ln)}</td>
-                        <td className="py-2 pl-2 text-right font-semibold tabular-nums">{formatoNumero.format(fila.porta + fila.ln)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="font-bold">
-                      <td className="pt-3 pr-2">TOTAL</td>
-                      <td className="px-2 pt-3 text-right tabular-nums">{formatoNumero.format(detallePlanes.totales.porta)}</td>
-                      <td className="px-2 pt-3 text-right tabular-nums">{formatoNumero.format(detallePlanes.totales.ln)}</td>
-                      <td className="pt-3 pl-2 text-right tabular-nums">{formatoNumero.format(detallePlanes.totales.porta + detallePlanes.totales.ln)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-                {detallePlanes.planes.length === 0 && <p className={'' + secundario + ' py-4 text-center text-xs'}>Sin ventas cargadas en el período.</p>}
-              </div>
-            ) : (
-              <div className={'' + secundario + ' mt-3 rounded-lg border border-dashed border-gray-300 p-8 text-center text-sm'}>
-                {canal === 'call' ? 'Consultando detalle de planes...' : 'Seleccioná Call Lucom para consultar el detalle.'}
-              </div>
-            )}
-          </details>
         </div>
         </>)}
         <p className={'' + secundario + ' mt-4 text-xs'}>Dashboard en desarrollo. Los indicadores disponibles se consultan en PGL y reportes Claro; los pendientes no muestran cifras simuladas.</p>
