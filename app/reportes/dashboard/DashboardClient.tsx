@@ -44,6 +44,7 @@ type DetallePlanes = {
   totales: { porta: number; ln: number }
   fwa: number
   diarios: Record<string, Record<string, { porta: number; ln: number }>>
+  detalleGrupos?: Record<string, { totales: { porta: number; ln: number; fwa: number }; vendedores: Record<string, { porta: number; ln: number; fwa: number }> }>
 }
 type Respuesta = {
   desde: string
@@ -1571,6 +1572,63 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             )}
             </>}
           </details>
+          {!esEquipo && (
+            <details className={tarjeta + ' group rounded-xl border p-4'}>
+              <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}>
+                <span>Distribución por grupo comercial · PORTA / LN / FWA</span>
+                <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span>
+              </summary>
+              <p className={secundario + ' mt-1 text-xs'}>Productos CARGADO STL por Fecha Carga STL. Las derivadas desde L1 se imputan al grupo de destino, no al vendedor original.</p>
+              {errorPlanes ? <p role="alert" className="mt-3 text-sm text-red-600">{errorPlanes}</p>
+                : detallePlanes ? (() => {
+                    const grupos = Object.entries(detallePlanes.detalleGrupos ?? {})
+                      .sort((a, b) => (b[1].totales.porta + b[1].totales.ln + b[1].totales.fwa) - (a[1].totales.porta + a[1].totales.ln + a[1].totales.fwa) || a[0].localeCompare(b[0], 'es'))
+                    const sumaGrupos = grupos.reduce((t, [, grupo]) => ({
+                      porta: t.porta + grupo.totales.porta,
+                      ln: t.ln + grupo.totales.ln,
+                      fwa: t.fwa + grupo.totales.fwa,
+                    }), { porta: 0, ln: 0, fwa: 0 })
+                    const conciliaMovil = sumaGrupos.porta === detallePlanes.totales.porta &&
+                      sumaGrupos.ln === detallePlanes.totales.ln && sumaGrupos.fwa === detallePlanes.fwa
+                    const total = (v: {porta:number; ln:number; fwa:number}) => v.porta + v.ln + v.fwa
+                    return <div className="mt-3 space-y-2">
+                      <div className={secundario + ' grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] gap-1 px-2 text-right text-[10px]'}>
+                        <span className="text-left">Grupo / vendedor</span><span>PORTA</span><span>LN</span><span>FWA</span><span>TOTAL</span>
+                      </div>
+                      {grupos.map(([nombre, grupo]) => (
+                        <details key={nombre} className={'rounded-lg border ' + borde}>
+                          <summary className={'grid cursor-pointer grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] items-center gap-1 px-2 py-3 text-right text-xs font-semibold ' + (oscuro ? 'hover:bg-slate-600' : 'hover:bg-gray-50')}>
+                            <span className="min-w-0 truncate text-left" title={nombre}>{nombre}</span>
+                            <span className="tabular-nums">{formatoNumero.format(grupo.totales.porta)}</span>
+                            <span className="tabular-nums">{formatoNumero.format(grupo.totales.ln)}</span>
+                            <span className="tabular-nums">{formatoNumero.format(grupo.totales.fwa)}</span>
+                            <span className="tabular-nums">{formatoNumero.format(total(grupo.totales))}</span>
+                          </summary>
+                          <div className={'border-t ' + borde + ' ' + fondoSuave}>
+                            {Object.entries(grupo.vendedores).sort((a, b) => total(b[1]) - total(a[1]) || a[0].localeCompare(b[0], 'es')).map(([vendedor, valores]) => (
+                              <div key={vendedor} className={'grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] items-center gap-1 border-b px-2 py-2 text-right text-xs last:border-0 ' + borde}>
+                                <span className="min-w-0 truncate text-left" title={vendedor}>{vendedor}</span>
+                                <span className="tabular-nums">{formatoNumero.format(valores.porta)}</span>
+                                <span className="tabular-nums">{formatoNumero.format(valores.ln)}</span>
+                                <span className="tabular-nums">{formatoNumero.format(valores.fwa)}</span>
+                                <span className="font-semibold tabular-nums">{formatoNumero.format(total(valores))}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      ))}
+                      <div className={'grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] gap-1 border-t px-2 py-2 text-right text-xs font-bold ' + borde}>
+                        <span className="text-left">TOTAL</span>
+                        <span>{formatoNumero.format(sumaGrupos.porta)}</span><span>{formatoNumero.format(sumaGrupos.ln)}</span>
+                        <span>{formatoNumero.format(sumaGrupos.fwa)}</span><span>{formatoNumero.format(total(sumaGrupos))}</span>
+                      </div>
+                      {grupos.length === 0 && <p className={secundario + ' py-4 text-center text-xs'}>Sin ventas cargadas en el período.</p>}
+                      <p className={secundario + ' text-[11px]'}>{conciliaMovil ? 'Conciliado con el total móvil del Call.' : 'Atención: revisar conciliación de grupos móviles.'}</p>
+                    </div>
+                  })()
+                : <p className={secundario + ' mt-3 text-sm'}>Consultando grupos comerciales...</p>}
+            </details>
+          )}
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
             <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>Detalle Planes Porta - LN</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
             <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'PORTA activadas por Fecha Porta y LN activadas por Fecha Carga STL. FWA excluido.' : 'Ventas con Estado BBOO CARGADO STL, por Fecha Carga STL. MASIVO y PYME consolidados. FWA excluido.'}</p>

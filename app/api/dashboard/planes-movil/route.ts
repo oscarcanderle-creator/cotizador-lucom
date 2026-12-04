@@ -43,7 +43,19 @@ export async function GET(request: Request) {
       data.push(...((lote ?? []) as Fila[]))
       if (!lote || lote.length < 500) break
     }
-    const porGrupo: Record<string, { porta: number; ln: number; fwa: number }> = Object.create(null)
+    const { data: grupos, error: errorGrupos } = await admin.from('grupos_comerciales').select('sigla,nombre')
+    if (errorGrupos) throw errorGrupos
+    const nombresGrupos = new Map((grupos ?? []).map(g => [String(g.sigla), String(g.nombre)]))
+    type TotalesMoviles = { porta: number; ln: number; fwa: number }
+    type DetalleGrupo = { totales: TotalesMoviles; vendedores: Record<string, TotalesMoviles> }
+    const detalleGrupos: Record<string, DetalleGrupo> = Object.create(null)
+    const vacios = (): TotalesMoviles => ({ porta: 0, ln: 0, fwa: 0 })
+    const sumar = (total: TotalesMoviles, fila: Fila) => {
+      total.porta += Number(fila.porta)
+      total.ln += Number(fila.ln)
+      total.fwa += Number(fila.fwa)
+    }
+    const porGrupo: Record<string, TotalesMoviles> = Object.create(null)
     const porVendedor: Record<string, { porta: number; ln: number; fwa: number }> = Object.create(null)
     const derivadas: Record<string, { porta: number; ln: number; fwa: number }> = Object.create(null)
     const acumular = (mapa: typeof porGrupo, clave: string, r: Fila) => {
@@ -57,6 +69,13 @@ export async function GET(request: Request) {
     let fwa = 0
     for (const r of data) {
       if (typeof r.computa_vendedor !== 'boolean') throw new Error('Imputación móvil inválida.')
+      const siglaGrupo = r.grupo_comercial || 'SIN CLASIFICAR'
+      const nombreGrupo = nombresGrupos.get(siglaGrupo)
+      const etiquetaGrupo = nombreGrupo ? `${nombreGrupo} (${siglaGrupo})` : siglaGrupo
+      const grupo = detalleGrupos[etiquetaGrupo] ??= { totales: vacios(), vendedores: Object.create(null) }
+      sumar(grupo.totales, r)
+      const vendedor = r.computa_vendedor ? r.vendedor : 'Ventas derivadas desde L1'
+      sumar(grupo.vendedores[vendedor] ??= vacios(), r)
       acumular(porGrupo, r.grupo_comercial, r)
       if (r.computa_vendedor) acumular(porVendedor, r.vendedor, r)
       else acumular(derivadas, r.grupo_comercial, r)
@@ -79,7 +98,7 @@ export async function GET(request: Request) {
       return na - nb || a.plan.localeCompare(b.plan, 'es')
     })
     const totales = planes.reduce((a, p) => ({ porta: a.porta + p.porta, ln: a.ln + p.ln }), { porta: 0, ln: 0 })
-    return NextResponse.json({ desde, hasta, planes, totales, fwa, diarios, porGrupo, porVendedor, derivadas })
+    return NextResponse.json({ desde, hasta, planes, totales, fwa, diarios, porGrupo, porVendedor, derivadas, detalleGrupos })
   } catch (error) {
     console.error('Dashboard detalle planes PORTA-LN', error)
     return NextResponse.json({ error: 'No se pudo consultar el detalle de planes PORTA-LN.' }, { status: 500 })
