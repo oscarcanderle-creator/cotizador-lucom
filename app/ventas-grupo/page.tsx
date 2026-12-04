@@ -568,6 +568,16 @@ export default async function VentasGrupoPage({
   const gestionBafNuevaPorProducto = new Map((gestionBafNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
   const gestionMovilNuevaPorProducto = new Map((gestionMovilNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
 
+  // Consultar habilitaciones en lotes concurrentes, sin cambiar su evaluación.
+  const habilitaciones = new Map<number, any>()
+  const productosMoviles = productosNuevos.filter(p => ['PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto))
+  for (let offset = 0; offset < productosMoviles.length; offset += 12) {
+    await Promise.all(productosMoviles.slice(offset, offset + 12).map(async producto => {
+      const { data } = await admin.rpc('evaluar_habilitacion_producto_movil', { p_producto_operacion_id: producto.id })
+      habilitaciones.set(producto.id, Array.isArray(data) ? data[0] ?? null : data)
+    }))
+  }
+
   const productosPorOperacion = new Map<string, any[]>()
   for (const producto of productosNuevos) {
     const gestionBase = producto.tipo_producto === 'BAF'
@@ -587,11 +597,7 @@ export default async function VentasGrupoPage({
       ? detalleBafNuevoPorProducto.get(producto.id) ?? null
       : detalleMovilNuevoPorProducto.get(producto.id) ?? null
 
-    let habilitacion: any = null
-    if (['PORTA', 'LINEA_NUEVA'].includes(producto.tipo_producto)) {
-      const { data } = await admin.rpc('evaluar_habilitacion_producto_movil', { p_producto_operacion_id: producto.id })
-      habilitacion = Array.isArray(data) ? data[0] ?? null : data
-    }
+    const habilitacion = habilitaciones.get(producto.id) ?? null
 
     const completo = { ...producto, detalle, gestion, habilitacion }
     const lista = productosPorOperacion.get(producto.operacion_id) ?? []
