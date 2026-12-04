@@ -248,7 +248,7 @@ export default async function VentasGrupoPage({
     { campo: 'estado_bboo', etiqueta: 'Estado BBOO', ancho: 180, orden: 14 },
   ]
 
-  const columnasVista =
+  const columnasBase =
     (vistaConfigurada ?? []).length > 0
       ? (vistaConfigurada ?? []).map((columna: any) => ({
           campo: String(columna.campo),
@@ -260,6 +260,8 @@ export default async function VentasGrupoPage({
           orden: Number(columna.orden) || 0,
         }))
       : columnasPredeterminadas
+
+  const columnasVista = [...columnasBase, { campo: 'imputacion_comercial', etiqueta: 'Imputación comercial', ancho: 160, orden: 999 }].filter((c,i,arr)=>arr.findIndex(x=>x.campo===c.campo)===i)
 
   const params = await searchParams
   const q = String(params?.q ?? '').trim().toLowerCase()
@@ -278,26 +280,14 @@ export default async function VentasGrupoPage({
   if (errorBandejas) {
     throw new Error(`No se pudieron cargar las bandejas: ${errorBandejas.message}`)
   }
-  const { data: operacionesBase, error } = await admin
-    .from('operaciones')
-    .select(`
-      id_operacion,
-      tipo,
-      fecha_hora,
-      vendedor,
-      origen_dato,
-      cliente_id,
-      grupo_operacion
-    `)
-    .in('tipo', ['BAF', 'PORTA'])
-    .ilike('vendedor', `${sigla} %`)
-    .order('fecha_hora', { ascending: false })
-
-  if (error) {
-    throw new Error(`No se pudieron cargar las ventas: ${error.message}`)
+  const operaciones: any[] = []
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await admin.rpc('ventas_grupo_imputadas_v1', { p_sigla: sigla })
+      .order('fecha_hora', { ascending: false }).order('id_operacion').range(offset, offset + 499)
+    if (error) throw new Error(`No se pudieron cargar las ventas: ${error.message}`)
+    operaciones.push(...(data ?? []))
+    if (!data || data.length < 500) break
   }
-
-  const operaciones = (operacionesBase ?? []).filter((o: any) => extraerSigla(o.vendedor) === sigla)
   const idsOperaciones = operaciones.map((o: any) => o.id_operacion)
   const idsClientes = Array.from(
     new Set(
@@ -809,6 +799,7 @@ export default async function VentasGrupoPage({
         return estadoVisible(operacion)
       case 'tipo':
         return tipoVisible(operacion)
+      case 'imputacion_comercial': return operacion.computa_vendedor ? 'Propia' : 'Derivada desde L1'
       case 'vendedor':
         return String(operacion.vendedor ?? '')
       case 'responsable': {
@@ -947,6 +938,7 @@ export default async function VentasGrupoPage({
         return operacion.fecha_hora || null
       case 'tipo':
         return tipoVisible(operacion)
+      case 'imputacion_comercial': return operacion.computa_vendedor ? 'Propia' : 'Derivada desde L1'
       case 'vendedor':
         return operacion.vendedor || '-'
       case 'responsable':

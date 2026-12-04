@@ -105,18 +105,17 @@ export async function POST(request: Request) {
     }))
     const columnasVisibles = configuracion.filter((c: any) => c.visible)
     if (!columnasVisibles.length) return NextResponse.json({ error: 'La vista no tiene columnas visibles.' }, { status: 400 })
-    const columnas = camposExportacion === 'todos' ? configuracion : columnasVisibles
+    const columnas = [...(camposExportacion === 'todos' ? configuracion : columnasVisibles), {campo:'imputacion_comercial',etiqueta:'Imputación comercial',visible:true,orden:999,ancho:160}].filter((c,i,arr)=>arr.findIndex(x=>x.campo===c.campo)===i)
     if (!columnas.length) return NextResponse.json({ error: 'No hay campos disponibles para exportar.' }, { status: 400 })
 
-    const { data: ops, error: eOps } = await admin
-      .from('operaciones')
-      .select('id_operacion,tipo,fecha_hora,vendedor,origen_dato,cliente_id,domicilio_id,grupo_operacion')
-      .in('tipo', ['BAF', 'PORTA'])
-      .ilike('vendedor', `${sigla} %`)
-      .order('fecha_hora', { ascending: false })
-    if (eOps) throw eOps
-
-    const operaciones = (ops ?? []).filter((o: any) => extraerSigla(o.vendedor) === sigla)
+    const operaciones: any[] = []
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await admin.rpc('ventas_grupo_imputadas_v1', { p_sigla: sigla })
+        .order('fecha_hora', { ascending: false }).order('id_operacion').range(offset, offset + 499)
+      if (error) throw error
+      operaciones.push(...(data ?? []))
+      if (!data || data.length < 500) break
+    }
     const ids = operaciones.map((o: any) => o.id_operacion)
     const clienteIds = Array.from(new Set(operaciones.map((o: any) => o.cliente_id).filter(Boolean)))
     const domicilioIds = Array.from(new Set(operaciones.map((o: any) => o.domicilio_id).filter(Boolean)))
@@ -208,6 +207,7 @@ export async function POST(request: Request) {
       switch (c) {
         case 'fecha_ingreso': return o.fecha_hora || null
         case 'tipo': return tipoVisible(o)
+        case 'imputacion_comercial': return o.computa_vendedor ? 'Propia' : 'Derivada desde L1'
         case 'vendedor': return o.vendedor || '-'
         case 'responsable': return responsable(o)
         case 'cliente': return nombreCliente(o.cliente)
