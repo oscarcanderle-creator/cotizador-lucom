@@ -280,6 +280,12 @@ export default async function VentasGrupoPage({
   if (errorBandejas) {
     throw new Error(`No se pudieron cargar las bandejas: ${errorBandejas.message}`)
   }
+  let tiempoEtapa = performance.now()
+  const medirEtapa = (etapa: string) => {
+    const ahora = performance.now()
+    console.info('[ventas-grupo]', etapa, Math.round(ahora - tiempoEtapa), 'ms')
+    tiempoEtapa = ahora
+  }
   const operaciones: any[] = []
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await admin.rpc('ventas_grupo_imputadas_v1', { p_sigla: sigla })
@@ -288,6 +294,7 @@ export default async function VentasGrupoPage({
     operaciones.push(...(data ?? []))
     if (!data || data.length < 500) break
   }
+  medirEtapa('operaciones')
   const idsOperaciones = operaciones.map((o: any) => o.id_operacion)
   const idsClientes = Array.from(
     new Set(
@@ -418,6 +425,7 @@ export default async function VentasGrupoPage({
     )
   }
 
+  medirEtapa('relaciones_base')
   const productosNuevos = productosNuevosResultado.data ?? []
   const idsProductosNuevos = productosNuevos.map((p: any) => p.id)
 
@@ -440,6 +448,7 @@ export default async function VentasGrupoPage({
     if (resultado.error) throw new Error(`No se pudo cargar la arquitectura multiproducto: ${resultado.error.message}`)
   }
 
+  medirEtapa('relaciones_productos')
   const estadosBafIds = Array.from(
     new Set(
       [...(gestionBafResultado.data ?? []), ...(gestionBafNuevaResultado.data ?? [])]
@@ -569,6 +578,7 @@ export default async function VentasGrupoPage({
   const gestionMovilNuevaPorProducto = new Map((gestionMovilNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
 
   // Consultar habilitaciones en lotes concurrentes, sin cambiar su evaluación.
+  medirEtapa('catalogos_y_mapas')
   const habilitaciones = new Map<number, any>()
   const productosMoviles = productosNuevos.filter(p => ['PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto))
   for (let offset = 0; offset < productosMoviles.length; offset += 12) {
@@ -578,6 +588,7 @@ export default async function VentasGrupoPage({
     }))
   }
 
+  medirEtapa('habilitaciones_moviles')
   const productosPorOperacion = new Map<string, any[]>()
   for (const producto of productosNuevos) {
     const gestionBase = producto.tipo_producto === 'BAF'
@@ -605,6 +616,7 @@ export default async function VentasGrupoPage({
     productosPorOperacion.set(producto.operacion_id, lista)
   }
 
+  medirEtapa('composicion_productos')
   const operacionesCompletas = operaciones.map((operacion: any) => ({
     ...operacion,
     cliente: operacion.cliente_id
