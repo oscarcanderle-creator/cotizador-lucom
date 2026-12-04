@@ -1389,7 +1389,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             <div className={"mt-3 grid grid-cols-2 gap-2 " + (esEquipo ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
-                  <div className={secundario + ' text-xs'}>{indicador.clave === 'cargadas' ? 'Cargadas' : indicador.clave === 'finalizadas' ? 'Finalizadas' : 'Canceladas'}</div>
+                  <div className={secundario + ' text-xs'}>{indicador.titulo}</div>
                   <div className="mt-1 text-2xl font-bold tabular-nums">{datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
                   {indicador.clave === 'canceladas' && canal === 'call' && datos && (
                     <div className={"mt-1 text-xs font-semibold " + (esEquipo && datos.totales.canceladas === 0 ? secundario : "text-red-600")}>
