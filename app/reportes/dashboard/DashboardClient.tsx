@@ -1409,8 +1409,8 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             <p className={'' + secundario + ' mt-3 text-xs'}>Cada indicador utiliza su fecha comercial correspondiente.</p>
           </div>
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
-            <h3 className={'font-bold ' + tituloSeccion}>Distribución comercial BAF · Cargadas</h3>
-            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de vendedores y ventas derivadas sobre las BAF cargadas del período.' : 'Participación de cada canal sobre las BAF cargadas del período.'}</p>
+            <h3 className={'font-bold ' + tituloSeccion}>Distribución por grupo comercial BAF · Cargadas</h3>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de vendedores y ventas derivadas sobre las BAF cargadas del período.' : 'Participación de cada grupo comercial sobre las BAF cargadas del período.'}</p>
             {datos ? (
               <div className="mt-3 space-y-2">
                 {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
@@ -1431,7 +1431,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
                     <span className="w-10 text-right font-semibold tabular-nums">{formatoNumero.format(equipo.derivadas.baf_cargadas)}</span>
                   </div>
                 )}
-                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Producción individual y ventas derivadas, sin duplicación.' : concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
+                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Producción individual y ventas derivadas, sin duplicación.' : concilia ? 'Los grupos comerciales concilian con el total BAF.' : 'Atención: revisar conciliación de grupos.'}</p>
               </div>
             ) : <div className={'' + secundario + ' mt-3 p-5 text-center text-sm'}>Sin datos del período.</div>}
           </div>
@@ -1533,13 +1533,13 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
         })()}
                 <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
-            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por canales comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
+            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por grupos comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
             {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
-            <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada canal para consultar la producción individual y las ventas derivadas desde L1. Referidos conserva su clasificación histórica.</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada grupo para consultar la producción individual y las ventas derivadas desde L1. Los grupos históricos no registrados se muestran por sigla.</p>
             {datos && canalesOrdenados.length ? (
               <div className="mt-3 space-y-2">
                 <div className={'' + secundario + ' grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(48px,65px))] gap-1 px-2 text-right text-[10px]'}>
-                  <span className="text-left">Canal / vendedor</span>
+                  <span className="text-left">Grupo / vendedor</span>
                   <span>Ingresadas</span><span>Cargadas</span><span>Finalizadas</span><span>Canceladas</span>
                 </div>
                 {canalesOrdenados.map(canalDetalle => (

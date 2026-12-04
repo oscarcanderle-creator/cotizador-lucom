@@ -62,6 +62,9 @@ export async function GET(request: Request) {
     }
 
     const admin = createAdminClient()
+    const { data: grupos, error: errorGrupos } = await admin.from('grupos_comerciales').select('sigla,nombre')
+    if (errorGrupos) throw errorGrupos
+    const nombresGrupos = new Map((grupos ?? []).map(g => [String(g.sigla), String(g.nombre)]))
     const indicadores = vacio()
     const totales = totalesVacios()
     const diarios: Record<string, Record<Indicador, number>> = {}
@@ -97,7 +100,10 @@ export async function GET(request: Request) {
 
       const filas = (data ?? []) as Fila[]
       for (const fila of filas) {
-        const { fecha, indicador, categoria, vendedor, canal } = fila
+        const { fecha, indicador, categoria, vendedor } = fila
+        const siglaGrupo = fila.grupo_comercial || 'SIN CLASIFICAR'
+        const nombreGrupo = nombresGrupos.get(siglaGrupo)
+        const canal = nombreGrupo ? `${nombreGrupo} (${siglaGrupo})` : siglaGrupo
         const cantidad = Number(fila.cantidad)
         if (!INDICADORES.includes(indicador) || !CATEGORIAS.includes(categoria) ||
             typeof fila.computa_vendedor !== 'boolean' || !Number.isSafeInteger(cantidad) || cantidad < 0) {
