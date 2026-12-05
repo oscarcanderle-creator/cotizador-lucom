@@ -659,106 +659,72 @@ export default async function AdminPreciosPage({
 
           <div className="divide-y divide-gray-100 dark:divide-slate-700">
 
-            <div className="hidden lg:grid grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_90px] gap-3 items-center px-4 py-3 bg-gray-50 dark:bg-slate-900 text-xs font-semibold text-gray-700 dark:text-slate-200">
-              <span>Plan</span><span>Precio lista ($)</span>
-              <div><MarcasCompartidas /><div className="font-normal">Descuento % / Precio final</div></div>
-              <div><MarcaCompania compania="PERSONAL" /><div className="font-normal">Descuento % / Precio final</div></div>
-              <div><MarcaCompania compania="CLARO" /><div className="font-normal">Línea nueva · Descuento % / Precio final</div></div><span className="w-[70px]">Acción</span>
-            </div>
-            {catalogoMovil.length === 0 && (
-
-              <div className="p-5 text-sm text-gray-500 dark:text-slate-400">Sin planes móviles cargados.</div>
-
-            )}
-
-            {catalogoMovil.map((plan) => {
-
-              const filas = movilesPorCatalogo.get(plan.id) ?? []
-
-              const movistar = filas.find(
-
-                (p) => p.producto === 'PORTABILIDAD' && p.origen === 'MOVISTAR'
-
-              )
-
-              const personal = filas.find(
-
-                (p) => p.producto === 'PORTABILIDAD' && p.origen === 'PERSONAL'
-
-              )
-
-              // Se mantiene la variante Tuenti para verificar integridad y mostrar su precio.
-              // El descuento comercial se administra conjuntamente con Movistar.
-              const tuenti = filas.find(
-                (p) => p.producto === 'PORTABILIDAD' && p.origen === 'TUENTI'
-              )
-
-              const linea = filas.find((p) => p.producto === 'LINEA NUEVA')
-              const soloLineaNueva = plan.solo_linea_nueva === true
-
-              const completo = soloLineaNueva
-                ? Boolean(linea)
-                : Boolean(movistar && personal && tuenti && linea)
-
+            {catalogoMovil.length === 0 && <div className="p-5 text-sm text-gray-500 dark:text-slate-400">Sin planes móviles cargados.</div>}
+            {([false, true] as const).map(solo => {
+              const planes = catalogoMovil.filter(p => (p.solo_linea_nueva === true) === solo)
+              if (!planes.length) return null
+              const campo = 'w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
+              const precio = 'text-lg font-bold leading-tight tabular-nums text-gray-900 dark:text-white'
               return (
-
-                <form
-                  key={plan.id}
-                  action={soloLineaNueva ? guardarPlanSoloLineaNueva : guardarPlanMovil}
-                  className="px-4 py-2"
-                >
-
-                  <input type="hidden" name="catalogo_plan_id" value={plan.id} />
-
-                  <div className="grid grid-cols-2 gap-3 items-center lg:grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_90px]">
-                    <div>
-                      <div className="font-bold text-gray-900 dark:text-slate-100">{plan.nombre}</div>
-                      {soloLineaNueva && <div className="text-xs text-blue-700 dark:text-blue-300">Solo LN · requiere módem</div>}
-                      {!plan.activo && <div className="text-xs text-amber-700 dark:text-amber-300">Inactivo</div>}
+                <div key={String(solo)} className="p-3">
+                  {solo && <h4 className="mb-2 text-sm font-semibold text-gray-900 dark:text-slate-100">Planes exclusivos de Línea Nueva · FWA</h4>}
+                  <div className="overflow-x-auto">
+                    <div className="flex min-w-max gap-2">
+                      <div className="w-44 shrink-0 text-sm font-semibold text-gray-700 dark:text-slate-200">
+                        <div className="flex h-12 items-center px-2">Plan</div>
+                        <div className="flex h-16 items-center px-2">Precio de lista ($)</div>
+                        {!solo && <>
+                          <div className="flex h-24 flex-col justify-center gap-1 px-2"><MarcasCompartidas /><span className="text-xs font-normal">Portabilidad</span></div>
+                          <div className="flex h-24 flex-col justify-center gap-1 px-2"><MarcaCompania compania="PERSONAL" /><span className="text-xs font-normal">Portabilidad</span></div>
+                        </>}
+                        <div className="flex h-24 flex-col justify-center gap-1 px-2"><MarcaCompania compania="CLARO" /><span className="text-xs font-normal">Línea Nueva</span></div>
+                      </div>
+                      {planes.map(plan => {
+                        const filas = movilesPorCatalogo.get(plan.id) ?? []
+                        const movistar = filas.find(p => p.producto === 'PORTABILIDAD' && p.origen === 'MOVISTAR')
+                        const tuenti = filas.find(p => p.producto === 'PORTABILIDAD' && p.origen === 'TUENTI')
+                        const personal = filas.find(p => p.producto === 'PORTABILIDAD' && p.origen === 'PERSONAL')
+                        const linea = filas.find(p => p.producto === 'LINEA NUEVA')
+                        const completo = solo ? Boolean(linea) : Boolean(movistar && tuenti && personal && linea)
+                        const celda = (nombre: string, etiqueta: string, producto: Producto | undefined, diferencia?: string) => (
+                          <div className="flex h-24 flex-col justify-center gap-1 border-t border-gray-200 px-2 dark:border-slate-700">
+                            <div className={precio}>{dinero(producto?.precio_cliente ?? null)}</div>
+                            <label className="flex items-center gap-1 text-xs text-gray-600 dark:text-slate-300">
+                              <span className="sr-only">{plan.nombre} {etiqueta} descuento</span>
+                              <input name={nombre} type="number" min="0" max="100" step="0.01" required defaultValue={producto?.descuento_normal ?? 0} className={campo} />
+                              <span>% dto.</span>
+                            </label>
+                            {diferencia && <span className="text-xs text-amber-700 dark:text-amber-300">{diferencia}</span>}
+                          </div>
+                        )
+                        return (
+                          <form key={plan.id} action={solo ? guardarPlanSoloLineaNueva : guardarPlanMovil} className="min-w-[138px] flex-1 rounded-lg border border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-900">
+                            <input type="hidden" name="catalogo_plan_id" value={plan.id} />
+                            <div className="flex h-12 flex-col items-center justify-center px-2 text-sm font-bold text-gray-900 dark:text-white">
+                              {plan.nombre}
+                              {!plan.activo && <span className="text-xs text-amber-700 dark:text-amber-300">Inactivo</span>}
+                            </div>
+                            <label className="flex h-16 items-center border-t border-gray-200 px-2 dark:border-slate-700">
+                              <span className="sr-only">{plan.nombre} precio de lista</span>
+                              <input name="precio_lista" type="number" min="0" step="1" required defaultValue={plan.precio_lista ?? 0} className={campo + ' font-semibold'} />
+                            </label>
+                            {!solo && <>
+                              {celda('movistar', 'Movistar / Tuenti', movistar, movistar?.precio_cliente !== tuenti?.precio_cliente ? 'Tuenti: ' + dinero(tuenti?.precio_cliente ?? null) : undefined)}
+                              {celda('personal', 'Personal', personal)}
+                            </>}
+                            {celda('linea_nueva', 'Línea Nueva', linea)}
+                            <div className="p-2">
+                              <button disabled={!completo} className="w-full rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40">Guardar</button>
+                              {!completo && <p className="mt-1 text-xs text-red-700 dark:text-red-300">Faltan variantes vinculadas.</p>}
+                            </div>
+                          </form>
+                        )
+                      })}
                     </div>
-                    <label className="text-xs text-gray-600 dark:text-slate-300">
-                      <span className="lg:sr-only">Precio lista</span>
-                      <input name="precio_lista" type="number" min="0" step="1" required defaultValue={plan.precio_lista ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
-                    </label>
-                    {soloLineaNueva ? <><div className="text-gray-400 dark:text-slate-400 text-center">—</div><div className="text-gray-400 dark:text-slate-400 text-center">—</div></> : <>
-                      <label className="text-xs text-gray-600 dark:text-slate-300">
-                        <span className="lg:sr-only">Movistar / Tuenti %</span>
-                        <input name="movistar" type="number" min="0" max="100" step="0.01" required defaultValue={movistar?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
-                        <div className="mt-1 text-lg leading-tight font-bold tabular-nums text-gray-900 dark:text-white">{dinero(movistar?.precio_cliente ?? null)}</div>
-                        {movistar?.precio_cliente !== tuenti?.precio_cliente && <div className="text-amber-700 dark:text-amber-300">Tuenti: {dinero(tuenti?.precio_cliente ?? null)}</div>}
-                      </label>
-                      <label className="text-xs text-gray-600 dark:text-slate-300">
-                        <span className="lg:sr-only">Personal %</span>
-                        <input name="personal" type="number" min="0" max="100" step="0.01" required defaultValue={personal?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
-                        <div className="mt-1 text-lg leading-tight font-bold tabular-nums text-gray-900 dark:text-white">{dinero(personal?.precio_cliente ?? null)}</div>
-                      </label>
-                    </>}
-                    <label className="text-xs text-gray-600 dark:text-slate-300">
-                      <span className="lg:sr-only">Línea Nueva %</span>
-                      <input name="linea_nueva" type="number" min="0" max="100" step="0.01" required defaultValue={linea?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
-                      <div className="mt-1 text-lg leading-tight font-bold tabular-nums text-gray-900 dark:text-white">{dinero(linea?.precio_cliente ?? null)}</div>
-                    </label>
-                    <button disabled={!completo} className="rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold px-3 py-2 text-xs">Guardar</button>
                   </div>
-
-                  {!completo && (
-
-                    <div className="mt-2 text-xs text-red-700 dark:text-red-300">
-
-                      {soloLineaNueva
-                        ? 'Este plan no tiene una variante de Línea Nueva vinculada y no puede guardarse.'
-                        : 'Este plan no tiene las cuatro variantes móviles vinculadas y no puede guardarse.'}
-
-                    </div>
-
-                  )}
-
-                </form>
-
+                </div>
               )
-
             })}
-
           </div>
 
           <details className="border-t border-gray-200 dark:border-slate-700 p-4">
