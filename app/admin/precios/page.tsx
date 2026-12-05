@@ -315,7 +315,7 @@ export default async function AdminPreciosPage({
 
       p_desc_personal: n(formData.get('personal')),
 
-      p_desc_tuenti: n(formData.get('tuenti')),
+      p_desc_tuenti: n(formData.get('movistar')),
 
       p_desc_linea_nueva: n(formData.get('linea_nueva')),
 
@@ -880,11 +880,9 @@ export default async function AdminPreciosPage({
 
               <input name="precio_lista" required type="number" min="0" placeholder="Precio lista" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
 
-              <input name="movistar" required type="number" min="0" max="100" placeholder="Movistar %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+              <input name="movistar" required type="number" min="0" max="100" placeholder="Movistar / Tuenti %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
 
               <input name="personal" required type="number" min="0" max="100" placeholder="Personal %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
-
-              <input name="tuenti" required type="number" min="0" max="100" placeholder="Tuenti %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
 
               <input name="linea_nueva" required type="number" min="0" max="100" placeholder="Línea Nueva %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
 
