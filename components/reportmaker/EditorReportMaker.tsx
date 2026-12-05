@@ -45,7 +45,7 @@ const NEGOCIOS: { id: Negocio; nombre: string; descripcion: string }[] = [
 const CAMPOS = CAMPOS_VENTAS
 
 const CATEGORIAS = [
-  { nombre: 'Operación', ids: ['id_operacion', 'fecha_ingreso', 'tipo', 'negocios', 'vendedor', 'origen_dato'] },
+  { nombre: 'Operación', ids: ['id_operacion', 'fecha_ingreso', 'tipo', 'negocios', 'vendedor', 'origen_dato', 'grupo_comercial', 'imputacion_comercial'] },
   { nombre: 'Cliente', ids: ['cliente', 'dni', 'telefono'] },
   { nombre: 'Domicilio', ids: ['domicilio', 'localidad', 'barrio', 'entre_calles', 'observaciones'] },
   { nombre: 'Gestión comercial', ids: ['responsable', 'bboo', 'estado_venta', 'estado_vendedor', 'estado_bboo', 'plan', 'sds', 'legajo_enviado'] },
