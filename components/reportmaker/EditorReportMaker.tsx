@@ -71,6 +71,7 @@ export default function EditorReportMaker() {
   const [todosCampos, setTodosCampos] = useState(false)
   const [columnas, setColumnas] = useState<string[]>(INICIALES)
   const [busqueda, setBusqueda] = useState('')
+  const [soloResultados, setSoloResultados] = useState(false)
   const [plantillasAbiertas, setPlantillasAbiertas] = useState(false)
   const [categoriasAbiertas, setCategoriasAbiertas] = useState<string[]>([])
   const tablaRef = useRef<HTMLDivElement>(null)
@@ -87,14 +88,21 @@ export default function EditorReportMaker() {
     medir()
     return () => observer.disconnect()
   }, [])
-  function periodoRapido(periodo: string) {
-    const hoy = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Argentina/Buenos_Aires', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date())
-    const [y,m] = hoy.split('-').map(Number)
+  function rangoRapido(periodo: string): [string, string] {
+    const partes = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Argentina/Buenos_Aires', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date())
+    const y = Number(partes.find(p => p.type === 'year')?.value)
+    const m = Number(partes.find(p => p.type === 'month')?.value)
+    const d = Number(partes.find(p => p.type === 'day')?.value)
     const fecha = (a:number,b:number,d:number) => new Date(Date.UTC(a,b-1,d)).toISOString().slice(0,10)
-    if (periodo === 'Hoy') { setDesde(hoy); setHasta(hoy) }
-    if (periodo === 'Este mes') { setDesde(fecha(y,m,1)); setHasta(hoy) }
-    if (periodo === 'Mes anterior') { setDesde(fecha(y,m-1,1)); setHasta(fecha(y,m,0)) }
-    if (periodo === 'Este año') { setDesde(fecha(y,1,1)); setHasta(hoy) }
+    const hoy = fecha(y,m,d)
+    if (periodo === 'Hoy') return [hoy,hoy]
+    if (periodo === 'Este mes') return [fecha(y,m,1),hoy]
+    if (periodo === 'Mes anterior') return [fecha(y,m-1,1),fecha(y,m,0)]
+    return [fecha(y,1,1),hoy]
+  }
+  function periodoRapido(periodo: string) {
+    const [inicio,fin] = rangoRapido(periodo)
+    setDesde(inicio); setHasta(fin)
   }
   const [constructorAbierto, setConstructorAbierto] = useState(true)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(true)
@@ -346,8 +354,28 @@ export default function EditorReportMaker() {
     columnasEfectivas.every(c => CAMPOS_DISPONIBLES.has(c)) &&
     !consultando && !exportando
 
+  function nuevoReporte() {
+    if (consultando || exportando || procesandoBandeja) return
+    setSoloResultados(false)
+    setNegocios(NEGOCIOS.map(n => n.id))
+    setColumnas([...INICIALES]); setTodosCampos(false)
+    setDesde(''); setHasta(''); setFiltros([])
+    setRegistros([]); setConsultaRealizada(false); setExaminadas(0); setBusquedaParcial(false)
+    setErrorConsulta(''); setErrorExportacion(''); setBusquedasMultiples({})
+    setBusqueda(''); setCategoriasAbiertas([]); setConstructorAbierto(true); setFiltrosAbiertos(true)
+    setBandejaSeleccionada(''); setNombreBandeja(''); setMensajeBandeja(''); setPlantillasAbiertas(false)
+  }
+  const periodoActivo = ["Hoy","Este mes","Mes anterior","Este año"].find(p => {
+    const [inicio,fin] = rangoRapido(p)
+    return desde === inicio && hasta === fin
+  })
   return (
     <div className="space-y-3">
+      <div className="flex justify-end gap-2">
+        <button type="button" disabled={consultando || !!exportando || procesandoBandeja} onClick={nuevoReporte} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-600">Nuevo reporte</button>
+        <button type="button" aria-pressed={soloResultados} onClick={() => { setSoloResultados(v => !v); window.scrollTo({top:0,behavior:'auto'}) }} className="rounded-lg border border-blue-500 px-3 py-2 text-sm text-blue-700 dark:text-blue-300">{soloResultados ? 'Editar reporte' : 'Ampliar resultados'}</button>
+      </div>
+      <div hidden={soloResultados} className={soloResultados ? 'hidden' : 'space-y-3'}>
       {/* REPORTMAKER_R2 */}
       <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
         <button type="button" aria-expanded={plantillasAbiertas} onClick={() => setPlantillasAbiertas(v => !v)} className="flex w-full items-center justify-between font-semibold">Mis plantillas {bandejaSeleccionada && <span className="text-xs font-normal">{bandejas.find(b => b.id === bandejaSeleccionada)?.nombre}</span>}<span>{plantillasAbiertas ? "−" : "+"}</span></button><div hidden={!plantillasAbiertas}>
@@ -368,7 +396,7 @@ export default function EditorReportMaker() {
             className="rounded-lg border border-red-700 px-4 py-2 text-sm text-red-700 disabled:opacity-50 dark:text-red-300">Eliminar plantilla</button>
         </div>
         {mensajeBandeja && <p role="status" className="mt-3 text-sm text-gray-700 dark:text-slate-300">{mensajeBandeja}</p>}
-        </div><div className="mt-3 grid gap-3 border-t pt-3 lg:grid-cols-2 dark:border-slate-700"><div><p className="mb-2 text-sm font-medium">Período del informe</p><div className="mb-2 flex flex-wrap gap-1">{["Hoy","Este mes","Mes anterior","Este año"].map(p => <button key={p} type="button" onClick={() => periodoRapido(p)} className="rounded-md border px-2 py-1 text-xs hover:bg-gray-100 dark:border-slate-600 dark:hover:bg-slate-700">{p}</button>)}</div>        <div className="grid gap-2 sm:grid-cols-2">
+        </div><div className="mt-3 grid gap-3 border-t pt-3 lg:grid-cols-2 dark:border-slate-700"><div><p className="mb-2 text-sm font-medium">Período del informe</p><div className="mb-2 flex flex-wrap gap-1">{["Hoy","Este mes","Mes anterior","Este año"].map(p => <button key={p} type="button" onClick={() => periodoRapido(p)} aria-pressed={periodoActivo === p} className={`rounded-md border px-2 py-1 text-xs ${periodoActivo === p ? "border-blue-600 bg-blue-700 text-white" : "hover:bg-gray-100 dark:border-slate-600 dark:hover:bg-slate-700"}`}>{p}</button>)}</div>        <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm text-gray-800 dark:text-slate-200">
             Desde
             <input
@@ -448,13 +476,15 @@ export default function EditorReportMaker() {
               Columnas seleccionadas: {columnas.length} de {CAMPOS.length}
             </p>
 
-            <input
+            <div className="relative"><input
+              aria-label="Buscar campo"
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
               placeholder="Buscar campo..."
-              className="mt-3 w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
+              className="mt-3 w-full rounded-lg border p-2 pr-9 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
             />
 
+            {busqueda && <button type="button" aria-label="Limpiar búsqueda" onClick={() => setBusqueda("")} className="absolute right-2 top-4 rounded px-2 py-1 text-gray-500 dark:text-slate-300">×</button>}</div>
             <div className="mt-3 space-y-1.5">
               {CATEGORIAS.map(categoria => {
                 const disponibles = categoria.ids
@@ -497,7 +527,7 @@ export default function EditorReportMaker() {
               Orden de columnas
             </h3>
 
-            <div className="mt-2 max-h-80 space-y-1 overflow-y-auto pr-2">
+            <div className="mt-2 space-y-1">
               {camposSeleccionados.map((campo, indice) => (
                 <div
                   key={campo.id}
@@ -726,6 +756,7 @@ export default function EditorReportMaker() {
         </div>
       </section>
 
+      </div>
       <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
           Vista previa de operaciones
@@ -775,7 +806,7 @@ export default function EditorReportMaker() {
           </p>
         )}
         <div ref={barraRef} aria-label="Desplazamiento horizontal de resultados" tabIndex={0} onScroll={e => { if (tablaRef.current) tablaRef.current.scrollLeft = e.currentTarget.scrollLeft }} className="mt-3 overflow-x-auto"><div style={{width: anchoTabla, height: 1}} /></div>
-        <div ref={tablaRef} onScroll={e => { if (barraRef.current) barraRef.current.scrollLeft = e.currentTarget.scrollLeft }} className="max-h-[65vh] overflow-auto rounded-lg border dark:border-slate-700">
+        <div ref={tablaRef} onScroll={e => { if (barraRef.current) barraRef.current.scrollLeft = e.currentTarget.scrollLeft }} className={`${soloResultados ? "max-h-[78vh]" : "max-h-[65vh]"} overflow-auto rounded-lg border dark:border-slate-700`}>
           <table className="min-w-full text-left text-sm">
             <thead className="sticky top-0 z-10">
               <tr>
@@ -788,7 +819,7 @@ export default function EditorReportMaker() {
             </thead>
             <tbody>
               {registros.map((registro, indice) => (
-                <tr key={String(registro.id_operacion ?? indice)}>
+                <tr key={String(registro.id_operacion ?? indice)} className="even:bg-gray-50 dark:even:bg-slate-900/30 hover:bg-blue-50 dark:hover:bg-slate-700/60">
                   {camposSeleccionados.map(campo => (
                     <td key={campo.id} className="whitespace-nowrap border px-2 py-1.5 text-gray-800 dark:border-slate-700 dark:text-slate-200">
                       {CAMPOS_DISPONIBLES.has(campo.id)
