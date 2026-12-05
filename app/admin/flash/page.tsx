@@ -379,7 +379,7 @@ export default async function AdminFlashPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Administrador'}
@@ -392,11 +392,11 @@ export default async function AdminFlashPage() {
 
           <div>
 
-            <h2 className="text-2xl font-semibold text-gray-900">
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">
               Promociones Flash
             </h2>
 
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
               Descuentos temporales con vigencia exacta en horario Argentina.
             </p>
 
@@ -404,7 +404,7 @@ export default async function AdminFlashPage() {
 
           <a
             href="/admin"
-            className="text-sm text-gray-600 hover:text-gray-900"
+            className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:text-slate-100"
           >
             Volver al administrador
           </a>
@@ -415,14 +415,14 @@ export default async function AdminFlashPage() {
 
         <form
           action={crearPromocion}
-          className="bg-white border border-gray-200 rounded-xl p-5 mb-7"
+          className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 mb-7"
         >
 
-          <h3 className="font-semibold text-gray-900 mb-4">
+          <h3 className="font-semibold text-gray-900 dark:text-slate-100 mb-4">
             Nueva promoción
           </h3>
 
-          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-2 dark:border-slate-700 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-2 dark:border-slate-700 dark:bg-slate-900">
             <MarcasCompartidas />
             <MarcaCompania compania="PERSONAL" />
             <span className="text-xs text-gray-500 dark:text-slate-400">Movistar y Tuenti comparten promociones.</span>
@@ -432,14 +432,14 @@ export default async function AdminFlashPage() {
 
             <div>
 
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                 Origen
               </label>
 
               <select
                 name="origen"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               >
                 <option value="PERSONAL">
                   Personal
@@ -453,7 +453,7 @@ export default async function AdminFlashPage() {
 
             <div>
 
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                 Descuento %
               </label>
 
@@ -464,14 +464,14 @@ export default async function AdminFlashPage() {
                 max="100"
                 step="0.01"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
 
             </div>
 
             <div>
 
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                 Desde
               </label>
 
@@ -479,14 +479,14 @@ export default async function AdminFlashPage() {
                 type="datetime-local"
                 name="fecha_desde"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
 
             </div>
 
             <div>
 
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                 Hasta
               </label>
 
@@ -494,7 +494,7 @@ export default async function AdminFlashPage() {
                 type="datetime-local"
                 name="fecha_hasta"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
 
             </div>
@@ -503,7 +503,7 @@ export default async function AdminFlashPage() {
 
           <div className="flex items-center justify-between mt-4">
 
-            <label className="flex items-center gap-2 text-sm text-gray-700">
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
 
               <input
                 type="checkbox"
@@ -541,7 +541,7 @@ export default async function AdminFlashPage() {
                   action={
                     actualizarPromocion
                   }
-                  className="bg-white border border-gray-200 rounded-xl p-5"
+                  className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5"
                 >
 
                   <input
@@ -554,7 +554,7 @@ export default async function AdminFlashPage() {
 
                     <div>
 
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                         Origen
                       </label>
 
@@ -563,7 +563,7 @@ export default async function AdminFlashPage() {
                         defaultValue={
                           promo.origen
                         }
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       >
                         <option value="PERSONAL">
                           Personal
@@ -577,7 +577,7 @@ export default async function AdminFlashPage() {
 
                     <div>
 
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                         %
                       </label>
 
@@ -590,14 +590,14 @@ export default async function AdminFlashPage() {
                         defaultValue={
                           promo.porcentaje
                         }
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       />
 
                     </div>
 
                     <div>
 
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                         Desde
                       </label>
 
@@ -609,14 +609,14 @@ export default async function AdminFlashPage() {
                             promo.fecha_desde
                           )
                         }
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       />
 
                     </div>
 
                     <div>
 
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                         Hasta
                       </label>
 
@@ -628,7 +628,7 @@ export default async function AdminFlashPage() {
                             promo.fecha_hasta
                           )
                         }
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       />
 
                     </div>
@@ -644,7 +644,7 @@ export default async function AdminFlashPage() {
 
                   <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
-                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
 
                       <input
                         type="checkbox"
@@ -661,7 +661,7 @@ export default async function AdminFlashPage() {
                     <button
                       type="submit"
                       formAction={eliminarPromocion}
-                      className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"
+                      className="rounded-lg border border-red-200 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"
                     >
                       Eliminar
                     </button>
@@ -675,7 +675,7 @@ export default async function AdminFlashPage() {
 
           ) : (
 
-            <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
+            <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-8 text-center text-gray-500 dark:text-slate-400">
               No hay promociones Flash cargadas.
             </div>
 
