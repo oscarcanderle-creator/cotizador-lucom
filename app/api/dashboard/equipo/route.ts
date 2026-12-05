@@ -111,6 +111,7 @@ export async function GET(request: Request) {
 
     const nombresVendedores: Record<string, string> = Object.create(null)
     const totales = indicadoresVacios()
+    const derivadas = indicadoresVacios()
     const porVendedor: Record<string, Indicadores> =
       Object.create(null)
     const diarios: Record<string, Indicadores> =
@@ -136,23 +137,27 @@ export async function GET(request: Request) {
       indicador: Indicador,
       fecha: string | null,
       cantidad: number,
+      computaVendedor: boolean,
       composicion?: Record<string, Indicadores>,
       categoria?: string
     ) {
-      porVendedor[vendedor] ??= indicadoresVacios()
-
       totales[indicador] += cantidad
-      porVendedor[vendedor][indicador] += cantidad
+      if (computaVendedor) {
+        porVendedor[vendedor] ??= indicadoresVacios()
+        porVendedor[vendedor][indicador] += cantidad
+      } else {
+        derivadas[indicador] += cantidad
+      }
 
       if (fecha) {
         diarios[fecha] ??= indicadoresVacios()
         diarios[fecha][indicador] += cantidad
 
-        diariosPorVendedor[vendedor] ??= Object.create(null)
-        diariosPorVendedor[vendedor][fecha] ??=
-          indicadoresVacios()
-
-        diariosPorVendedor[vendedor][fecha][indicador] += cantidad
+        if (computaVendedor) {
+          diariosPorVendedor[vendedor] ??= Object.create(null)
+          diariosPorVendedor[vendedor][fecha] ??= indicadoresVacios()
+          diariosPorVendedor[vendedor][fecha][indicador] += cantidad
+        }
       }
 
       if (composicion && categoria) {
@@ -188,7 +193,7 @@ export async function GET(request: Request) {
     // Paginar con orden completo para no truncar períodos extensos.
     for (let offset = 0; ; offset += LOTE) {
       const { data, error } = await admin
-        .rpc('dashboard_equipo_v1', {
+        .rpc('dashboard_equipo_v2', {
           p_desde: desde,
           p_hasta: hasta,
           p_sigla: sigla,
@@ -197,6 +202,7 @@ export async function GET(request: Request) {
         .order('fecha')
         .order('indicador')
         .order('categoria')
+        .order('computa_vendedor')
         .range(offset, offset + LOTE - 1)
 
       if (error) throw error
@@ -207,29 +213,32 @@ export async function GET(request: Request) {
         indicador: string
         categoria: string | null
         cantidad: number | string
+        computa_vendedor: boolean
       }[]) {
         const cantidad = Number(fila.cantidad)
         if (
           !Object.prototype.hasOwnProperty.call(totales, fila.indicador) ||
           !Number.isSafeInteger(cantidad) || cantidad <= 0 ||
-          siglaVendedor(fila.vendedor) !== sigla ||
+          typeof fila.computa_vendedor !== 'boolean' ||
+          (fila.computa_vendedor ? siglaVendedor(fila.vendedor) !== sigla : siglaVendedor(fila.vendedor) !== 'L1') ||
           (fila.indicador === 'baf_backlog'
             ? fila.fecha !== null
             : !fila.fecha || !fechaValida(fila.fecha) ||
               fila.fecha < desde || fila.fecha > hasta)
-        ) throw new Error('Fila inválida en dashboard_equipo_v1')
+        ) throw new Error('Fila inválida en dashboard_equipo_v2')
 
         const indicador = fila.indicador as Indicador
         const esBaf = indicador.startsWith('baf_')
         const esFwa = indicador.startsWith('fwa_')
         if (!esFwa && !fila.categoria)
-          throw new Error('Categoría ausente en dashboard_equipo_v1')
+          throw new Error('Categoría ausente en dashboard_equipo_v2')
 
         contar(
           fila.vendedor,
           indicador,
           fila.fecha,
           cantidad,
+          fila.computa_vendedor,
           esFwa ? undefined : esBaf ? composicionBaf : planesMovil,
           fila.categoria ?? undefined
         )
@@ -254,6 +263,7 @@ export async function GET(request: Request) {
       desde,
       hasta,
       totales,
+      derivadas,
       porVendedor,
       diarios,
       diariosPorVendedor,

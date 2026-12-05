@@ -44,6 +44,8 @@ export const CAMPOS_VENTAS: CampoReporte[] = [
     columna: 'obs',
     tipo: 'texto',
   },
+  { id: 'grupo_comercial', etiqueta: 'Grupo comercial', columna: 'grupo_comercial', tipo: 'texto' },
+  { id: 'imputacion_comercial', etiqueta: 'Imputación comercial', columna: 'imputacion_comercial', tipo: 'texto' },
   { id: 'responsable', etiqueta: 'Responsable', columna: 'responsable', tipo: 'texto' },
   { id: 'bboo', etiqueta: 'BBOO asignado', columna: 'bboo', tipo: 'texto' },
   { id: 'domicilio', etiqueta: 'Domicilio', columna: 'domicilio', tipo: 'texto' },

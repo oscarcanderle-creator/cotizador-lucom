@@ -248,7 +248,7 @@ export default async function VentasGrupoPage({
     { campo: 'estado_bboo', etiqueta: 'Estado BBOO', ancho: 180, orden: 14 },
   ]
 
-  const columnasVista =
+  const columnasBase =
     (vistaConfigurada ?? []).length > 0
       ? (vistaConfigurada ?? []).map((columna: any) => ({
           campo: String(columna.campo),
@@ -260,6 +260,8 @@ export default async function VentasGrupoPage({
           orden: Number(columna.orden) || 0,
         }))
       : columnasPredeterminadas
+
+  const columnasVista = [...columnasBase, { campo: 'imputacion_comercial', etiqueta: 'Imputación comercial', ancho: 160, orden: 999 }].filter((c,i,arr)=>arr.findIndex(x=>x.campo===c.campo)===i)
 
   const params = await searchParams
   const q = String(params?.q ?? '').trim().toLowerCase()
@@ -278,26 +280,21 @@ export default async function VentasGrupoPage({
   if (errorBandejas) {
     throw new Error(`No se pudieron cargar las bandejas: ${errorBandejas.message}`)
   }
-  const { data: operacionesBase, error } = await admin
-    .from('operaciones')
-    .select(`
-      id_operacion,
-      tipo,
-      fecha_hora,
-      vendedor,
-      origen_dato,
-      cliente_id,
-      grupo_operacion
-    `)
-    .in('tipo', ['BAF', 'PORTA'])
-    .ilike('vendedor', `${sigla} %`)
-    .order('fecha_hora', { ascending: false })
-
-  if (error) {
-    throw new Error(`No se pudieron cargar las ventas: ${error.message}`)
+  let tiempoEtapa = performance.now()
+  const medirEtapa = (etapa: string) => {
+    const ahora = performance.now()
+    console.info('[ventas-grupo]', etapa, Math.round(ahora - tiempoEtapa), 'ms')
+    tiempoEtapa = ahora
   }
-
-  const operaciones = (operacionesBase ?? []).filter((o: any) => extraerSigla(o.vendedor) === sigla)
+  const operaciones: any[] = []
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await admin.rpc('ventas_grupo_imputadas_v1', { p_sigla: sigla })
+      .order('fecha_hora', { ascending: false }).order('id_operacion').range(offset, offset + 499)
+    if (error) throw new Error(`No se pudieron cargar las ventas: ${error.message}`)
+    operaciones.push(...(data ?? []))
+    if (!data || data.length < 500) break
+  }
+  medirEtapa('operaciones')
   const idsOperaciones = operaciones.map((o: any) => o.id_operacion)
   const idsClientes = Array.from(
     new Set(
@@ -428,6 +425,7 @@ export default async function VentasGrupoPage({
     )
   }
 
+  medirEtapa('relaciones_base')
   const productosNuevos = productosNuevosResultado.data ?? []
   const idsProductosNuevos = productosNuevos.map((p: any) => p.id)
 
@@ -450,6 +448,7 @@ export default async function VentasGrupoPage({
     if (resultado.error) throw new Error(`No se pudo cargar la arquitectura multiproducto: ${resultado.error.message}`)
   }
 
+  medirEtapa('relaciones_productos')
   const estadosBafIds = Array.from(
     new Set(
       [...(gestionBafResultado.data ?? []), ...(gestionBafNuevaResultado.data ?? [])]
@@ -578,6 +577,18 @@ export default async function VentasGrupoPage({
   const gestionBafNuevaPorProducto = new Map((gestionBafNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
   const gestionMovilNuevaPorProducto = new Map((gestionMovilNuevaResultado.data ?? []).map((x: any) => [x.producto_operacion_id, x]))
 
+  // Consultar habilitaciones en lotes concurrentes, sin cambiar su evaluación.
+  medirEtapa('catalogos_y_mapas')
+  const habilitaciones = new Map<number, any>()
+  const productosMoviles = productosNuevos.filter(p => ['PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto))
+  for (let offset = 0; offset < productosMoviles.length; offset += 12) {
+    await Promise.all(productosMoviles.slice(offset, offset + 12).map(async producto => {
+      const { data } = await admin.rpc('evaluar_habilitacion_producto_movil', { p_producto_operacion_id: producto.id })
+      habilitaciones.set(producto.id, Array.isArray(data) ? data[0] ?? null : data)
+    }))
+  }
+
+  medirEtapa('habilitaciones_moviles')
   const productosPorOperacion = new Map<string, any[]>()
   for (const producto of productosNuevos) {
     const gestionBase = producto.tipo_producto === 'BAF'
@@ -597,11 +608,7 @@ export default async function VentasGrupoPage({
       ? detalleBafNuevoPorProducto.get(producto.id) ?? null
       : detalleMovilNuevoPorProducto.get(producto.id) ?? null
 
-    let habilitacion: any = null
-    if (['PORTA', 'LINEA_NUEVA'].includes(producto.tipo_producto)) {
-      const { data } = await admin.rpc('evaluar_habilitacion_producto_movil', { p_producto_operacion_id: producto.id })
-      habilitacion = Array.isArray(data) ? data[0] ?? null : data
-    }
+    const habilitacion = habilitaciones.get(producto.id) ?? null
 
     const completo = { ...producto, detalle, gestion, habilitacion }
     const lista = productosPorOperacion.get(producto.operacion_id) ?? []
@@ -609,6 +616,7 @@ export default async function VentasGrupoPage({
     productosPorOperacion.set(producto.operacion_id, lista)
   }
 
+  medirEtapa('composicion_productos')
   const operacionesCompletas = operaciones.map((operacion: any) => ({
     ...operacion,
     cliente: operacion.cliente_id
@@ -809,6 +817,7 @@ export default async function VentasGrupoPage({
         return estadoVisible(operacion)
       case 'tipo':
         return tipoVisible(operacion)
+      case 'imputacion_comercial': return operacion.computa_vendedor ? 'Propia' : 'Derivada desde L1'
       case 'vendedor':
         return String(operacion.vendedor ?? '')
       case 'responsable': {
@@ -947,6 +956,7 @@ export default async function VentasGrupoPage({
         return operacion.fecha_hora || null
       case 'tipo':
         return tipoVisible(operacion)
+      case 'imputacion_comercial': return operacion.computa_vendedor ? 'Propia' : 'Derivada desde L1'
       case 'vendedor':
         return operacion.vendedor || '-'
       case 'responsable':

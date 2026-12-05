@@ -122,20 +122,20 @@ export default async function GruposComercialesPage() {
   const totalActivos = [...cantidades.values()].reduce((sum, c) => sum + c.activos, 0)
   const nombreUsuario = profile.nombre?.trim() || user.email || 'Administrador'
 
-  const campo = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900'
+  const campo = 'w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100'
   const boton = 'rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700'
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-900">
       <AppHeader rol={profile.rol} usuario={nombreUsuario} actual="ADMIN" />
 
       <div className="pgl-contenedor mx-auto max-w-6xl px-4 py-6 sm:p-8">
         <div className="mb-6">
-          <a href="/admin" className="text-sm font-semibold text-red-600 hover:text-red-700">
+          <a href="/admin" className="text-sm font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300">
             ← Volver a ADMIN
           </a>
-          <h1 className="mt-3 text-2xl font-bold text-gray-900">Grupos Comerciales</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-slate-100">Grupos Comerciales</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Administrá los nombres comerciales. Cada vendedor pertenece al grupo
             indicado por la sigla inicial de su campo Vendedor.
           </p>
@@ -148,15 +148,15 @@ export default async function GruposComercialesPage() {
             ['Sin registrar', sinRegistrar],
             ['Usuarios activos', totalActivos],
           ].map(([titulo, valor]) => (
-            <div key={titulo} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="text-sm text-gray-500">{titulo}</div>
-              <div className="mt-1 text-3xl font-bold text-gray-900">{valor}</div>
+            <div key={titulo} className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4 shadow-sm">
+              <div className="text-sm text-gray-500 dark:text-slate-400">{titulo}</div>
+              <div className="mt-1 text-3xl font-bold text-gray-900 dark:text-slate-100">{valor}</div>
             </div>
           ))}
         </div>
 
-        <section className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Nuevo grupo comercial</h2>
+        <section className="mb-6 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 shadow-sm">
+          <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Nuevo grupo comercial</h2>
           <form action={crearGrupo} className="grid grid-cols-1 gap-3 sm:grid-cols-[100px_1fr_auto]">
             <input
               name="sigla"
@@ -173,16 +173,16 @@ export default async function GruposComercialesPage() {
           </form>
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-          <div className="border-b border-gray-200 px-5 py-4">
-            <h2 className="font-semibold text-gray-900">Maestro de Grupos Comerciales</h2>
+        <section className="overflow-hidden rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm">
+          <div className="border-b border-gray-200 dark:border-slate-700 px-5 py-4">
+            <h2 className="font-semibold text-gray-900 dark:text-slate-100">Maestro de Grupos Comerciales</h2>
           </div>
-          <div className="hidden gap-3 bg-gray-100 px-5 py-3 text-xs font-semibold uppercase text-gray-600 md:grid md:grid-cols-[70px_1fr_80px_80px_125px_100px]">
+          <div className="hidden gap-3 bg-gray-100 dark:bg-slate-700 px-5 py-3 text-xs font-semibold uppercase text-gray-600 dark:text-slate-300 md:grid md:grid-cols-[70px_1fr_80px_80px_125px_100px]">
             <span>Sigla</span><span>Nombre comercial</span><span>Activos</span>
             <span>Inactivos</span><span>Estado</span><span>Acción</span>
           </div>
 
-          <div className="divide-y divide-gray-200">
+          <div className="divide-y divide-gray-200 dark:divide-slate-700">
             {siglas.map(sigla => {
               const grupo = registrados.get(sigla)
               const cantidad = cantidades.get(sigla) ?? { activos: 0, inactivos: 0 }
@@ -193,7 +193,7 @@ export default async function GruposComercialesPage() {
                   className="grid grid-cols-1 items-center gap-3 px-5 py-4 md:grid-cols-[70px_1fr_80px_80px_125px_100px]"
                 >
                   <input type="hidden" name="sigla" value={sigla} />
-                  <div className="font-bold text-gray-900">{sigla}</div>
+                  <div className="font-bold text-gray-900 dark:text-slate-100">{sigla}</div>
                   <input
                     name="nombre"
                     defaultValue={grupo?.nombre ?? ''}
@@ -202,23 +202,23 @@ export default async function GruposComercialesPage() {
                     required
                     className={`${campo} uppercase`}
                   />
-                  <div className="text-sm font-semibold text-green-700">
+                  <div className="text-sm font-semibold text-green-700 dark:text-green-400">
                     <span className="md:hidden">Activos: </span>{cantidad.activos}
                   </div>
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-gray-500 dark:text-slate-400">
                     <span className="md:hidden">Inactivos: </span>{cantidad.inactivos}
                   </div>
                   {grupo ? (
-                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
                       <input name="activo" type="checkbox" defaultChecked={grupo.activo}
                         className="h-4 w-4" />
                       Activo
                     </label>
                   ) : (
-                    <span className="text-xs font-medium text-amber-700">Sin registrar</span>
+                    <span className="text-xs font-medium text-amber-700 dark:text-amber-400">Sin registrar</span>
                   )}
                   <button type="submit" className={grupo
-                    ? 'rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50'
+                    ? 'rounded-lg border border-gray-300 dark:border-slate-600 px-3 py-2 text-sm font-semibold text-gray-800 dark:text-slate-100 hover:bg-gray-50 dark:hover:bg-slate-700'
                     : boton}>
                     {grupo ? 'Guardar' : 'Registrar'}
                   </button>
@@ -226,7 +226,7 @@ export default async function GruposComercialesPage() {
               )
             })}
             {siglas.length === 0 && (
-              <div className="px-5 py-8 text-sm text-gray-500">
+              <div className="px-5 py-8 text-sm text-gray-500 dark:text-slate-400">
                 Todavía no existen grupos ni vendedores con siglas válidas.
               </div>
             )}

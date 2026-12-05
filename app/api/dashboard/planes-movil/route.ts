@@ -33,17 +33,52 @@ export async function GET(request: Request) {
     }
 
     const admin = createAdminClient()
-    const { data, error } = await admin.rpc('dashboard_planes_movil_v1', {
-      p_desde: desde,
-      p_hasta: hasta,
-      p_sigla: global ? null : sigla,
-    })
-    if (error) throw error
-
+    type Fila = { fecha: string; plan: string; porta: number | string; ln: number | string; fwa: number | string; grupo_comercial: string; vendedor: string; computa_vendedor: boolean }
+    const data: Fila[] = []
+    for (let offset = 0; ; offset += 500) {
+      const { data: lote, error } = await admin.rpc('dashboard_planes_movil_v2', {
+        p_desde: desde, p_hasta: hasta, p_sigla: global ? null : sigla,
+      }).order('fecha').order('plan').order('grupo_comercial').order('vendedor').order('computa_vendedor').range(offset, offset + 499)
+      if (error) throw error
+      data.push(...((lote ?? []) as Fila[]))
+      if (!lote || lote.length < 500) break
+    }
+    const { data: grupos, error: errorGrupos } = await admin.from('grupos_comerciales').select('sigla,nombre')
+    if (errorGrupos) throw errorGrupos
+    const nombresGrupos = new Map((grupos ?? []).map(g => [String(g.sigla), String(g.nombre)]))
+    type TotalesMoviles = { porta: number; ln: number; fwa: number }
+    type DetalleGrupo = { totales: TotalesMoviles; vendedores: Record<string, TotalesMoviles> }
+    const detalleGrupos: Record<string, DetalleGrupo> = Object.create(null)
+    const vacios = (): TotalesMoviles => ({ porta: 0, ln: 0, fwa: 0 })
+    const sumar = (total: TotalesMoviles, fila: Fila) => {
+      total.porta += Number(fila.porta)
+      total.ln += Number(fila.ln)
+      total.fwa += Number(fila.fwa)
+    }
+    const porGrupo: Record<string, TotalesMoviles> = Object.create(null)
+    const porVendedor: Record<string, { porta: number; ln: number; fwa: number }> = Object.create(null)
+    const derivadas: Record<string, { porta: number; ln: number; fwa: number }> = Object.create(null)
+    const acumular = (mapa: typeof porGrupo, clave: string, r: Fila) => {
+      const t = mapa[clave] ??= { porta: 0, ln: 0, fwa: 0 }
+      t.porta += Number(r.porta)
+      t.ln += Number(r.ln)
+      t.fwa += Number(r.fwa)
+    }
     const conteos = new Map<string, { plan: string; porta: number; ln: number }>()
     const diarios: Record<string, Record<string, { porta: number; ln: number }>> = Object.create(null)
     let fwa = 0
-    for (const r of (data ?? []) as { fecha: string; plan: string; porta: number | string; ln: number | string; fwa: number | string }[]) {
+    for (const r of data) {
+      if (typeof r.computa_vendedor !== 'boolean') throw new Error('Imputación móvil inválida.')
+      const siglaGrupo = r.grupo_comercial || 'SIN CLASIFICAR'
+      const nombreGrupo = nombresGrupos.get(siglaGrupo)
+      const etiquetaGrupo = nombreGrupo ? `${nombreGrupo} (${siglaGrupo})` : siglaGrupo
+      const grupo = detalleGrupos[etiquetaGrupo] ??= { totales: vacios(), vendedores: Object.create(null) }
+      sumar(grupo.totales, r)
+      const vendedor = r.computa_vendedor ? r.vendedor : 'Ventas derivadas desde L1'
+      sumar(grupo.vendedores[vendedor] ??= vacios(), r)
+      acumular(porGrupo, r.grupo_comercial, r)
+      if (r.computa_vendedor) acumular(porVendedor, r.vendedor, r)
+      else acumular(derivadas, r.grupo_comercial, r)
       fwa += Number(r.fwa)
       const porta = Number(r.porta)
       const ln = Number(r.ln)
@@ -63,7 +98,7 @@ export async function GET(request: Request) {
       return na - nb || a.plan.localeCompare(b.plan, 'es')
     })
     const totales = planes.reduce((a, p) => ({ porta: a.porta + p.porta, ln: a.ln + p.ln }), { porta: 0, ln: 0 })
-    return NextResponse.json({ desde, hasta, planes, totales, fwa, diarios })
+    return NextResponse.json({ desde, hasta, planes, totales, fwa, diarios, porGrupo, porVendedor, derivadas, detalleGrupos })
   } catch (error) {
     console.error('Dashboard detalle planes PORTA-LN', error)
     return NextResponse.json({ error: 'No se pudo consultar el detalle de planes PORTA-LN.' }, { status: 500 })

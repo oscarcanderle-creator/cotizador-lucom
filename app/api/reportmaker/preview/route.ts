@@ -82,10 +82,32 @@ const accesoGrupo =
     let filtros: ReturnType<typeof validarFiltros>
     try { filtros = validarFiltros(modoOpciones ? [] : body.filtros) }
     catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Filtros inválidos.' }, { status: 400 }) }
+    // Solo restringir anticipadamente cuando la expresión completa es AND.
+    // La autorización del perfil nunca se sustituye por un filtro del usuario.
+    const filtroGrupo = !modoOpciones && filtros.slice(1).every(f => f.union === 'AND')
+      ? filtros.find(f => f.campo === 'grupo_comercial' && f.operador === 'igual' && /^[A-Za-z0-9]{2}$/.test(f.valor))
+      : undefined
+    const grupoConsulta = accesoGlobal ? (filtroGrupo?.valor.toUpperCase() ?? null) : sigla
     const admin = createAdminClient()
+    const camposOpciones = modoOpciones && Array.isArray(body.campos)
+      ? CAMPOS_VENTAS.map(c => c.id).filter(id => body.campos.includes(id))
+      : CAMPOS_VENTAS.map(c => c.id)
+    if (modoOpciones && camposOpciones.every(c => ['grupo_comercial', 'imputacion_comercial'].includes(c))) {
+      const opciones: Record<string, string[]> = {}
+      if (camposOpciones.includes('grupo_comercial')) {
+        if (accesoGlobal) {
+          const { data, error } = await admin.from('grupos_comerciales').select('sigla').order('sigla')
+          if (error) throw error
+          opciones.grupo_comercial = (data ?? []).map(g => g.sigla)
+        } else opciones.grupo_comercial = sigla ? [sigla] : []
+      }
+      if (camposOpciones.includes('imputacion_comercial')) opciones.imputacion_comercial = ['Propia', 'Derivada desde L1']
+      return NextResponse.json({ opciones, examinadas: 0, busquedaParcial: accesoGlobal && camposOpciones.includes('grupo_comercial') })
+    }
     type Operacion = {
       id_operacion: string; tipo: string; fecha_hora: string | null;
        vendedor: string | null; origen_dato: string | null; cliente_id: string | null; domicilio_id: string | null
+       grupo_comercial: string; computa_vendedor: boolean
     }
     let examinadas = 0
     const offsetInicial = Number(body.offset ?? 0)
@@ -231,6 +253,8 @@ const accesoGrupo =
         negocios: NEGOCIOS.filter(n => tipos.has(n)).join(' + '),
         vendedor: texto(o.vendedor),
         origen_dato: texto(o.origen_dato),
+        grupo_comercial: texto(o.grupo_comercial),
+        imputacion_comercial: o.computa_vendedor ? 'Propia' : 'Derivada desde L1',
         cliente: nombre,
         dni: texto(cliente?.dni),
         telefono: texto(cliente?.telefono),
@@ -271,27 +295,23 @@ const accesoGrupo =
     const registros: Awaited<ReturnType<typeof hidratar>> = []
     const opciones: Record<string, Set<string>> = {}
     if (modoOpciones) {
-      for (const campo of CAMPOS_VENTAS.map(c => c.id)) opciones[campo] = new Set()
+      for (const campo of camposOpciones) opciones[campo] = new Set()
     }
     while ((modoOpciones || registros.length < LIMITE_VISTA_PREVIA) &&
       examinadas < MAX_OPERACIONES_EXAMINADAS) {
       const cantidad = Math.min(TAMANO_LOTE, MAX_OPERACIONES_EXAMINADAS - examinadas)
-      let consulta = admin.from('operaciones')
-        .select('id_operacion,tipo,fecha_hora,vendedor,origen_dato,cliente_id,domicilio_id')
-        .in('tipo', ['BAF', 'PORTA'])
-        .gte('fecha_hora', `${desde}T00:00:00-03:00`)
-        .lt('fecha_hora', `${hasta}T23:59:59.999-03:00`)
+      const { data: operaciones, error } = await admin.rpc('reportmaker_operaciones_imputadas_v1', {
+        p_desde: desde, p_hasta: hasta, p_sigla: grupoConsulta,
+      })
         .order('fecha_hora', { ascending: false })
         .order('id_operacion', { ascending: true })
-        .range(offset, offset + cantidad - 1)
-      if (!accesoGlobal && sigla) consulta = consulta.ilike('vendedor', `${sigla} %`)
-      const { data: operaciones, error } = await consulta
+        .range(offset, offset + cantidad - 1) as { data: Operacion[] | null; error: unknown }
       if (error) throw error
       if (!operaciones?.length) { agotadas = true; break }
       offset += operaciones.length
       examinadas += operaciones.length
       const seleccionadas: Array<{ operacion: Operacion; tipos: Set<Negocio> }> = []
-      const permitidas = operaciones.filter(o => accesoGlobal || extraerSigla(o.vendedor) === sigla)
+      const permitidas = operaciones.filter(o => accesoGlobal || o.grupo_comercial === sigla)
       if (permitidas.length) {
         const ids = permitidas.map(o => o.id_operacion)
         const [rProductos, rPorta] = await Promise.all([

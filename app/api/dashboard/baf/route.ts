@@ -62,6 +62,9 @@ export async function GET(request: Request) {
     }
 
     const admin = createAdminClient()
+    const { data: grupos, error: errorGrupos } = await admin.from('grupos_comerciales').select('sigla,nombre')
+    if (errorGrupos) throw errorGrupos
+    const nombresGrupos = new Map((grupos ?? []).map(g => [String(g.sigla), String(g.nombre)]))
     const indicadores = vacio()
     const totales = totalesVacios()
     const diarios: Record<string, Record<Indicador, number>> = {}
@@ -74,11 +77,13 @@ export async function GET(request: Request) {
       categoria: Categoria
       vendedor: string
       canal: string
+      grupo_comercial: string
+      computa_vendedor: boolean
       cantidad: number | string
     }
 
     for (let offset = 0; ; offset += LOTE) {
-      const { data, error } = await admin.rpc('dashboard_baf_v1', {
+      const { data, error } = await admin.rpc('dashboard_baf_v2', {
         p_desde: desde,
         p_hasta: hasta,
         p_sigla: global ? null : sigla,
@@ -88,23 +93,31 @@ export async function GET(request: Request) {
         .order('categoria')
         .order('vendedor')
         .order('canal')
+        .order('grupo_comercial')
+        .order('computa_vendedor')
         .range(offset, offset + LOTE - 1)
       if (error) throw error
 
       const filas = (data ?? []) as Fila[]
       for (const fila of filas) {
-        const { fecha, indicador, categoria, vendedor, canal } = fila
+        const { fecha, indicador, categoria, vendedor } = fila
+        const siglaGrupo = fila.grupo_comercial || 'SIN CLASIFICAR'
+        const nombreGrupo = nombresGrupos.get(siglaGrupo)
+        const canal = nombreGrupo ? `${nombreGrupo} (${siglaGrupo})` : siglaGrupo
         const cantidad = Number(fila.cantidad)
         if (!INDICADORES.includes(indicador) || !CATEGORIAS.includes(categoria) ||
-            !Number.isSafeInteger(cantidad) || cantidad < 0) {
+            typeof fila.computa_vendedor !== 'boolean' || !Number.isSafeInteger(cantidad) || cantidad < 0) {
           throw new Error('Resultado BAF inválido.')
         }
-        porVendedor[vendedor] ??= totalesVacios()
-        porVendedor[vendedor][indicador] += cantidad
+        if (fila.computa_vendedor) {
+          porVendedor[vendedor] ??= totalesVacios()
+          porVendedor[vendedor][indicador] += cantidad
+        }
         porCanal[canal] ??= { totales: totalesVacios(), vendedores: {} }
         porCanal[canal].totales[indicador] += cantidad
-        porCanal[canal].vendedores[vendedor] ??= totalesVacios()
-        porCanal[canal].vendedores[vendedor][indicador] += cantidad
+        const etiqueta = fila.computa_vendedor ? vendedor : 'Ventas derivadas desde L1'
+        porCanal[canal].vendedores[etiqueta] ??= totalesVacios()
+        porCanal[canal].vendedores[etiqueta][indicador] += cantidad
         totales[indicador] += cantidad
         indicadores[indicador][categoria] += cantidad
         diarios[fecha] ??= totalesVacios()

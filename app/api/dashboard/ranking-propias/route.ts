@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     if (!fechaValida(desde) || !fechaValida(hasta) || desde > hasta) return NextResponse.json({ error: 'Período inválido.' }, { status: 400 })
     const referidas = searchParams.get('modalidad') === 'referidas'
     const admin = createAdminClient()
-    const { data, error } = await admin.rpc('dashboard_ranking_ventas_v1', {
+    const { data, error } = await admin.rpc('dashboard_ranking_ventas_v5', {
       p_desde: desde,
       p_hasta: hasta,
       p_grupo: grupo,
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     if (error) throw error
     return NextResponse.json({ desde, hasta, filas: data ?? [] })
   } catch(error) {
-    console.error('Ranking propias Call',error)
-    return NextResponse.json({error:'No se pudo consultar el ranking de ventas propias.'},{status:500})
+    console.error('Ranking vendedores y gestores Call',error)
+    return NextResponse.json({error:'No se pudo consultar el ranking de vendedores y gestores.'},{status:500})
   }
 }

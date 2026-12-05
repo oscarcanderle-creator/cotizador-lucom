@@ -44,6 +44,7 @@ type DetallePlanes = {
   totales: { porta: number; ln: number }
   fwa: number
   diarios: Record<string, Record<string, { porta: number; ln: number }>>
+  detalleGrupos?: Record<string, { totales: { porta: number; ln: number; fwa: number }; vendedores: Record<string, { porta: number; ln: number; fwa: number }> }>
 }
 type Respuesta = {
   desde: string
@@ -327,6 +328,7 @@ type EquipoIndicadores = Record<string, number>
 type EquipoRespuesta = {
   grupo: string; nombreGrupo: string; vendedorActual: string; desde: string; hasta: string
   totales: EquipoIndicadores
+  derivadas: EquipoIndicadores
   porVendedor: Record<string, EquipoIndicadores>
   diarios: Record<string, EquipoIndicadores>
   diariosPorVendedor: Record<string, Record<string, EquipoIndicadores>>
@@ -717,10 +719,9 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
     { clave: 'canceladas', nombre: 'Canceladas', color: '#dc2626' },
   ]
   const ordenCanales = ['CALL LUCOM', 'LUCOM TERRENO', 'DISTRIBUCIÓN', 'LUCOM BOT-IA', 'REDES LUCOM', 'REFERIDOS', 'SIN CLASIFICAR']
-  const canalesOrdenados = ordenCanales
-    .filter(nombre => !!datos?.porCanal?.[nombre])
+  const canalesOrdenados = Object.keys(datos?.porCanal ?? {})
     .map(nombre => ({ nombre, ...datos!.porCanal[nombre] }))
-    .sort((a, b) => b.totales.cargadas - a.totales.cargadas || ordenCanales.indexOf(a.nombre) - ordenCanales.indexOf(b.nombre))
+    .sort((a, b) => b.totales.cargadas - a.totales.cargadas || (ordenCanales.includes(a.nombre) ? ordenCanales.indexOf(a.nombre) : ordenCanales.length) - (ordenCanales.includes(b.nombre) ? ordenCanales.indexOf(b.nombre) : ordenCanales.length) || a.nombre.localeCompare(b.nombre))
   const totalCanales = canalesOrdenados.reduce((acumulado, canal) => {
     for (const indicador of indicadores) acumulado[indicador.clave] += canal.totales[indicador.clave]
     return acumulado
@@ -1388,6 +1389,8 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             <div className={"mt-3 grid grid-cols-2 gap-2 " + (esEquipo ? "sm:grid-cols-3" : "sm:grid-cols-4")}>
               {indicadores.map(indicador => (
                 <div key={indicador.clave} className={'rounded-lg border p-3 text-center ' + borde}>
+                  <div className={secundario + ' text-xs'}>{indicador.titulo}</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{datos ? formatoNumero.format(datos.totales[indicador.clave]) : '—'}</div>
                   {indicador.clave === 'canceladas' && canal === 'call' && datos && (
                     <div className={"mt-1 text-xs font-semibold " + (esEquipo && datos.totales.canceladas === 0 ? secundario : "text-red-600")}>
                       {esEquipo ? (datos.totales.cargadas ? (datos.totales.canceladas / datos.totales.cargadas * 100).toLocaleString('es-AR', {maximumFractionDigits: 1}) + '% sobre cargadas' : 'Sin cargadas en el período') : (datos.totales.finalizadas + datos.totales.canceladas) > 0
@@ -1407,26 +1410,46 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             <p className={'' + secundario + ' mt-3 text-xs'}>Cada indicador utiliza su fecha comercial correspondiente.</p>
           </div>
           <div className={'' + tarjeta + ' rounded-xl border p-4'}>
-            <h3 className={'font-bold ' + tituloSeccion}>Distribución comercial BAF · Cargadas</h3>
-            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de cada vendedor sobre las BAF cargadas del período.' : 'Participación de cada canal sobre las BAF cargadas del período.'}</p>
+            <h3 className={'font-bold ' + tituloSeccion}>Distribución por grupo comercial BAF · Cargadas</h3>
+            <p className={'' + secundario + ' mt-1 text-xs'}>{esEquipo ? 'Participación de vendedores y ventas derivadas sobre las BAF cargadas del período.' : 'Participación de cada grupo comercial sobre las BAF cargadas del período.'}</p>
             {datos ? (
               <div className="mt-3 space-y-2">
                 {(esEquipo ? Object.entries(datos.porVendedor).map(([nombre, totales]) => ({nombre, totales})).sort((a,b) => b.totales.cargadas - a.totales.cargadas || a.nombre.localeCompare(b.nombre)) : canalesOrdenados).map(canalDetalle => (
                   <div key={canalDetalle.nombre} className="flex items-center gap-2 text-xs">
-                    {esEquipo ? <button type="button" className="w-28 shrink-0 truncate text-left hover:underline" title={nombreVendedor(canalDetalle.nombre)} onClick={() => setVendedorDetalle(canalDetalle.nombre)}>{nombreVendedor(canalDetalle.nombre)}</button> : <span className="w-28 shrink-0 truncate" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>}
+                    {esEquipo ? <button type="button" className="w-[44%] shrink-0 break-words text-left hover:underline" title={nombreVendedor(canalDetalle.nombre)} onClick={() => setVendedorDetalle(canalDetalle.nombre)}>{nombreVendedor(canalDetalle.nombre)}</button> : <span className="w-[44%] shrink-0 break-words" title={canalDetalle.nombre}>{canalDetalle.nombre}</span>}
                     <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
                       <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? canalDetalle.totales.cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
                     </div>
                     <span className="w-10 text-right font-semibold tabular-nums">{formatoNumero.format(canalDetalle.totales.cargadas)}</span>
                   </div>
                 ))}
-                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Ranking de BAF cargadas por vendedor.' : concilia ? 'Los canales comerciales y Sin clasificar concilian con el total BAF.' : 'Atención: revisar conciliación de canales.'}</p>
+                {esEquipo && equipo && (equipo.derivadas?.baf_cargadas ?? 0) > 0 && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="w-[44%] shrink-0 break-words font-semibold">Ventas derivadas L1</span>
+                    <div className={'h-3 flex-1 overflow-hidden rounded ' + (oscuro ? 'bg-slate-700' : 'bg-gray-100')}>
+                      <div className="h-full rounded bg-[#2563eb]" style={{ width: (datos.totales.cargadas ? equipo.derivadas.baf_cargadas / datos.totales.cargadas * 100 : 0) + '%' }} />
+                    </div>
+                    <span className="w-10 text-right font-semibold tabular-nums">{formatoNumero.format(equipo.derivadas.baf_cargadas)}</span>
+                  </div>
+                )}
+                <p className={'' + secundario + ' pt-1 text-[11px]'}>{esEquipo ? 'Producción individual y ventas derivadas, sin duplicación.' : concilia ? 'Los grupos comerciales concilian con el total BAF.' : 'Atención: revisar conciliación de grupos.'}</p>
               </div>
             ) : <div className={'' + secundario + ' mt-3 p-5 text-center text-sm'}>Sin datos del período.</div>}
           </div>
         </div>
 
-        {esEquipo && equipo && (() => {
+        {esEquipo && equipo && (
+           <section className={'rounded-xl border p-4 ' + borde}>
+             <h3 className={'font-bold ' + tituloSeccion}>Ventas derivadas desde L1</h3>
+             <p className={secundario + ' mt-1 text-xs'}>Incluidas en los totales del grupo, excluidas de la producción individual. Cantidades por producto, no por operación.</p>
+             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+               {([['BAF cargadas', 'baf_cargadas'], ['PORTA activadas', 'porta_activadas'], ['LN activadas', 'ln_activadas'], ['FWA cargadas', 'fwa_cargadas']] as const).map(([nombre, clave]) => (
+                 <div key={clave}><p className={secundario + ' text-xs'}>{nombre}</p><p className="text-xl font-bold tabular-nums">{formatoNumero.format(equipo.derivadas?.[clave] ?? 0)}</p></div>
+               ))}
+             </div>
+           </section>
+         )}
+         {esEquipo && equipo && (() => {
           const opciones = [
             ['baf_cargadas', 'BAF cargadas'], ['porta_activadas', 'PORTA activadas'],
             ['ln_activadas', 'Línea Nueva activadas'], ['movil_activadas', 'Total móvil activadas'],
@@ -1509,21 +1532,22 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
             })()}
           </div>
         })()}
-                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
+          <div className="min-w-0 space-y-3">
           <details className={'' + tarjeta + ' group rounded-xl border p-4'}>
-            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por canales comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
+            <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}><span>{esEquipo ? 'Detalle por vendedor · BAF' : 'Detalle por grupos comerciales · BAF'}</span><span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span></summary>
             {esEquipo ? <div className="mt-3 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="text-left">Vendedor</th>{indicadores.map(i => <th key={i.clave} className="px-1 text-right">{i.clave}</th>)}</tr></thead><tbody>{Object.entries(datos?.porVendedor ?? {}).sort((a,b) => b[1].cargadas - a[1].cargadas || a[0].localeCompare(b[0])).map(([nombre, t]) => <tr key={nombre} className={'border-b ' + borde}><td className="py-2">{nombreVendedor(nombre)}{nombre === equipo?.vendedorActual ? ' (Vos)' : ''}</td>{indicadores.map(i => <td key={i.clave} className="text-right tabular-nums">{t[i.clave]}</td>)}</tr>)}</tbody></table></div> : <>
-            <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada canal para consultar sus vendedores. Referidos incluye N1, C1, T1, P1, J1, F1, B1 y el histórico R1.</p>
+            <p className={'' + secundario + ' mt-1 text-xs'}>Abrí cada grupo para consultar la producción individual y las ventas derivadas desde L1. Los grupos históricos no registrados se muestran por sigla.</p>
             {datos && canalesOrdenados.length ? (
               <div className="mt-3 space-y-2">
                 <div className={'' + secundario + ' grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(48px,65px))] gap-1 px-2 text-right text-[10px]'}>
-                  <span className="text-left">Canal / vendedor</span>
+                  <span className="text-left">Grupo / vendedor</span>
                   <span>Ingresadas</span><span>Cargadas</span><span>Finalizadas</span><span>Canceladas</span>
                 </div>
                 {canalesOrdenados.map(canalDetalle => (
                   <details key={canalDetalle.nombre} className={'rounded-lg border ' + borde}>
                     <summary className={'grid cursor-pointer grid-cols-[minmax(0,1fr)_repeat(4,minmax(48px,65px))] items-center gap-1 px-2 py-3 text-right text-xs font-semibold ' + (oscuro ? 'hover:bg-slate-600' : 'hover:bg-gray-50')}>
-                      <span className="truncate text-left">{canalDetalle.nombre}</span>
+                      <span className="min-w-0 break-words text-left">{canalDetalle.nombre}</span>
                       {indicadores.map(indicador => <span key={indicador.clave} className="tabular-nums">{formatoNumero.format(canalDetalle.totales[indicador.clave])}</span>)}
                     </summary>
                     <div className={'border-t ' + borde + ' ' + fondoSuave}>
@@ -1592,6 +1616,64 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
               </div>
             )}
           </details>
+          </div>
+          {!esEquipo && (
+            <details className={tarjeta + ' group rounded-xl border p-4'}>
+              <summary className={'flex cursor-pointer list-none items-center justify-between gap-2 font-bold [&::-webkit-details-marker]:hidden ' + tituloSeccion}>
+                <span>Detalle por grupos comerciales · PORTA / LN / FWA</span>
+                <span aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90">▸</span>
+              </summary>
+              <p className={secundario + ' mt-1 text-xs'}>Productos CARGADO STL por Fecha Carga STL. Las derivadas desde L1 se imputan al grupo de destino, no al vendedor original.</p>
+              {errorPlanes ? <p role="alert" className="mt-3 text-sm text-red-600">{errorPlanes}</p>
+                : detallePlanes ? (() => {
+                    const grupos = Object.entries(detallePlanes.detalleGrupos ?? {})
+                      .sort((a, b) => (b[1].totales.porta + b[1].totales.ln + b[1].totales.fwa) - (a[1].totales.porta + a[1].totales.ln + a[1].totales.fwa) || a[0].localeCompare(b[0], 'es'))
+                    const sumaGrupos = grupos.reduce((t, [, grupo]) => ({
+                      porta: t.porta + grupo.totales.porta,
+                      ln: t.ln + grupo.totales.ln,
+                      fwa: t.fwa + grupo.totales.fwa,
+                    }), { porta: 0, ln: 0, fwa: 0 })
+                    const conciliaMovil = sumaGrupos.porta === detallePlanes.totales.porta &&
+                      sumaGrupos.ln === detallePlanes.totales.ln && sumaGrupos.fwa === detallePlanes.fwa
+                    const total = (v: {porta:number; ln:number; fwa:number}) => v.porta + v.ln + v.fwa
+                    return <div className="mt-3 space-y-2">
+                      <div className={secundario + ' grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] gap-1 px-2 text-right text-[10px]'}>
+                        <span className="text-left">Grupo / vendedor</span><span>PORTA</span><span>LN</span><span>FWA</span><span>TOTAL</span>
+                      </div>
+                      {grupos.map(([nombre, grupo]) => (
+                        <details key={nombre} className={'rounded-lg border ' + borde}>
+                          <summary className={'grid cursor-pointer grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] items-center gap-1 px-2 py-3 text-right text-xs font-semibold ' + (oscuro ? 'hover:bg-slate-600' : 'hover:bg-gray-50')}>
+                            <span className="min-w-0 break-words text-left" title={nombre}>{nombre}</span>
+                            <span className="tabular-nums">{formatoNumero.format(grupo.totales.porta)}</span>
+                            <span className="tabular-nums">{formatoNumero.format(grupo.totales.ln)}</span>
+                            <span className="tabular-nums">{formatoNumero.format(grupo.totales.fwa)}</span>
+                            <span className="tabular-nums">{formatoNumero.format(total(grupo.totales))}</span>
+                          </summary>
+                          <div className={'border-t ' + borde + ' ' + fondoSuave}>
+                            {Object.entries(grupo.vendedores).sort((a, b) => total(b[1]) - total(a[1]) || a[0].localeCompare(b[0], 'es')).map(([vendedor, valores]) => (
+                              <div key={vendedor} className={'grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] items-center gap-1 border-b px-2 py-2 text-right text-xs last:border-0 ' + borde}>
+                                <span className="min-w-0 truncate text-left" title={vendedor}>{vendedor}</span>
+                                <span className="tabular-nums">{formatoNumero.format(valores.porta)}</span>
+                                <span className="tabular-nums">{formatoNumero.format(valores.ln)}</span>
+                                <span className="tabular-nums">{formatoNumero.format(valores.fwa)}</span>
+                                <span className="font-semibold tabular-nums">{formatoNumero.format(total(valores))}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      ))}
+                      <div className={'grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(40px,64px))] gap-1 border-t px-2 py-2 text-right text-xs font-bold ' + borde}>
+                        <span className="text-left">TOTAL</span>
+                        <span>{formatoNumero.format(sumaGrupos.porta)}</span><span>{formatoNumero.format(sumaGrupos.ln)}</span>
+                        <span>{formatoNumero.format(sumaGrupos.fwa)}</span><span>{formatoNumero.format(total(sumaGrupos))}</span>
+                      </div>
+                      {grupos.length === 0 && <p className={secundario + ' py-4 text-center text-xs'}>Sin ventas cargadas en el período.</p>}
+                      <p className={secundario + ' text-[11px]'}>{conciliaMovil ? 'Conciliado con el total móvil del Call.' : 'Atención: revisar conciliación de grupos móviles.'}</p>
+                    </div>
+                  })()
+                : <p className={secundario + ' mt-3 text-sm'}>Consultando grupos comerciales...</p>}
+            </details>
+          )}
         </div>
         </>)}
         <p className={'' + secundario + ' mt-4 text-xs'}>Dashboard en desarrollo. Los indicadores disponibles se consultan en PGL y reportes Claro; los pendientes no muestran cifras simuladas.</p>

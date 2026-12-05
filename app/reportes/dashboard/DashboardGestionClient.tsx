@@ -763,37 +763,26 @@ export default function DashboardGestionClient({
       </div>
 
       <section className="mb-5">
-        <h3 className="mb-3 text-lg font-bold">Resultados comerciales</h3>
+        <h3 className="mb-3 text-lg font-bold">Resultados de venta y gestión L1</h3>
         <p className="mb-2 text-xs opacity-70">{desde} – {hasta}</p>
         {errorRanking || errorReferidas ? <p role="alert" className="text-sm text-red-500">{errorRanking || errorReferidas}</p> : !ranking || !referidas ? <p className="text-sm opacity-70">Consultando resultados comerciales…</p> : <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {([{clave:'baf',nombre:'BAF CARGADAS',color:'#095995'}, {clave:'bafFinalizadas',nombre:'BAF FINALIZADAS',color:'#095995'}, {clave:'porta',nombre:'PORTA PORTADAS',color:'#e7192c'}, {clave:'ln',nombre:'LN ACTIVAS',color:'#7342d7'}] as const).map(n => {
               const propias=ranking.reduce((s,f)=>s+f[n.clave],0)
               const refs=referidas.reduce((s,f)=>s+f[n.clave],0)
-              const sinResponsable=referidas.filter(f=>f.vendedor==='SIN RESPONSABLE L1').reduce((s,f)=>s+f[n.clave],0)
-              const total=propias+refs
-              const porcentaje=(v:number)=>total ? (100*v/total).toLocaleString('es-AR',{maximumFractionDigits:1})+'%' : '—'
               return <div key={n.clave} className={tarjeta+' overflow-hidden rounded-xl border'}>
                 <div className="px-3 py-2 text-center text-xs font-bold" style={tema==='clasico'?{backgroundColor:n.color,color:'#fff'}:{borderBottom:'3px solid '+n.color}}>{n.nombre}</div>
-                <div className="space-y-3 p-3">
-                  <div className="text-4xl font-bold tabular-nums">{formato.format(total)}</div>
-                  <div className="flex h-3 overflow-hidden rounded-full bg-gray-200">
-                    <div style={{width:(total?100*propias/total:0)+'%',backgroundColor:n.color}}/>
-                    <div style={{width:(total?100*refs/total:0)+'%',backgroundColor:'#94a3b8'}}/>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div><span className="opacity-70">Propias</span><div className="text-lg font-bold">{formato.format(propias)}</div><span>{porcentaje(propias)}</span></div>
-                    <div><span className="opacity-70">Referidas</span><div className="text-lg font-bold">{formato.format(refs)}</div><span>{porcentaje(refs)}</span></div>
-                  </div>
-                  {sinResponsable>0 && <p className="text-xs opacity-70">Referidas sin responsable L1: {formato.format(sinResponsable)}</p>}
+                <div className="grid grid-cols-2 gap-3 p-3">
+                  <div><span className="text-xs opacity-70">Vendedores</span><div className="text-3xl font-bold tabular-nums" style={{color:n.color}}>{formato.format(propias)}</div></div>
+                  <div><span className="text-xs opacity-70">Gestores</span><div className="text-3xl font-bold tabular-nums text-teal-600 dark:text-teal-400">{formato.format(refs)}</div></div>
                 </div>
               </div>
             })}
           </div>
           <div className={tarjeta+' mt-3 rounded-xl border p-4'}>
             <h4 className="mb-3 text-sm font-bold">BAF · Finalización de instalaciones</h4>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {([{nombre:'Total',filas:[...ranking,...referidas]}, {nombre:'Propias',filas:ranking}, {nombre:'Referidas',filas:referidas}]).map(n=>{
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {([{nombre:'Vendedores',filas:ranking}, {nombre:'Gestores',filas:referidas}]).map(n=>{
                 const cargadas=n.filas.reduce((s,f)=>s+f.baf,0)
                 const finalizadas=n.filas.reduce((s,f)=>s+f.bafFinalizadas,0)
                 const ratio=cargadas?100*finalizadas/cargadas:null
@@ -809,13 +798,13 @@ export default function DashboardGestionClient({
             </div>
             <p className="mt-3 text-xs opacity-70">Referencia habitual: 85% de finalización. Las no finalizadas pueden incluir instalaciones pendientes. Cohorte por fecha de gestión.</p>
           </div>
-          <p className="mt-2 text-xs opacity-70">FWA pendiente de definición comercial; excluido de LN.</p>
+          <p className="mt-2 text-xs opacity-70">FWA excluido de LN. Solo se computan gestiones con responsable L1 identificado. Una venta puede generar producción para un vendedor y un gestor; los indicadores no se suman como ventas únicas.</p>
         </>}
       </section>
 
       <section className="mt-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-bold">Producción por vendedor</h3>
+          <h3 className="text-lg font-bold">Producción por función · Vendedores y Gestores</h3>
           <div className="flex flex-wrap gap-1">
             {(['comparativo','ranking','consolidado'] as const).map(v=><button key={v} type="button" aria-pressed={vistaRanking===v} onClick={()=>{setVistaRanking(v);localStorage.setItem('pgl-dashboard-ranking-vista',v)}} className={'rounded-lg border px-3 py-1.5 text-xs font-semibold '+(vistaRanking===v?'border-blue-600 bg-blue-600 text-white':control)}>{v.toUpperCase()}</button>)}
           </div>
@@ -826,14 +815,14 @@ export default function DashboardGestionClient({
           const asignadas=referidas.filter(f=>f.vendedor!=='SIN RESPONSABLE L1')
           const sinAsignar=referidas.filter(f=>f.vendedor==='SIN RESPONSABLE L1')
           if(vistaRanking==='comparativo') return <div className="space-y-3">
-            {[{titulo:'Ventas propias',filas:ranking,pendientes:[] as typeof ranking},{titulo:'Ventas referidas',filas:asignadas,pendientes:sinAsignar}].map(m=>{
+            {[{titulo:'Vendedores · Ventas propias',filas:ranking,pendientes:[] as typeof ranking},{titulo:'Gestores · Ventas de terceros',filas:asignadas,pendientes:sinAsignar}].map(m=>{
               const filas=[...m.filas].sort((a,b)=>ordenRanking==='vendedor'?nombre(a.vendedor).localeCompare(nombre(b.vendedor),'es'):b[ordenRanking]-a[ordenRanking]||nombre(a.vendedor).localeCompare(nombre(b.vendedor),'es'))
               return <div key={m.titulo} className={tarjeta+' overflow-hidden rounded-xl border'}>
                 <h4 className="px-3 py-2 text-sm font-bold">{m.titulo}</h4>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[600px] table-fixed text-xs">
                     <thead><tr>
-                      <th className="w-1/4 px-3 py-2 text-left"><button type="button" onClick={()=>setOrdenRanking('vendedor')}>Vendedor {ordenRanking==='vendedor'?'↑':''}</button></th>
+                      <th className="w-1/4 px-3 py-2 text-left"><button type="button" onClick={()=>setOrdenRanking('vendedor')}>{m.titulo.startsWith('Gestores')?'Gestor':'Vendedor'} {ordenRanking==='vendedor'?'↑':''}</button></th>
                       {columnas.map(n=><th key={n.clave} style={{backgroundColor:n.color,color:'#fff'}} className="px-2 py-2"><button type="button" className="w-full" onClick={()=>setOrdenRanking(n.clave)}>{n.nombre} {ordenRanking===n.clave?'↓':''}</button></th>)}
                     </tr></thead>
                     <tbody>
@@ -864,23 +853,24 @@ export default function DashboardGestionClient({
           const color=columnas.find(n=>n.clave===negocioRanking)?.color??'#095995'
           return <div className={tarjeta+' rounded-xl border p-3'}>
             <div className="mb-3 flex flex-wrap gap-1">{columnas.map(n=><button key={n.clave} type="button" aria-pressed={negocioRanking===n.clave} onClick={()=>setNegocioRanking(n.clave)} className={'rounded-md border px-3 py-1.5 text-xs font-bold '+(negocioRanking===n.clave?'text-white':control)} style={negocioRanking===n.clave?{backgroundColor:n.color,borderColor:n.color}:undefined}>{n.nombre}</button>)}</div>
-            <div className="mb-3 flex gap-4 text-xs"><span><i className="mr-1 inline-block h-2 w-3 rounded" style={{backgroundColor:color}}/>Propias</span><span><i className="mr-1 inline-block h-2 w-3 rounded bg-slate-400"/>Referidas</span></div>
+            <p className="mb-2 text-xs opacity-70">Producción por funciones; la suma representa ventas propias y gestiones, no ventas únicas.</p>
+            <div className="mb-3 flex gap-4 text-xs"><span><i className="mr-1 inline-block h-2 w-3 rounded" style={{backgroundColor:color}}/>Venta propia</span><span><i className="mr-1 inline-block h-2 w-3 rounded bg-slate-400"/>Gestión</span></div>
             <div className="space-y-1.5">{filas.map(f=><div key={f.nombre} className="grid grid-cols-[minmax(90px,1fr)_3fr_70px] items-center gap-2 text-xs">
               <span className="font-medium">{f.nombre}</span>
               <div className="flex h-5 overflow-hidden rounded" style={{width:(100*(f.propias+f.referidas)/max)+'%'}}>
-                {f.propias>0&&<div title={'Propias: '+f.propias} className="flex items-center justify-center text-white" style={{width:(100*f.propias/(f.propias+f.referidas))+'%',backgroundColor:color}}>{f.propias}</div>}
-                {f.referidas>0&&<div title={'Referidas: '+f.referidas} className="flex flex-1 items-center justify-center bg-slate-400 text-slate-950">{f.referidas}</div>}
+                {f.propias>0&&<div title={'Venta propia: '+f.propias} className="flex items-center justify-center text-white" style={{width:(100*f.propias/(f.propias+f.referidas))+'%',backgroundColor:color}}>{f.propias}</div>}
+                {f.referidas>0&&<div title={'Gestión: '+f.referidas} className="flex flex-1 items-center justify-center bg-slate-400 text-slate-950">{f.referidas}</div>}
               </div><span className="text-right font-bold tabular-nums">{f.propias+f.referidas}</span>
             </div>)}</div>
             {!filas.length&&<p className="text-xs opacity-70">Sin ventas en el período.</p>}
-            <div className="mt-3 flex flex-wrap justify-between gap-2 border-t pt-2 text-xs font-bold"><span>Propias: {filas.reduce((s,f)=>s+f.propias,0)}</span><span>Referidas: {filas.reduce((s,f)=>s+f.referidas,0)}</span><span>Total ranking: {filas.reduce((s,f)=>s+f.propias+f.referidas,0)}</span></div>
+            <div className="mt-3 flex flex-wrap justify-between gap-2 border-t pt-2 text-xs font-bold"><span>Venta propia: {filas.reduce((s,f)=>s+f.propias,0)}</span><span>Gestión: {filas.reduce((s,f)=>s+f.referidas,0)}</span><span>Total funciones: {filas.reduce((s,f)=>s+f.propias+f.referidas,0)}</span></div>
             {sinAsignar.length>0&&<p className="mt-2 text-xs opacity-70">Sin responsable L1 (fuera del ranking): {sinAsignar.reduce((s,f)=>s+f[negocioRanking],0)}</p>}
           </div>
         })())}
       </section>
       {vistaRanking==='ranking'&&<>
       <section className="mt-5">
-        <h3 className="text-lg font-bold">Ranking de ventas propias</h3>
+        <h3 className="text-lg font-bold">Ranking de Vendedores</h3>
         <p className="mb-3 text-xs opacity-70">Vendedores L1 · Ventas concretadas · Período seleccionado</p>
         {grupo && grupo !== 'L1' ? <p className="text-sm opacity-70">Este ranking corresponde exclusivamente al grupo L1.</p> : errorRanking ? <p className="text-sm text-red-500">{errorRanking}</p> : !ranking ? <p className="text-sm opacity-70">Consultando ranking…</p> : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -912,8 +902,8 @@ export default function DashboardGestionClient({
       </section>
 
       <section className="mt-5">
-        <h3 className="text-lg font-bold">Ranking de ventas referidas</h3>
-        <p className="mb-3 text-xs opacity-70">Responsables de gestión L1 · Vendedor externo a L1 · Período seleccionado</p>
+        <h3 className="text-lg font-bold">Ranking de Gestores</h3>
+        <p className="mb-3 text-xs opacity-70">Responsables de gestión L1 · Ventas de terceros y derivadas con responsable asignado · Período seleccionado</p>
         {errorReferidas ? <p className="text-sm text-red-500">{errorReferidas}</p> : !referidas ? <p className="text-sm opacity-70">Consultando ranking…</p> : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             {([{clave:'baf',nombre:'BAF CARGADAS',color:'#095995',fecha:'Fecha gestión'}, {clave:'bafFinalizadas',nombre:'BAF FINALIZADAS',color:'#095995',fecha:'Fecha gestión'}, {clave:'porta',nombre:'PORTABILIDAD',color:'#e7192c',fecha:'Fecha de portación'}, {clave:'ln',nombre:'LÍNEA NUEVA',color:'#7342d7',fecha:'Fecha carga STL'}] as const).map(n => {
@@ -935,7 +925,6 @@ export default function DashboardGestionClient({
                       <div className="h-full rounded-full" style={{width:(100*f[n.clave]/max)+'%',backgroundColor:n.color}}/>
                     </div>
                   </div>)}
-                  <p className="text-xs opacity-70">Sin responsable L1: {referidas.filter(f=>f.vendedor==='SIN RESPONSABLE L1').reduce((s,f)=>s+f[n.clave],0)}</p>
                   <p className="text-[10px] opacity-60">{n.fecha}{n.clave === 'baf' ? ' · Estado CARGADO · SDS informada' : n.clave === 'bafFinalizadas' ? ' · CARGADO · Claro FINALIZADA · SDS informada' : ' · FWA excluido'}</p>
                 </div>
               </div>
