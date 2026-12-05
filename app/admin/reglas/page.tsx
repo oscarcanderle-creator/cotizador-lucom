@@ -235,7 +235,7 @@ export default async function AdminReglasPage({
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Administrador'}
@@ -248,11 +248,11 @@ export default async function AdminReglasPage({
 
           <div>
 
-            <h2 className="text-2xl font-semibold text-gray-900">
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">
               Reglas Comerciales
             </h2>
 
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
               Modificá los valores comerciales sin tocar el código.
             </p>
 
@@ -260,7 +260,7 @@ export default async function AdminReglasPage({
 
           <a
             href="/admin"
-            className="text-sm text-gray-600 hover:text-gray-900"
+            className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:text-slate-100"
           >
             Volver al administrador
           </a>
@@ -273,7 +273,7 @@ export default async function AdminReglasPage({
             className={`rounded-lg px-4 py-2 text-sm font-semibold ${
               negocio === 'MASIVO'
                 ? 'bg-red-600 text-white'
-                : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:bg-slate-950'
             }`}
           >
             MASIVO
@@ -284,25 +284,25 @@ export default async function AdminReglasPage({
             className={`rounded-lg px-4 py-2 text-sm font-semibold ${
               negocio === 'PYME'
                 ? 'bg-red-600 text-white'
-                : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:bg-slate-950'
             }`}
           >
             PYME
           </a>
 
-          <span className="ml-2 text-sm text-gray-500">
-            Negocio actual: <strong className="text-gray-800">{negocio}</strong>
+          <span className="ml-2 text-sm text-gray-500 dark:text-slate-400">
+            Negocio actual: <strong className="text-gray-800 dark:text-slate-200">{negocio}</strong>
           </span>
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+        <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
           <span className="text-xs font-medium text-gray-500 dark:text-slate-300">Compañías vinculadas</span>
           <MarcasCompartidas />
           <MarcaCompania compania="PERSONAL" />
           <MarcaCompania compania="CLARO" />
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden">
 
           {ordenReglas.map(
             (regla, index) => {
@@ -321,7 +321,7 @@ export default async function AdminReglasPage({
                   className={
                     index === 0
                       ? 'p-4'
-                      : 'p-4 border-t border-gray-100'
+                      : 'p-4 border-t border-gray-100 dark:border-slate-700'
                   }
                 >
 
@@ -335,7 +335,7 @@ export default async function AdminReglasPage({
 
                     <div>
 
-                      <div className="font-semibold text-gray-900">
+                      <div className="font-semibold text-gray-900 dark:text-slate-100">
                         {regla.nombre}
                       </div>
 
@@ -343,14 +343,14 @@ export default async function AdminReglasPage({
 
                     <div>
 
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
                         Valor
                       </label>
 
                       <div className="flex items-center gap-2">
 
                         {unidad === '$' && (
-                          <span className="text-gray-500 font-medium">
+                          <span className="text-gray-500 dark:text-slate-400 font-medium">
                             $
                           </span>
                         )}
@@ -362,12 +362,12 @@ export default async function AdminReglasPage({
                           defaultValue={
                             regla.valor
                           }
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                         />
 
                         {unidad &&
                           unidad !== '$' && (
-                          <span className="text-sm text-gray-500 whitespace-nowrap">
+                          <span className="text-sm text-gray-500 dark:text-slate-400 whitespace-nowrap">
                             {unidad}
                           </span>
                         )}
@@ -376,7 +376,7 @@ export default async function AdminReglasPage({
 
                     </div>
 
-                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
 
                       <input
                         type="checkbox"
