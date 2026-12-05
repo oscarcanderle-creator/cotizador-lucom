@@ -1,3 +1,4 @@
+import { MarcasCompartidas, default as MarcaCompania } from '../../../components/admin/MarcaCompania'
 import { redirect } from 'next/navigation'
 
 import { revalidatePath } from 'next/cache'
@@ -647,9 +648,9 @@ export default async function AdminPreciosPage({
 
             <div className="hidden lg:grid grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_auto] gap-3 items-center px-4 py-3 bg-gray-50 dark:bg-slate-900 text-xs font-semibold text-gray-700 dark:text-slate-200">
               <span>Plan</span><span>Precio lista ($)</span>
-              <div><span className="text-blue-700 dark:text-sky-300">MOVISTAR</span> <span className="text-violet-700 dark:text-violet-300">TUENTI</span><div className="font-normal">Descuento % / Precio final</div></div>
-              <div><span className="text-cyan-700 dark:text-cyan-300">PERSONAL</span><div className="font-normal">Descuento % / Precio final</div></div>
-              <div><span className="text-red-700 dark:text-red-300">CLARO · LN</span><div className="font-normal">Descuento % / Precio final</div></div><span className="w-[70px]">Acción</span>
+              <div><MarcasCompartidas /><div className="font-normal">Descuento % / Precio final</div></div>
+              <div><MarcaCompania compania="PERSONAL" /><div className="font-normal">Descuento % / Precio final</div></div>
+              <div><MarcaCompania compania="CLARO" /><div className="font-normal">Línea nueva · Descuento % / Precio final</div></div><span className="w-[70px]">Acción</span>
             </div>
             {catalogoMovil.length === 0 && (
 
