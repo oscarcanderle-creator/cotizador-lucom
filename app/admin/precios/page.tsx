@@ -414,7 +414,7 @@ export default async function AdminPreciosPage({
 
       <div className="px-5 py-4 border-b border-gray-200 dark:border-slate-700">
 
-        <h3 className="font-semibold text-gray-900">{titulo}</h3>
+        <h3 className="font-semibold text-gray-900 dark:text-slate-100">{titulo}</h3>
 
       </div>
 
@@ -422,7 +422,7 @@ export default async function AdminPreciosPage({
 
         {items.length === 0 && (
 
-          <div className="p-5 text-sm text-gray-500">Sin productos cargados.</div>
+          <div className="p-5 text-sm text-gray-500 dark:text-slate-400">Sin productos cargados.</div>
 
         )}
 
@@ -436,7 +436,7 @@ export default async function AdminPreciosPage({
 
               <div>
 
-                <div className="text-xs text-gray-500">
+                <div className="text-xs text-gray-500 dark:text-slate-400">
 
                   {p.producto === 'DECODIFICADOR TV ADICIONAL'
 
@@ -446,7 +446,7 @@ export default async function AdminPreciosPage({
 
                 </div>
 
-                <div className="font-semibold text-gray-900">
+                <div className="font-semibold text-gray-900 dark:text-slate-100">
 
                   {p.producto === 'DECODIFICADOR TV ADICIONAL' && p.plan === 'NA'
 
@@ -456,11 +456,11 @@ export default async function AdminPreciosPage({
 
                 </div>
 
-                <div className="text-xs text-gray-400 mt-1">Cliente: {dinero(p.precio_cliente)}</div>
+                <div className="text-xs text-gray-400 dark:text-slate-400 mt-1">Cliente: {dinero(p.precio_cliente)}</div>
 
               </div>
 
-              <label className="text-xs text-gray-500">
+              <label className="text-xs text-gray-500 dark:text-slate-400">
 
                 Precio lista
 
@@ -468,11 +468,11 @@ export default async function AdminPreciosPage({
 
                   defaultValue={p.precio_lista ?? 0}
 
-                  className="mt-1 w-full border rounded-lg px-3 py-2 text-gray-900" />
+                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
-              <label className="text-xs text-gray-500">
+              <label className="text-xs text-gray-500 dark:text-slate-400">
 
                 Descuento %
 
@@ -480,11 +480,11 @@ export default async function AdminPreciosPage({
 
                   defaultValue={p.descuento_normal ?? ''}
 
-                  className="mt-1 w-full border rounded-lg px-3 py-2 text-gray-900" />
+                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
-              <label className="text-xs text-gray-500">
+              <label className="text-xs text-gray-500 dark:text-slate-400">
 
                 Orden
 
@@ -492,23 +492,23 @@ export default async function AdminPreciosPage({
 
                   defaultValue={p.orden ?? 0}
 
-                  className="mt-1 w-full border rounded-lg px-3 py-2 text-gray-900" />
+                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
-              <label className="text-xs text-gray-500">
+              <label className="text-xs text-gray-500 dark:text-slate-400">
 
                 Beneficios
 
                 <input name="beneficios" defaultValue={p.beneficios ?? ''}
 
-                  className="mt-1 w-full border rounded-lg px-3 py-2 text-gray-900" />
+                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
               <div className="flex items-center gap-3">
 
-                <label className="flex items-center gap-2 text-sm text-gray-700">
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
 
                   <input name="activo" type="checkbox" defaultChecked={p.activo} />
 
@@ -556,9 +556,9 @@ export default async function AdminPreciosPage({
 
           <div>
 
-            <h2 className="text-2xl font-semibold text-gray-900">Lista de Precios</h2>
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">Lista de Precios</h2>
 
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">
 
               Fuente maestra interna de precios, descuentos y beneficios.
 
@@ -570,7 +570,7 @@ export default async function AdminPreciosPage({
 
             {negocio === 'MASIVO' && <SincronizarGoogleSheets />}
 
-            <a href="/admin" className="text-sm text-gray-600 hover:text-gray-900">
+            <a href="/admin" className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:text-slate-100">
 
               Volver al administrador
 
@@ -592,7 +592,7 @@ export default async function AdminPreciosPage({
 
                 ? 'bg-red-600 text-white'
 
-                : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:bg-slate-950'
 
             }`}
 
@@ -612,7 +612,7 @@ export default async function AdminPreciosPage({
 
                 ? 'bg-red-600 text-white'
 
-                : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:bg-slate-950'
 
             }`}
 
@@ -622,9 +622,9 @@ export default async function AdminPreciosPage({
 
           </a>
 
-          <span className="ml-2 text-sm text-gray-500">
+          <span className="ml-2 text-sm text-gray-500 dark:text-slate-400">
 
-            Negocio actual: <strong className="text-gray-800">{negocio}</strong>
+            Negocio actual: <strong className="text-gray-800 dark:text-slate-200">{negocio}</strong>
 
           </span>
 
@@ -634,9 +634,9 @@ export default async function AdminPreciosPage({
 
           <div className="px-5 py-4 border-b border-gray-200 dark:border-slate-700">
 
-            <h3 className="font-semibold text-gray-900">Planes móviles</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-slate-100">Planes móviles</h3>
 
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-500 dark:text-slate-400 mt-1">
 
               Un único precio de lista por plan. Los descuentos se administran por modalidad y compañía.
 
@@ -654,7 +654,7 @@ export default async function AdminPreciosPage({
             </div>
             {catalogoMovil.length === 0 && (
 
-              <div className="p-5 text-sm text-gray-500">Sin planes móviles cargados.</div>
+              <div className="p-5 text-sm text-gray-500 dark:text-slate-400">Sin planes móviles cargados.</div>
 
             )}
 
@@ -705,24 +705,24 @@ export default async function AdminPreciosPage({
                     </div>
                     <label className="text-xs text-gray-600 dark:text-slate-300">
                       <span className="lg:sr-only">Precio lista</span>
-                      <input name="precio_lista" type="number" min="0" step="1" required defaultValue={plan.precio_lista ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
+                      <input name="precio_lista" type="number" min="0" step="1" required defaultValue={plan.precio_lista ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
                     </label>
-                    {soloLineaNueva ? <><div className="text-gray-400 text-center">—</div><div className="text-gray-400 text-center">—</div></> : <>
+                    {soloLineaNueva ? <><div className="text-gray-400 dark:text-slate-400 text-center">—</div><div className="text-gray-400 dark:text-slate-400 text-center">—</div></> : <>
                       <label className="text-xs text-gray-600 dark:text-slate-300">
                         <span className="lg:sr-only">Movistar / Tuenti %</span>
-                        <input name="movistar" type="number" min="0" max="100" step="0.01" required defaultValue={movistar?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
+                        <input name="movistar" type="number" min="0" max="100" step="0.01" required defaultValue={movistar?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
                         <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(movistar?.precio_cliente ?? null)}</div>
                         {movistar?.precio_cliente !== tuenti?.precio_cliente && <div className="text-amber-700 dark:text-amber-300">Tuenti: {dinero(tuenti?.precio_cliente ?? null)}</div>}
                       </label>
                       <label className="text-xs text-gray-600 dark:text-slate-300">
                         <span className="lg:sr-only">Personal %</span>
-                        <input name="personal" type="number" min="0" max="100" step="0.01" required defaultValue={personal?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
+                        <input name="personal" type="number" min="0" max="100" step="0.01" required defaultValue={personal?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
                         <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(personal?.precio_cliente ?? null)}</div>
                       </label>
                     </>}
                     <label className="text-xs text-gray-600 dark:text-slate-300">
                       <span className="lg:sr-only">Línea Nueva %</span>
-                      <input name="linea_nueva" type="number" min="0" max="100" step="0.01" required defaultValue={linea?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
+                      <input name="linea_nueva" type="number" min="0" max="100" step="0.01" required defaultValue={linea?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
                       <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(linea?.precio_cliente ?? null)}</div>
                     </label>
                     <button disabled={!completo} className="rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold px-3 py-2 text-xs">Guardar</button>
@@ -730,7 +730,7 @@ export default async function AdminPreciosPage({
 
                   {!completo && (
 
-                    <div className="mt-2 text-xs text-red-700">
+                    <div className="mt-2 text-xs text-red-700 dark:text-red-300">
 
                       {soloLineaNueva
                         ? 'Este plan no tiene una variante de Línea Nueva vinculada y no puede guardarse.'
@@ -748,21 +748,21 @@ export default async function AdminPreciosPage({
 
           </div>
 
-          <details className="border-t border-gray-200 p-4">
+          <details className="border-t border-gray-200 dark:border-slate-700 p-4">
 
-            <summary className="cursor-pointer font-medium text-red-700">+ Agregar plan móvil</summary>
+            <summary className="cursor-pointer font-medium text-red-700 dark:text-red-300">+ Agregar plan móvil</summary>
 
             <form action={crearPlanMovil} className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-3 mt-4">
 
-              <input name="nombre" required placeholder="Ej. 15GB" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+              <input name="nombre" required placeholder="Ej. 15GB" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-              <input name="precio_lista" required type="number" min="0" placeholder="Precio lista" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+              <input name="precio_lista" required type="number" min="0" placeholder="Precio lista" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-              <input name="movistar" required type="number" min="0" max="100" placeholder="Movistar / Tuenti %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+              <input name="movistar" required type="number" min="0" max="100" placeholder="Movistar / Tuenti %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-              <input name="personal" required type="number" min="0" max="100" placeholder="Personal %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+              <input name="personal" required type="number" min="0" max="100" placeholder="Personal %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-              <input name="linea_nueva" required type="number" min="0" max="100" placeholder="Línea Nueva %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+              <input name="linea_nueva" required type="number" min="0" max="100" placeholder="Línea Nueva %" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
               <button className="bg-red-600 text-white font-semibold rounded-lg px-4 py-2">Agregar</button>
 
@@ -790,9 +790,9 @@ export default async function AdminPreciosPage({
 
         <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 mt-5">
 
-          <h3 className="font-semibold text-gray-900">Agregar producto / pack</h3>
+          <h3 className="font-semibold text-gray-900 dark:text-slate-100">Agregar producto / pack</h3>
 
-          <p className="text-xs text-gray-500 mt-1 mb-4">
+          <p className="text-xs text-gray-500 dark:text-slate-400 mt-1 mb-4">
 
             Para IPTV, Deco, Packs TV, Packs Datos y Pack Datos FWA 5G.
 
@@ -800,15 +800,15 @@ export default async function AdminPreciosPage({
 
           <form action={crearGeneral} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
 
-            <input name="producto" required placeholder="Producto / categoría" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="producto" required placeholder="Producto / categoría" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-            <input name="origen" required placeholder="Origen" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="origen" required placeholder="Origen" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-            <input name="plan" required placeholder="Plan / nombre" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="plan" required placeholder="Plan / nombre" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-            <input name="precio_lista" required type="number" min="0" placeholder="Precio lista" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="precio_lista" required type="number" min="0" placeholder="Precio lista" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-            <input name="descuento_normal" type="number" min="0" max="100" placeholder="Descuento % (opcional)" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="descuento_normal" type="number" min="0" max="100" placeholder="Descuento % (opcional)" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
             <input name="beneficios" placeholder="Beneficios (opcional)" className="border rounded-lg px-3 py-2 lg:col-span-2" />
 
@@ -820,15 +820,15 @@ export default async function AdminPreciosPage({
 
         <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 mt-5">
 
-          <h3 className="font-semibold text-gray-900">Agregar plan Internet</h3>
+          <h3 className="font-semibold text-gray-900 dark:text-slate-100">Agregar plan Internet</h3>
 
           <form action={crearPlanBaf} className="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4">
 
-            <input name="nombre" required placeholder="Ej. 1000Mb" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="nombre" required placeholder="Ej. 1000Mb" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-            <input name="precio_lista" required type="number" min="0" placeholder="Precio lista" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="precio_lista" required type="number" min="0" placeholder="Precio lista" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
-            <input name="beneficios" placeholder="Beneficios" className="border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 placeholder:text-gray-400" />
+            <input name="beneficios" placeholder="Beneficios" className="border border-gray-300 rounded-lg px-3 py-2 bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 placeholder:text-gray-400 dark:text-slate-400" />
 
             <button className="bg-red-600 text-white font-semibold rounded-lg px-4 py-2">Agregar Internet</button>
 
