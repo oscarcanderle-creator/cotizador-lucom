@@ -82,6 +82,12 @@ const accesoGrupo =
     let filtros: ReturnType<typeof validarFiltros>
     try { filtros = validarFiltros(modoOpciones ? [] : body.filtros) }
     catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Filtros inválidos.' }, { status: 400 }) }
+    // Solo restringir anticipadamente cuando la expresión completa es AND.
+    // La autorización del perfil nunca se sustituye por un filtro del usuario.
+    const filtroGrupo = !modoOpciones && filtros.slice(1).every(f => f.union === 'AND')
+      ? filtros.find(f => f.campo === 'grupo_comercial' && f.operador === 'igual' && /^[A-Za-z0-9]{2}$/.test(f.valor))
+      : undefined
+    const grupoConsulta = accesoGlobal ? (filtroGrupo?.valor.toUpperCase() ?? null) : sigla
     const admin = createAdminClient()
     const camposOpciones = modoOpciones && Array.isArray(body.campos)
       ? CAMPOS_VENTAS.map(c => c.id).filter(id => body.campos.includes(id))
@@ -295,7 +301,7 @@ const accesoGrupo =
       examinadas < MAX_OPERACIONES_EXAMINADAS) {
       const cantidad = Math.min(TAMANO_LOTE, MAX_OPERACIONES_EXAMINADAS - examinadas)
       const { data: operaciones, error } = await admin.rpc('reportmaker_operaciones_imputadas_v1', {
-        p_desde: desde, p_hasta: hasta, p_sigla: accesoGlobal ? null : sigla,
+        p_desde: desde, p_hasta: hasta, p_sigla: grupoConsulta,
       })
         .order('fecha_hora', { ascending: false })
         .order('id_operacion', { ascending: true })
