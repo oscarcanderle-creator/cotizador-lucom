@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     if (!fechaValida(desde) || !fechaValida(hasta) || desde > hasta) return NextResponse.json({ error: 'Período inválido.' }, { status: 400 })
     const referidas = searchParams.get('modalidad') === 'referidas'
     const admin = createAdminClient()
-    const { data, error } = await admin.rpc('dashboard_ranking_ventas_v3', {
+    const { data, error } = await admin.rpc('dashboard_ranking_ventas_v5', {
       p_desde: desde,
       p_hasta: hasta,
       p_grupo: grupo,
