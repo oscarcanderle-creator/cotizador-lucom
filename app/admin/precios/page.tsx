@@ -667,6 +667,12 @@ export default async function AdminPreciosPage({
 
               )
 
+              // Se mantiene la variante Tuenti para verificar integridad y mostrar su precio.
+              // El descuento comercial se administra conjuntamente con Movistar.
+              const tuenti = filas.find(
+                (p) => p.producto === 'PORTABILIDAD' && p.origen === 'TUENTI'
+              )
+
               const linea = filas.find((p) => p.producto === 'LINEA NUEVA')
               const soloLineaNueva = plan.solo_linea_nueva === true
 
