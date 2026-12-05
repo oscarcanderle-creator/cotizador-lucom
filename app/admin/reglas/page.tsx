@@ -242,7 +242,7 @@ export default async function AdminReglasPage({
         actual="ADMIN"
       />
 
-      <div className="pgl-contenedor max-w-5xl mx-auto px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-4 sm:px-6">
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
 
@@ -295,117 +295,43 @@ export default async function AdminReglasPage({
           </span>
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-          <span className="text-xs font-medium text-gray-500 dark:text-slate-300">Compañías vinculadas</span>
-          <MarcasCompartidas />
-          <MarcaCompania compania="PERSONAL" />
-          <MarcaCompania compania="CLARO" />
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden">
-
-          {ordenReglas.map(
-            (regla, index) => {
-
-              const unidad =
-                unidadRegla(
-                  regla.codigo,
-                  regla.tipo
-                )
-
-              return (
-
-                <form
-                  key={regla.id}
-                  action={actualizarRegla}
-                  className={
-                    index === 0
-                      ? 'p-4'
-                      : 'p-4 border-t border-gray-100 dark:border-slate-700'
-                  }
-                >
-
-                  <input
-                    type="hidden"
-                    name="id"
-                    value={regla.id}
-                  />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_190px_auto_auto] gap-3 sm:items-center">
-
-                    <div>
-
-                      <div className="font-semibold text-gray-900 dark:text-slate-100">
-                        {regla.nombre}
-                      </div>
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
-                        Valor
-                      </label>
-
+        {[
+          { titulo: 'Portabilidad · Movistar / Tuenti', marca: <MarcasCompartidas />, filtro: (c: string) => /PORTA_(MOVISTAR|TUENTI)/.test(c) },
+          { titulo: 'Portabilidad · Personal', marca: <MarcaCompania compania="PERSONAL" />, filtro: (c: string) => /PORTA_PERSONAL/.test(c) },
+          { titulo: 'Línea Nueva', marca: <MarcaCompania compania="CLARO" />, filtro: (c: string) => /LINEA_NUEVA|(^|_)LN(_|$)/.test(c) },
+          { titulo: 'Convergencia', marca: <MarcaCompania compania="CLARO" />, filtro: (c: string) => c.includes('CONVERGENCIA') },
+          { titulo: 'Otros parámetros comerciales', marca: null, filtro: (c: string) => !/PORTA_(MOVISTAR|TUENTI|PERSONAL)|LINEA_NUEVA|(^|_)LN(_|$)|CONVERGENCIA/.test(c) },
+        ].map(grupo => {
+          const items = ordenReglas.filter(regla => grupo.filtro(regla.codigo))
+          if (!items.length) return null
+          return (
+            <section key={grupo.titulo} className="mb-4 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+              <header className="flex flex-wrap items-center gap-3 border-b border-gray-200 px-4 py-3 dark:border-slate-700">
+                {grupo.marca}
+                <h3 className="font-semibold text-gray-900 dark:text-white">{grupo.titulo}</h3>
+              </header>
+              <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map(regla => {
+                  const unidad = unidadRegla(regla.codigo, regla.tipo)
+                  return (
+                    <form key={regla.id} action={actualizarRegla} className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-900">
+                      <input type="hidden" name="id" value={regla.id} />
+                      <label htmlFor={'regla-' + regla.id} className="min-h-10 text-sm font-semibold text-gray-800 dark:text-slate-100">{regla.nombre}</label>
                       <div className="flex items-center gap-2">
-
-                        {unidad === '$' && (
-                          <span className="text-gray-500 dark:text-slate-400 font-medium">
-                            $
-                          </span>
-                        )}
-
-                        <input
-                          type="number"
-                          step="0.01"
-                          name="valor"
-                          defaultValue={
-                            regla.valor
-                          }
-                          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                        />
-
-                        {unidad &&
-                          unidad !== '$' && (
-                          <span className="text-sm text-gray-500 dark:text-slate-400 whitespace-nowrap">
-                            {unidad}
-                          </span>
-                        )}
-
+                        <input id={'regla-' + regla.id} type="number" step="0.01" name="valor" defaultValue={regla.valor} className="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xl font-bold tabular-nums text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
+                        <span className="text-xs text-gray-600 dark:text-slate-300">{unidad}</span>
                       </div>
-
-                    </div>
-
-                    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
-
-                      <input
-                        type="checkbox"
-                        name="activo"
-                        defaultChecked={
-                          regla.activo
-                        }
-                      />
-
-                      Activo
-
-                    </label>
-
-                    <button
-                      type="submit"
-                      className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg"
-                    >
-                      Guardar
-                    </button>
-
-                  </div>
-
-                </form>
-
-              )
-            }
-          )}
-
-        </div>
+                      <div className="mt-auto flex items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-slate-200"><input type="checkbox" name="activo" defaultChecked={regla.activo} /> Activo</label>
+                        <button type="submit" className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700">Guardar</button>
+                      </div>
+                    </form>
+                  )
+                })}
+              </div>
+            </section>
+          )
+        })}
 
       </div>
 
