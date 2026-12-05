@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '../../../utils/supabase/server'
 import AppHeader from '../../../components/AppHeader'
+import MarcaCompania, { MarcasCompartidas } from '../../../components/admin/MarcaCompania'
 
 function unidadRegla(
   codigo: string,
@@ -292,6 +293,13 @@ export default async function AdminReglasPage({
           <span className="ml-2 text-sm text-gray-500">
             Negocio actual: <strong className="text-gray-800">{negocio}</strong>
           </span>
+        </div>
+
+        <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+          <span className="text-xs font-medium text-gray-500 dark:text-slate-300">Compañías vinculadas</span>
+          <MarcasCompartidas />
+          <MarcaCompania compania="PERSONAL" />
+          <MarcaCompania compania="CLARO" />
         </div>
 
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
