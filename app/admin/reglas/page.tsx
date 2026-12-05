@@ -244,6 +244,12 @@ export default async function AdminReglasPage({
 
       <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-4 sm:px-6">
 
+        <nav aria-label="Administración comercial" className="mb-4 flex flex-wrap gap-2 border-b border-gray-200 pb-3 dark:border-slate-700">
+          <a href={'/admin/precios?negocio=' + negocio} className="rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200">Lista de Precios</a>
+          <a href={'/admin/reglas?negocio=' + negocio} aria-current="page" className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white">Reglas Comerciales</a>
+          <a href={'/admin/flash'} className="rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200">Promociones Flash</a>
+        </nav>
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
 
           <div>
