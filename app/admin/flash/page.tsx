@@ -386,7 +386,7 @@ export default async function AdminFlashPage() {
         actual="ADMIN"
       />
 
-      <div className="pgl-contenedor max-w-6xl mx-auto px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-4 sm:px-6">
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
 
@@ -422,7 +422,7 @@ export default async function AdminFlashPage() {
             Nueva promoción
           </h3>
 
-          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-950 p-2 dark:border-slate-700 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 p-2 dark:bg-slate-900">
             <MarcasCompartidas />
             <MarcaCompania compania="PERSONAL" />
             <span className="text-xs text-gray-500 dark:text-slate-400">Movistar y Tuenti comparten promociones.</span>
@@ -511,7 +511,7 @@ export default async function AdminFlashPage() {
                 defaultChecked
               />
 
-              Activa
+              Habilitada
 
             </label>
 
@@ -526,161 +526,49 @@ export default async function AdminFlashPage() {
 
         </form>
 
-        {/* PROMOCIONES EXISTENTES */}
-
-        <div className="space-y-4">
-
-          {promociones &&
-          promociones.length > 0 ? (
-
-            promociones.map(
-              (promo) => (
-
-                <form
-                  key={promo.id}
-                  action={
-                    actualizarPromocion
-                  }
-                  className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5"
-                >
-
-                  <input
-                    type="hidden"
-                    name="id"
-                    value={promo.id}
-                  />
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_120px_1fr_1fr_auto] gap-3 items-end">
-
-                    <div>
-
-                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
-                        Origen
-                      </label>
-
-                      <select
-                        name="origen"
-                        defaultValue={
-                          promo.origen
-                        }
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                      >
-                        <option value="PERSONAL">
-                          Personal
-                        </option>
-
-                        <option value="MOVISTAR">Movistar (también Tuenti)</option>
-                <option value="TUENTI">Tuenti (también Movistar)</option>
-                      </select>
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
-                        %
-                      </label>
-
-                      <input
-                        type="number"
-                        name="porcentaje"
-                        min="0"
-                        max="100"
-                        step="0.01"
-                        defaultValue={
-                          promo.porcentaje
-                        }
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                      />
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
-                        Desde
-                      </label>
-
-                      <input
-                        type="datetime-local"
-                        name="fecha_desde"
-                        defaultValue={
-                          fechaParaInput(
-                            promo.fecha_desde
-                          )
-                        }
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                      />
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-xs text-gray-500 dark:text-slate-400 mb-1">
-                        Hasta
-                      </label>
-
-                      <input
-                        type="datetime-local"
-                        name="fecha_hasta"
-                        defaultValue={
-                          fechaParaInput(
-                            promo.fecha_hasta
-                          )
-                        }
-                        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                      />
-
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg"
-                    >
-                      Guardar
-                    </button>
-
+        <h3 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Promociones registradas</h3>
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {(promociones ?? []).map(promo => {
+            const ahora = Date.now()
+            const estado = !promo.activo ? 'Desactivada' : ahora < new Date(promo.fecha_desde).getTime() ? 'Programada' : ahora >= new Date(promo.fecha_hasta).getTime() ? 'Vencida' : 'Vigente'
+            const color = estado === 'Vigente' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : estado === 'Programada' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'bg-gray-100 text-gray-600 dark:bg-slate-700 dark:text-slate-200'
+            const campo = 'w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
+            return (
+              <form key={promo.id} action={actualizarPromocion} className="rounded-xl border border-gray-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
+                <input type="hidden" name="id" value={promo.id} />
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  {origenComercial(promo.origen) === 'MOVISTAR' ? <MarcasCompartidas /> : promo.origen === 'PERSONAL' ? <MarcaCompania compania="PERSONAL" /> : <span>{promo.origen}</span>}
+                  <span className={'rounded-md px-2 py-1 text-xs font-semibold ' + color}>{estado}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs text-gray-600 dark:text-slate-300">Compañía
+                    <select name="origen" defaultValue={promo.origen} className={campo}>
+                      <option value="PERSONAL">Personal</option>
+                      <option value="MOVISTAR">Movistar (también Tuenti)</option>
+                      <option value="TUENTI">Tuenti (también Movistar)</option>
+                    </select>
+                  </label>
+                  <label className="text-xs text-gray-600 dark:text-slate-300">Descuento %
+                    <input name="porcentaje" type="number" min="0" max="100" step="0.01" defaultValue={promo.porcentaje} className={campo + ' font-bold text-lg'} />
+                  </label>
+                  <label className="col-span-2 sm:col-span-1 text-xs text-gray-600 dark:text-slate-300">Desde
+                    <input type="datetime-local" name="fecha_desde" defaultValue={fechaParaInput(promo.fecha_desde)} className={campo} />
+                  </label>
+                  <label className="col-span-2 sm:col-span-1 text-xs text-gray-600 dark:text-slate-300">Hasta
+                    <input type="datetime-local" name="fecha_hasta" defaultValue={fechaParaInput(promo.fecha_hasta)} className={campo} />
+                  </label>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-slate-200"><input type="checkbox" name="activo" defaultChecked={promo.activo} /> Habilitada</label>
+                  <div className="flex gap-2">
+                    <button type="submit" formAction={eliminarPromocion} className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-800 dark:text-red-300">Eliminar</button>
+                    <button type="submit" className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700">Guardar</button>
                   </div>
-
-                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
-                    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
-
-                      <input
-                        type="checkbox"
-                        name="activo"
-                        defaultChecked={
-                          promo.activo
-                        }
-                      />
-
-                      Activa
-
-                    </label>
-
-                    <button
-                      type="submit"
-                      formAction={eliminarPromocion}
-                      className="rounded-lg border border-red-200 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      Eliminar
-                    </button>
-
-                  </div>
-
-                </form>
-
-              )
+                </div>
+              </form>
             )
-
-          ) : (
-
-            <div className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-8 text-center text-gray-500 dark:text-slate-400">
-              No hay promociones Flash cargadas.
-            </div>
-
-          )}
-
+          })}
+          {!promociones?.length && <p className="text-sm text-gray-500 dark:text-slate-400">No hay promociones Flash cargadas.</p>}
         </div>
 
       </div>
