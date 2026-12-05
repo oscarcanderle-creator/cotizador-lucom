@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import Link from 'next/link'
 
 import CerrarSesion from '../app/CerrarSesion'
 
@@ -69,6 +70,7 @@ export default function AppHeader({
             variante="rojo"
             puedeGestionarVentas={puedeGestionarVentas}
             modo="mobile-trigger"
+            adminEnAvatar
           />
 
           <div className="relative h-12 w-12 shrink-0">
@@ -100,9 +102,13 @@ export default function AppHeader({
           <AnchoToggle />
           <ThemeToggle />
 
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm">
-            {iniciales(usuario)}
-          </div>
+          {rol === 'ADMIN' ? (
+              <Link href="/admin" title="Administración" aria-label="Abrir panel de Administración" aria-current={actual === 'ADMIN' ? 'page' : undefined} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm transition-shadow hover:ring-2 hover:ring-white/60 focus-visible:ring-2 focus-visible:ring-white ${actual === 'ADMIN' ? 'ring-2 ring-white ring-offset-2 ring-offset-red-700' : ''}`}>
+                {iniciales(usuario)}
+              </Link>
+            ) : (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm">{iniciales(usuario)}</div>
+            )}
         </div>
 
         {/* Escritorio desde 1400 px */}
@@ -148,6 +154,7 @@ export default function AppHeader({
               variante="rojo"
               puedeGestionarVentas={puedeGestionarVentas}
               modo="desktop"
+            adminEnAvatar
             />
           </div>
 
@@ -157,9 +164,13 @@ export default function AppHeader({
           <ThemeToggle />
             <div className="h-10 w-px bg-white/30" />
 
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm min-[1800px]:h-11 min-[1800px]:w-11 min-[1800px]:text-sm">
-              {iniciales(usuario)}
-            </div>
+            {rol === 'ADMIN' ? (
+              <Link href="/admin" title="Administración" aria-label="Abrir panel de Administración" aria-current={actual === 'ADMIN' ? 'page' : undefined} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm min-[1800px]:h-11 min-[1800px]:w-11 min-[1800px]:text-sm transition-shadow hover:ring-2 hover:ring-white/60 focus-visible:ring-2 focus-visible:ring-white ${actual === 'ADMIN' ? 'ring-2 ring-white ring-offset-2 ring-offset-red-700' : ''}`}>
+                {iniciales(usuario)}
+              </Link>
+            ) : (
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm min-[1800px]:h-11 min-[1800px]:w-11 min-[1800px]:text-sm">{iniciales(usuario)}</div>
+            )}
 
             <div className="hidden max-w-[190px] leading-tight min-[1800px]:block">
               <div className="truncate text-sm font-bold text-white">
