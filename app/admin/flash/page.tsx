@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '../../../utils/supabase/server'
 import AppHeader from '../../../components/AppHeader'
+import MarcaCompania, { MarcasCompartidas } from '../../../components/admin/MarcaCompania'
 
 function fechaArgentinaParaDB(valor: string) {
   /*
@@ -420,6 +421,12 @@ export default async function AdminFlashPage() {
           <h3 className="font-semibold text-gray-900 mb-4">
             Nueva promoción
           </h3>
+
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-2 dark:border-slate-700 dark:bg-slate-900">
+            <MarcasCompartidas />
+            <MarcaCompania compania="PERSONAL" />
+            <span className="text-xs text-gray-500 dark:text-slate-400">Movistar y Tuenti comparten promociones.</span>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
 
