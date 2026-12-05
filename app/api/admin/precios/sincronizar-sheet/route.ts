@@ -1,3 +1,4 @@
+import { origenComercial } from '../../../../../lib/cotizador/origenComercial'
 import { NextResponse } from 'next/server'
 import { google } from 'googleapis'
 import { createClient } from '../../../../../utils/supabase/server'
@@ -84,7 +85,7 @@ function obtenerFlashVigente(
   return promociones
     .filter((promo) => {
       if (!promo.activo) return false
-      if (normalizar(promo.origen) !== normalizar(origen)) return false
+      if (origenComercial(promo.origen) !== origenComercial(origen)) return false
 
       const desde = new Date(promo.fecha_desde)
       const hasta = new Date(promo.fecha_hasta)

@@ -258,7 +258,7 @@ export default async function AdminPreciosPage({
 
       p_desc_personal: n(formData.get('personal')),
 
-      p_desc_tuenti: n(formData.get('tuenti')),
+      p_desc_tuenti: n(formData.get('movistar')),
 
       p_desc_linea_nueva: n(formData.get('linea_nueva')),
 
@@ -667,12 +667,6 @@ export default async function AdminPreciosPage({
 
               )
 
-              const tuenti = filas.find(
-
-                (p) => p.producto === 'PORTABILIDAD' && p.origen === 'TUENTI'
-
-              )
-
               const linea = filas.find((p) => p.producto === 'LINEA NUEVA')
               const soloLineaNueva = plan.solo_linea_nueva === true
 
@@ -740,7 +734,7 @@ export default async function AdminPreciosPage({
                       <>
                         <label className="text-xs text-gray-500 xl:w-32">
 
-                          Movistar %
+                          Movistar / Tuenti %
 
                           <input
 
@@ -790,31 +784,7 @@ export default async function AdminPreciosPage({
 
                         </label>
 
-                        <label className="text-xs text-gray-500 xl:w-32">
-
-                          Tuenti %
-
-                          <input
-
-                            name="tuenti"
-
-                            type="number"
-
-                            min="0"
-
-                            max="100"
-
-                            step="0.01"
-
-                            required
-
-                            defaultValue={tuenti?.descuento_normal ?? 0}
-
-                            className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900"
-
-                          />
-
-                        </label>
+                        
                       </>
                     )}
 

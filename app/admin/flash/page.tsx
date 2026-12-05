@@ -1,3 +1,4 @@
+import { origenComercial } from '../../../lib/cotizador/origenComercial'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '../../../utils/supabase/server'
@@ -125,10 +126,7 @@ export default async function AdminFlashPage() {
     const { supabase } =
       await validarAdmin()
 
-    const origen =
-      String(
-        formData.get('origen') ?? ''
-      )
+    const origen = origenComercial(String(formData.get('origen') ?? ''))
 
     const porcentaje =
       Number(
@@ -149,7 +147,7 @@ export default async function AdminFlashPage() {
       formData.get('activo') === 'on'
 
     if (
-      !origen ||
+      !['PERSONAL', 'MOVISTAR'].includes(origen) ||
       !fechaDesde ||
       !fechaHasta ||
       !Number.isFinite(porcentaje)
@@ -288,10 +286,7 @@ export default async function AdminFlashPage() {
         formData.get('id')
       )
 
-    const origen =
-      String(
-        formData.get('origen') ?? ''
-      )
+    const origen = origenComercial(String(formData.get('origen') ?? ''))
 
     const porcentaje =
       Number(
@@ -313,7 +308,7 @@ export default async function AdminFlashPage() {
 
     if (
       !id ||
-      !origen ||
+      !['PERSONAL', 'MOVISTAR'].includes(origen) ||
       !fechaDesde ||
       !fechaHasta ||
       !Number.isFinite(porcentaje)
@@ -443,9 +438,8 @@ export default async function AdminFlashPage() {
                   Personal
                 </option>
 
-                <option value="MOVISTAR">
-                  Movistar
-                </option>
+                <option value="MOVISTAR">Movistar (también Tuenti)</option>
+                <option value="TUENTI">Tuenti (también Movistar)</option>
               </select>
 
             </div>
@@ -568,9 +562,8 @@ export default async function AdminFlashPage() {
                           Personal
                         </option>
 
-                        <option value="MOVISTAR">
-                          Movistar
-                        </option>
+                        <option value="MOVISTAR">Movistar (también Tuenti)</option>
+                <option value="TUENTI">Tuenti (también Movistar)</option>
                       </select>
 
                     </div>
