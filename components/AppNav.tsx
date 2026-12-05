@@ -41,6 +41,7 @@ type Props = {
   puedeGestionarVentas?: boolean
 
   modo?: 'desktop' | 'mobile-trigger'
+  adminEnAvatar?: boolean
 
 }
 
@@ -195,7 +196,7 @@ function esVentanaAuxiliar(key: Actual) {
 
 }
 
-export default function AppNav({ rol, actual, variante = 'rojo', puedeGestionarVentas = false, modo = 'desktop' }: Props) {
+export default function AppNav({ rol, actual, variante = 'rojo', puedeGestionarVentas = false, modo = 'desktop', adminEnAvatar = false }: Props) {
 
   const [abierto, setAbierto] = useState(false)
 
@@ -276,6 +277,7 @@ export default function AppNav({ rol, actual, variante = 'rojo', puedeGestionarV
   }, [rol])
 
   const visibles = items.filter((item) => {
+    if (adminEnAvatar && item.key === 'ADMIN') return false
 
     const rolPermitido = item.roles.some((permitido) => permitido === rol)
 
