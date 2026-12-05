@@ -724,19 +724,19 @@ export default async function AdminPreciosPage({
                       <label className="text-xs text-gray-600 dark:text-slate-300">
                         <span className="lg:sr-only">Movistar / Tuenti %</span>
                         <input name="movistar" type="number" min="0" max="100" step="0.01" required defaultValue={movistar?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
-                        <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(movistar?.precio_cliente ?? null)}</div>
+                        <div className="mt-1 text-lg leading-tight font-bold tabular-nums text-gray-900 dark:text-white">{dinero(movistar?.precio_cliente ?? null)}</div>
                         {movistar?.precio_cliente !== tuenti?.precio_cliente && <div className="text-amber-700 dark:text-amber-300">Tuenti: {dinero(tuenti?.precio_cliente ?? null)}</div>}
                       </label>
                       <label className="text-xs text-gray-600 dark:text-slate-300">
                         <span className="lg:sr-only">Personal %</span>
                         <input name="personal" type="number" min="0" max="100" step="0.01" required defaultValue={personal?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
-                        <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(personal?.precio_cliente ?? null)}</div>
+                        <div className="mt-1 text-lg leading-tight font-bold tabular-nums text-gray-900 dark:text-white">{dinero(personal?.precio_cliente ?? null)}</div>
                       </label>
                     </>}
                     <label className="text-xs text-gray-600 dark:text-slate-300">
                       <span className="lg:sr-only">Línea Nueva %</span>
                       <input name="linea_nueva" type="number" min="0" max="100" step="0.01" required defaultValue={linea?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white dark:bg-slate-800 px-2 py-1.5 text-sm text-gray-900 dark:text-slate-100 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
-                      <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(linea?.precio_cliente ?? null)}</div>
+                      <div className="mt-1 text-lg leading-tight font-bold tabular-nums text-gray-900 dark:text-white">{dinero(linea?.precio_cliente ?? null)}</div>
                     </label>
                     <button disabled={!completo} className="rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold px-3 py-2 text-xs">Guardar</button>
                   </div>
