@@ -408,31 +408,14 @@ export default async function AdminPreciosPage({
 
   }
 
-  const seccion = (titulo: string, items: Producto[]) => (
+  const esHistorico = (p: Producto) => !p.activo && /PRODUCTO HIST[ÓO]RICO|NO COMERCIALIZAR/i.test(p.beneficios ?? '')
 
-    <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden">
-
-      <div className="px-5 py-4 border-b border-gray-200 dark:border-slate-700">
-
-        <h3 className="font-semibold text-gray-900 dark:text-slate-100">{titulo}</h3>
-
-      </div>
-
-      <div className="divide-y divide-gray-100 dark:divide-slate-700">
-
-        {items.length === 0 && (
-
-          <div className="p-5 text-sm text-gray-500 dark:text-slate-400">Sin productos cargados.</div>
-
-        )}
-
-        {items.map((p) => (
-
-          <form key={p.id} action={guardarProducto} className="p-4">
+  const filaProducto = (p: Producto) => (
+    <form key={p.id} action={guardarProducto} className="px-4 py-2">
 
             <input type="hidden" name="id" value={p.id} />
 
-            <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_150px_120px_90px_1.5fr_auto] gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_.8fr_.55fr_1.8fr_170px] gap-3 items-center">
 
               <div>
 
@@ -456,53 +439,53 @@ export default async function AdminPreciosPage({
 
                 </div>
 
-                <div className="text-xs text-gray-400 dark:text-slate-400 mt-1">Cliente: {dinero(p.precio_cliente)}</div>
+                <div className="text-xs font-semibold text-gray-600 dark:text-slate-300 mt-1">Cliente: {dinero(p.precio_cliente)}</div>
 
               </div>
 
               <label className="text-xs text-gray-500 dark:text-slate-400">
 
-                Precio lista
+                <span className="lg:sr-only">Precio lista</span>
 
                 <input name="precio_lista" type="number" min="0" step="1"
 
                   defaultValue={p.precio_lista ?? 0}
 
-                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
+                  className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
               <label className="text-xs text-gray-500 dark:text-slate-400">
 
-                Descuento %
+                <span className="lg:sr-only">Descuento %</span>
 
                 <input name="descuento_normal" type="number" min="0" max="100" step="0.01"
 
                   defaultValue={p.descuento_normal ?? ''}
 
-                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
+                  className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
               <label className="text-xs text-gray-500 dark:text-slate-400">
 
-                Orden
+                <span className="lg:sr-only">Orden</span>
 
                 <input name="orden" type="number" min="0" step="1"
 
                   defaultValue={p.orden ?? 0}
 
-                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
+                  className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
               <label className="text-xs text-gray-500 dark:text-slate-400">
 
-                Beneficios
+                <span className="lg:sr-only">Beneficios</span>
 
                 <input name="beneficios" defaultValue={p.beneficios ?? ''}
 
-                  className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
+                  className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
 
               </label>
 
@@ -516,7 +499,7 @@ export default async function AdminPreciosPage({
 
                 </label>
 
-                <button className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg">
+                <button className="bg-red-600 hover:bg-red-700 text-white font-semibold px-3 py-2 rounded-md text-xs">
 
                   Guardar
 
@@ -527,14 +510,44 @@ export default async function AdminPreciosPage({
             </div>
 
           </form>
-
-        ))}
-
-      </div>
-
-    </section>
-
   )
+
+  const seccion = (titulo: string, items: Producto[]) => {
+    const actuales = items.filter(p => !esHistorico(p))
+    const historicos = items.filter(esHistorico)
+    const encabezado = (
+      <div className="hidden lg:grid grid-cols-[1.2fr_1fr_.8fr_.55fr_1.8fr_170px] gap-3 items-center px-4 py-2 bg-gray-50 dark:bg-slate-900 text-xs font-semibold text-gray-700 dark:text-slate-200">
+        <span>Producto / plan</span><span>Precio lista ($)</span><span>Descuento %</span><span>Orden</span><span>Beneficios</span><span>Estado / acción</span>
+      </div>
+    )
+    return (
+      <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 dark:border-slate-700">
+          <MarcaCompania compania="CLARO" compacta />
+          <h3 className="font-semibold text-gray-900 dark:text-slate-100">{titulo}</h3>
+        </div>
+        {actuales.length > 0 ? (
+          <div className="divide-y divide-gray-100 dark:divide-slate-700">
+            {encabezado}
+            {actuales.map(filaProducto)}
+          </div>
+        ) : (
+          <div className="px-4 py-3 text-sm text-gray-500 dark:text-slate-400">Sin productos actuales cargados.</div>
+        )}
+        {historicos.length > 0 && (
+          <details className="border-t border-gray-200 dark:border-slate-700">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-600 dark:text-slate-300">
+              Productos históricos ({historicos.length})
+            </summary>
+            <div className="divide-y divide-gray-100 dark:divide-slate-700">
+              {encabezado}
+              {historicos.map(filaProducto)}
+            </div>
+          </details>
+        )}
+      </section>
+    )
+  }
 
   return (
 
@@ -646,7 +659,7 @@ export default async function AdminPreciosPage({
 
           <div className="divide-y divide-gray-100 dark:divide-slate-700">
 
-            <div className="hidden lg:grid grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_auto] gap-3 items-center px-4 py-3 bg-gray-50 dark:bg-slate-900 text-xs font-semibold text-gray-700 dark:text-slate-200">
+            <div className="hidden lg:grid grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_90px] gap-3 items-center px-4 py-3 bg-gray-50 dark:bg-slate-900 text-xs font-semibold text-gray-700 dark:text-slate-200">
               <span>Plan</span><span>Precio lista ($)</span>
               <div><MarcasCompartidas /><div className="font-normal">Descuento % / Precio final</div></div>
               <div><MarcaCompania compania="PERSONAL" /><div className="font-normal">Descuento % / Precio final</div></div>
@@ -697,7 +710,7 @@ export default async function AdminPreciosPage({
 
                   <input type="hidden" name="catalogo_plan_id" value={plan.id} />
 
-                  <div className="grid grid-cols-2 gap-3 items-center lg:grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_auto]">
+                  <div className="grid grid-cols-2 gap-3 items-center lg:grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_90px]">
                     <div>
                       <div className="font-bold text-gray-900 dark:text-slate-100">{plan.nombre}</div>
                       {soloLineaNueva && <div className="text-xs text-blue-700 dark:text-blue-300">Solo LN · requiere módem</div>}
