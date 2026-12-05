@@ -409,15 +409,15 @@ export default async function AdminPreciosPage({
 
   const seccion = (titulo: string, items: Producto[]) => (
 
-    <section className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+    <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden">
 
-      <div className="px-5 py-4 border-b border-gray-200">
+      <div className="px-5 py-4 border-b border-gray-200 dark:border-slate-700">
 
         <h3 className="font-semibold text-gray-900">{titulo}</h3>
 
       </div>
 
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-gray-100 dark:divide-slate-700">
 
         {items.length === 0 && (
 
@@ -537,7 +537,7 @@ export default async function AdminPreciosPage({
 
   return (
 
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
 
       <AppHeader
 
@@ -549,7 +549,7 @@ export default async function AdminPreciosPage({
 
       />
 
-      <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-6 sm:p-8">
+      <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-4 sm:px-6">
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
 
@@ -629,11 +629,11 @@ export default async function AdminPreciosPage({
 
         </div>
 
-        <section className="bg-white border border-gray-200 rounded-xl overflow-hidden mb-5">
+        <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl overflow-hidden mb-5">
 
-          <div className="px-5 py-4 border-b border-gray-200">
+          <div className="px-5 py-4 border-b border-gray-200 dark:border-slate-700">
 
-            <h3 className="font-semibold text-gray-900">Planes Móvil</h3>
+            <h3 className="font-semibold text-gray-900">Planes móviles</h3>
 
             <p className="text-xs text-gray-500 mt-1">
 
@@ -643,8 +643,14 @@ export default async function AdminPreciosPage({
 
           </div>
 
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-gray-100 dark:divide-slate-700">
 
+            <div className="hidden lg:grid grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_auto] gap-3 items-center px-4 py-3 bg-gray-50 dark:bg-slate-900 text-xs font-semibold text-gray-700 dark:text-slate-200">
+              <span>Plan</span><span>Precio lista ($)</span>
+              <div><span className="text-blue-700 dark:text-sky-300">MOVISTAR</span> <span className="text-violet-700 dark:text-violet-300">TUENTI</span><div className="font-normal">Descuento % / Precio final</div></div>
+              <div><span className="text-cyan-700 dark:text-cyan-300">PERSONAL</span><div className="font-normal">Descuento % / Precio final</div></div>
+              <div><span className="text-red-700 dark:text-red-300">CLARO · LN</span><div className="font-normal">Descuento % / Precio final</div></div><span className="w-[70px]">Acción</span>
+            </div>
             {catalogoMovil.length === 0 && (
 
               <div className="p-5 text-sm text-gray-500">Sin planes móviles cargados.</div>
@@ -685,169 +691,40 @@ export default async function AdminPreciosPage({
                 <form
                   key={plan.id}
                   action={soloLineaNueva ? guardarPlanSoloLineaNueva : guardarPlanMovil}
-                  className="p-5"
+                  className="px-4 py-2"
                 >
 
                   <input type="hidden" name="catalogo_plan_id" value={plan.id} />
 
-                  <div className="flex flex-col xl:flex-row xl:items-end gap-4">
-
-                    <div className="xl:w-28">
-
-                      <div className="text-xs text-gray-500">Plan</div>
-
-                      <div className="text-lg font-semibold text-gray-900">{plan.nombre}</div>
-
-                      {soloLineaNueva && (
-                        <div className="mt-1 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-                          Solo Línea Nueva · requiere módem
-                        </div>
-                      )}
-
-                      {!plan.activo && (
-
-                        <div className="text-xs text-amber-700 mt-1">Plan inactivo</div>
-
-                      )}
-
+                  <div className="grid grid-cols-2 gap-3 items-center lg:grid-cols-[1.1fr_1fr_1.4fr_1.2fr_1.2fr_auto]">
+                    <div>
+                      <div className="font-bold text-gray-900 dark:text-slate-100">{plan.nombre}</div>
+                      {soloLineaNueva && <div className="text-xs text-blue-700 dark:text-blue-300">Solo LN · requiere módem</div>}
+                      {!plan.activo && <div className="text-xs text-amber-700 dark:text-amber-300">Inactivo</div>}
                     </div>
-
-                    <label className="text-xs text-gray-500 xl:w-40">
-
-                      Precio lista
-
-                      <input
-
-                        name="precio_lista"
-
-                        type="number"
-
-                        min="0"
-
-                        step="1"
-
-                        required
-
-                        defaultValue={plan.precio_lista ?? 0}
-
-                        className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900"
-
-                      />
-
+                    <label className="text-xs text-gray-600 dark:text-slate-300">
+                      <span className="lg:sr-only">Precio lista</span>
+                      <input name="precio_lista" type="number" min="0" step="1" required defaultValue={plan.precio_lista ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
                     </label>
-
-                    {!soloLineaNueva && (
-                      <>
-                        <label className="text-xs text-gray-500 xl:w-32">
-
-                          Movistar / Tuenti %
-
-                          <input
-
-                            name="movistar"
-
-                            type="number"
-
-                            min="0"
-
-                            max="100"
-
-                            step="0.01"
-
-                            required
-
-                            defaultValue={movistar?.descuento_normal ?? 0}
-
-                            className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900"
-
-                          />
-
-                        </label>
-
-                        <label className="text-xs text-gray-500 xl:w-32">
-
-                          Personal %
-
-                          <input
-
-                            name="personal"
-
-                            type="number"
-
-                            min="0"
-
-                            max="100"
-
-                            step="0.01"
-
-                            required
-
-                            defaultValue={personal?.descuento_normal ?? 0}
-
-                            className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900"
-
-                          />
-
-                        </label>
-
-                        
-                      </>
-                    )}
-
-                    <label className="text-xs text-gray-500 xl:w-36">
-
-                      Línea Nueva %
-
-                      <input
-
-                        name="linea_nueva"
-
-                        type="number"
-
-                        min="0"
-
-                        max="100"
-
-                        step="0.01"
-
-                        required
-
-                        defaultValue={linea?.descuento_normal ?? 0}
-
-                        className="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900"
-
-                      />
-
+                    {soloLineaNueva ? <><div className="text-gray-400 text-center">—</div><div className="text-gray-400 text-center">—</div></> : <>
+                      <label className="text-xs text-gray-600 dark:text-slate-300">
+                        <span className="lg:sr-only">Movistar / Tuenti %</span>
+                        <input name="movistar" type="number" min="0" max="100" step="0.01" required defaultValue={movistar?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
+                        <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(movistar?.precio_cliente ?? null)}</div>
+                        {movistar?.precio_cliente !== tuenti?.precio_cliente && <div className="text-amber-700 dark:text-amber-300">Tuenti: {dinero(tuenti?.precio_cliente ?? null)}</div>}
+                      </label>
+                      <label className="text-xs text-gray-600 dark:text-slate-300">
+                        <span className="lg:sr-only">Personal %</span>
+                        <input name="personal" type="number" min="0" max="100" step="0.01" required defaultValue={personal?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
+                        <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(personal?.precio_cliente ?? null)}</div>
+                      </label>
+                    </>}
+                    <label className="text-xs text-gray-600 dark:text-slate-300">
+                      <span className="lg:sr-only">Línea Nueva %</span>
+                      <input name="linea_nueva" type="number" min="0" max="100" step="0.01" required defaultValue={linea?.descuento_normal ?? 0} className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100"/>
+                      <div className="mt-1 font-semibold text-gray-900 dark:text-slate-100">{dinero(linea?.precio_cliente ?? null)}</div>
                     </label>
-
-                    <button
-
-                      disabled={!completo}
-
-                      className="bg-red-600 hover:bg-red-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-semibold px-4 py-2 rounded-lg whitespace-nowrap"
-
-                    >
-
-                      Guardar plan
-
-                    </button>
-
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500">
-
-                    {!soloLineaNueva && (
-                      <>
-                        <span>Movistar: {dinero(movistar?.precio_cliente ?? null)}</span>
-
-                        <span>Personal: {dinero(personal?.precio_cliente ?? null)}</span>
-
-                        <span>Tuenti: {dinero(tuenti?.precio_cliente ?? null)}</span>
-                      </>
-                    )}
-
-                    <span>Línea Nueva: {dinero(linea?.precio_cliente ?? null)}</span>
-
+                    <button disabled={!completo} className="rounded-md bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold px-3 py-2 text-xs">Guardar</button>
                   </div>
 
                   {!completo && (
@@ -910,7 +787,7 @@ export default async function AdminPreciosPage({
 
         </div>
 
-        <section className="bg-white border border-gray-200 rounded-xl p-5 mt-5">
+        <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 mt-5">
 
           <h3 className="font-semibold text-gray-900">Agregar producto / pack</h3>
 
@@ -940,7 +817,7 @@ export default async function AdminPreciosPage({
 
         </section>
 
-        <section className="bg-white border border-gray-200 rounded-xl p-5 mt-5">
+        <section className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 mt-5">
 
           <h3 className="font-semibold text-gray-900">Agregar plan Internet</h3>
 
