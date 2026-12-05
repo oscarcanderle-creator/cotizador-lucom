@@ -565,6 +565,12 @@ export default async function AdminPreciosPage({
 
       <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-4 sm:px-6">
 
+        <nav aria-label="Administración comercial" className="mb-4 flex flex-wrap gap-2 border-b border-gray-200 pb-3 dark:border-slate-700">
+          <a href={'/admin/precios?negocio=' + negocio} aria-current="page" className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white">Lista de Precios</a>
+          <a href={'/admin/reglas?negocio=' + negocio} className="rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200">Reglas Comerciales</a>
+          <a href={'/admin/flash'} className="rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200">Promociones Flash</a>
+        </nav>
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
 
           <div>
@@ -664,12 +670,12 @@ export default async function AdminPreciosPage({
               const planes = catalogoMovil.filter(p => (p.solo_linea_nueva === true) === solo)
               if (!planes.length) return null
               const campo = 'w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
-              const precio = 'text-lg font-bold leading-tight tabular-nums text-gray-900 dark:text-white'
+              const precio = 'text-center text-lg font-bold leading-tight tabular-nums text-gray-900 dark:text-white'
               return (
                 <div key={String(solo)} className="p-3">
                   {solo && <h4 className="mb-2 text-sm font-semibold text-gray-900 dark:text-slate-100">Planes exclusivos de Línea Nueva · FWA</h4>}
                   <div className="overflow-x-auto">
-                    <div className="flex min-w-max gap-2">
+                    <div className={solo ? "flex max-w-lg gap-2" : "flex min-w-[980px] gap-2"}>
                       <div className="w-44 shrink-0 text-sm font-semibold text-gray-700 dark:text-slate-200">
                         <div className="flex h-12 items-center px-2">Plan</div>
                         <div className="flex h-16 items-center px-2">Precio de lista ($)</div>
@@ -698,7 +704,7 @@ export default async function AdminPreciosPage({
                           </div>
                         )
                         return (
-                          <form key={plan.id} action={solo ? guardarPlanSoloLineaNueva : guardarPlanMovil} className="min-w-[138px] flex-1 rounded-lg border border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-900">
+                          <form key={plan.id} action={solo ? guardarPlanSoloLineaNueva : guardarPlanMovil} className="min-w-[120px] flex-1 rounded-lg border border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-900">
                             <input type="hidden" name="catalogo_plan_id" value={plan.id} />
                             <div className="flex h-12 flex-col items-center justify-center px-2 text-sm font-bold text-gray-900 dark:text-white">
                               {plan.nombre}
