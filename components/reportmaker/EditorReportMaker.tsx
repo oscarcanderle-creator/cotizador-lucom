@@ -71,6 +71,9 @@ export default function EditorReportMaker() {
   const [todosCampos, setTodosCampos] = useState(false)
   const [columnas, setColumnas] = useState<string[]>(INICIALES)
   const [busqueda, setBusqueda] = useState('')
+  const [constructorAbierto, setConstructorAbierto] = useState(true)
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(true)
+  const [arrastrada, setArrastrada] = useState<string | null>(null)
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [filtros, setFiltros] = useState<Filtro[]>([])
@@ -320,10 +323,9 @@ export default function EditorReportMaker() {
 
   return (
     <div className="space-y-3">
-      {/* REPORTMAKER_COMPACTO_V1 */}
+      {/* REPORTMAKER_R2 */}
       <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Mis bandejas de ReportMaker</h2>
-        <p className="mt-1 text-sm text-gray-600 dark:text-slate-300">Guardá y recuperá negocios, columnas, período y filtros AND/OR.</p>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">ReportMaker R2 · Plantillas personales</h2>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <select aria-label="Bandeja guardada" value={bandejaSeleccionada} onChange={e => aplicarBandeja(e.target.value)}
             className="w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800">
@@ -336,169 +338,12 @@ export default function EditorReportMaker() {
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={guardarBandeja} disabled={procesandoBandeja || !nombreBandeja.trim()}
-            className="rounded-lg bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-50">Guardar nueva bandeja</button>
+            className="rounded-lg bg-red-700 px-4 py-2 text-sm text-white disabled:opacity-50">Guardar plantilla</button>
           <button type="button" onClick={eliminarBandeja} disabled={procesandoBandeja || !bandejaSeleccionada}
-            className="rounded-lg border border-red-700 px-4 py-2 text-sm text-red-700 disabled:opacity-50 dark:text-red-300">Eliminar seleccionada</button>
+            className="rounded-lg border border-red-700 px-4 py-2 text-sm text-red-700 disabled:opacity-50 dark:text-red-300">Eliminar plantilla</button>
         </div>
         {mensajeBandeja && <p role="status" className="mt-3 text-sm text-gray-700 dark:text-slate-300">{mensajeBandeja}</p>}
-      </section>
-      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-          1. Seleccionar negocio
-        </h2>
-        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
-          Podés seleccionar uno, dos o todos los negocios.
-        </p>
-
-        <div className="mt-3 grid gap-2 md:grid-cols-3">
-          {NEGOCIOS.map(negocio => (
-            <label
-              key={negocio.id}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 dark:border-slate-700"
-            >
-              <input
-                type="checkbox"
-                checked={negocios.includes(negocio.id)}
-                onChange={() => alternarNegocio(negocio.id)}
-              />
-              <span>
-                <span className="block font-medium text-gray-900 dark:text-slate-100">
-                  {negocio.nombre}
-                </span>
-                <span className="text-sm text-gray-500 dark:text-slate-400">
-                  {negocio.descripcion}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-          2. Seleccionar campos
-        </h2>
-
-        <div className="mt-2 flex flex-wrap gap-4 text-sm text-gray-800 dark:text-slate-200">
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              checked={!todosCampos}
-              onChange={() => setTodosCampos(false)}
-            />
-            Seleccionar columnas
-          </label>
-
-          <label className="flex items-center gap-2">
-            <input
-              type="radio"
-              checked={todosCampos}
-              onChange={() => setTodosCampos(true)}
-            />
-            Todos los Campos
-          </label>
-        </div>
-
-        {!todosCampos ? (
-          <>
-            <p className="mt-4 text-sm text-gray-500 dark:text-slate-400">
-              Columnas seleccionadas: {columnas.length} de {CAMPOS.length}
-            </p>
-
-            <input
-              value={busqueda}
-              onChange={e => setBusqueda(e.target.value)}
-              placeholder="Buscar campo..."
-              className="mt-3 w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
-            />
-
-            <div className="mt-3 space-y-3">
-              {CATEGORIAS.map(categoria => {
-                const disponibles = categoria.ids
-                  .map(id => CAMPOS.find(c => c.id === id))
-                  .filter((c): c is (typeof CAMPOS)[number] => Boolean(c))
-                  .filter(c =>
-                    c.etiqueta.toLowerCase().includes(busqueda.toLowerCase())
-                  )
-
-                if (disponibles.length === 0) return null
-
-                return (
-                  <div key={categoria.nombre}>
-                    <h3 className="font-semibold text-gray-900 dark:text-slate-100">
-                      {categoria.nombre}
-                    </h3>
-
-                    <div className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
-                      {disponibles.map(campo => (
-                        <label
-                          key={campo.id}
-                          className="flex items-center gap-2 text-sm text-gray-800 dark:text-slate-200"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={columnas.includes(campo.id)}
-                            onChange={() => alternarColumna(campo.id)}
-                          />
-                          {campo.etiqueta}
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            <h3 className="mt-6 font-semibold text-gray-900 dark:text-slate-100">
-              Orden de columnas
-            </h3>
-
-            <div className="mt-2 grid gap-1 sm:grid-cols-2">
-              {camposSeleccionados.map((campo, indice) => (
-                <div
-                  key={campo.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border px-2 py-1 dark:border-slate-700"
-                >
-                  <span className="text-sm text-gray-800 dark:text-slate-200">
-                    {indice + 1}. {campo.etiqueta}
-                  </span>
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={indice === 0}
-                      onClick={() => moverColumna(indice, -1)}
-                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30 dark:border-slate-700 dark:text-slate-100"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      disabled={indice === columnas.length - 1}
-                      onClick={() => moverColumna(indice, 1)}
-                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30 dark:border-slate-700 dark:text-slate-100"
-                    >
-                      ↓
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <p className="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700 dark:bg-slate-900 dark:text-slate-300">
-            Se incluirán todos los campos disponibles del catálogo,
-            sin límite de columnas.
-          </p>
-        )}
-      </section>
-
-      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-          3. Período y filtros
-        </h2>
-
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 border-t pt-3 lg:grid-cols-2 dark:border-slate-700"><div>        <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm text-gray-800 dark:text-slate-200">
             Desde
             <input
@@ -526,15 +371,166 @@ export default function EditorReportMaker() {
           </p>
         )}
 
+</div><div><p className="mb-1 text-sm font-medium">Negocios</p>        <div className="flex flex-wrap gap-2">
+          {NEGOCIOS.map(negocio => (
+            <label
+              key={negocio.id}
+              className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 dark:border-slate-700"
+            >
+              <input
+                type="checkbox"
+                checked={negocios.includes(negocio.id)}
+                onChange={() => alternarNegocio(negocio.id)}
+              />
+              <span>
+                <span className="block font-medium text-gray-900 dark:text-slate-100">
+                  {negocio.nombre}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+</div></div>
+      </section>
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
+        <button type="button" aria-expanded={constructorAbierto} onClick={() => setConstructorAbierto(v => !v)} className="flex w-full items-center justify-between text-left font-semibold">Columnas del reporte · {camposSeleccionados.length}<span>{constructorAbierto ? "−" : "+"}</span></button>
+        <div hidden={!constructorAbierto}>
+
+        <div className="mt-2 flex flex-wrap gap-4 text-sm text-gray-800 dark:text-slate-200">
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              checked={!todosCampos}
+              onChange={() => setTodosCampos(false)}
+            />
+            Seleccionar columnas
+          </label>
+
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              checked={todosCampos}
+              onChange={() => setTodosCampos(true)}
+            />
+            Todos los Campos
+          </label>
+        </div>
+
+        {!todosCampos ? (
+          <>
+            <div className="grid gap-4 lg:grid-cols-2"><div className="min-w-0">
+            <p className="mt-4 text-sm text-gray-500 dark:text-slate-400">
+              Columnas seleccionadas: {columnas.length} de {CAMPOS.length}
+            </p>
+
+            <input
+              value={busqueda}
+              onChange={e => setBusqueda(e.target.value)}
+              placeholder="Buscar campo..."
+              className="mt-3 w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
+            />
+
+            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-2">
+              {CATEGORIAS.map(categoria => {
+                const disponibles = categoria.ids
+                  .map(id => CAMPOS.find(c => c.id === id))
+                  .filter((c): c is (typeof CAMPOS)[number] => Boolean(c))
+                  .filter(c =>
+                    c.etiqueta.toLowerCase().includes(busqueda.toLowerCase())
+                  )
+
+                if (disponibles.length === 0) return null
+
+                return (
+                  <details key={categoria.nombre} open={categoria.nombre === "Operación" || !!busqueda} className="rounded-lg border p-2 dark:border-slate-700">
+                    <summary className="cursor-pointer font-semibold text-gray-900 dark:text-slate-100">
+                      {categoria.nombre} · {disponibles.length}
+                    </summary>
+
+                    <div className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2">
+                      {disponibles.map(campo => (
+                        <label
+                          key={campo.id}
+                          className="flex items-center gap-2 text-sm text-gray-800 dark:text-slate-200"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={columnas.includes(campo.id)}
+                            onChange={() => alternarColumna(campo.id)}
+                          />
+                          {campo.etiqueta}
+                        </label>
+                      ))}
+                    </div>
+                  </details>
+                )
+              })}
+            </div>
+
+            </div><div className="min-w-0">
+            <h3 className="mt-4 font-semibold text-gray-900 dark:text-slate-100">
+              Orden de columnas
+            </h3>
+
+            <div className="mt-2 max-h-80 space-y-1 overflow-y-auto pr-2">
+              {camposSeleccionados.map((campo, indice) => (
+                <div
+                  key={campo.id}
+                  draggable
+                  onDragStart={e => { setArrastrada(campo.id); e.dataTransfer.setData("text/plain", campo.id) }}
+                  onDragEnd={() => setArrastrada(null)}
+                  onDragOver={e => e.preventDefault()}
+                  onDrop={e => { e.preventDefault(); if (arrastrada && arrastrada !== campo.id) setColumnas(actual => { const siguiente = actual.filter(id => id !== arrastrada); siguiente.splice(indice, 0, arrastrada); return siguiente }); setArrastrada(null) }}
+                  className="flex cursor-grab items-center justify-between gap-2 rounded-lg border px-2 py-1 dark:border-slate-700"
+                >
+                  <span className="text-sm text-gray-800 dark:text-slate-200">
+                    {indice + 1}. {campo.etiqueta}
+                  </span>
+
+                  <div className="flex gap-2">
+                    <button type="button" aria-label={`Quitar ${campo.etiqueta}`} onClick={() => alternarColumna(campo.id)} className="rounded border px-2 text-red-600 dark:border-slate-700 dark:text-red-300">×</button>
+                    <button
+                      type="button"
+                      disabled={indice === 0}
+                      onClick={() => moverColumna(indice, -1)}
+                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30 dark:border-slate-700 dark:text-slate-100"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={indice === columnas.length - 1}
+                      onClick={() => moverColumna(indice, 1)}
+                      className="rounded border px-2 py-0.5 text-gray-900 disabled:opacity-30 dark:border-slate-700 dark:text-slate-100"
+                    >
+                      ↓
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div><button type="button" onClick={() => setColumnas([])} className="mt-2 text-xs text-red-700 dark:text-red-300">Limpiar selección</button></div></div>
+          </>
+        ) : (
+          <p className="mt-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-700 dark:bg-slate-900 dark:text-slate-300">
+            Se incluirán todos los campos disponibles del catálogo,
+            sin límite de columnas.
+          </p>
+        )}
+        </div>
+      </section>
+
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">        <div className="flex items-center justify-between gap-2"><button type="button" aria-expanded={filtrosAbiertos} onClick={() => setFiltrosAbiertos(v => !v)} className="font-semibold">Filtros · {filtros.length} {filtrosAbiertos ? "−" : "+"}</button>
         <button
           type="button"
-          onClick={agregarFiltro}
+          onClick={() => { setFiltrosAbiertos(true); agregarFiltro() }}
           disabled={filtros.length >= 4}
-          className="mt-5 rounded-lg bg-red-700 px-3 py-2 text-sm text-white"
+          className="rounded-lg bg-red-700 px-3 py-2 text-sm text-white"
         >
           + Agregar filtro ({filtros.length}/4)
-        </button>
-
+        </button></div>
+        <div hidden={!filtrosAbiertos}>
+        {errorOpciones && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-300">{errorOpciones}</p>}
+        {opcionesParciales && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">La lista de valores disponibles puede ser parcial.</p>}
         <div className="mt-2 space-y-2">
           {filtros.map((filtro, indice) => (
             <div
@@ -577,8 +573,6 @@ export default function EditorReportMaker() {
                 <option value="no_uno_de">No es uno de</option>
               </select>
 
-              {errorOpciones && <span className="text-xs text-red-600 dark:text-red-300">{errorOpciones}</span>}
-              {opcionesParciales && <span className="text-xs text-amber-700 dark:text-amber-300">Opciones parciales (límite de consulta).</span>}
               {['uno_de', 'no_uno_de'].includes(filtro.operador) ? (
                 <div className="rounded-lg border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800">
                   <input
@@ -703,11 +697,12 @@ export default function EditorReportMaker() {
             </div>
           ))}
         </div>
+        </div>
       </section>
 
       <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-          4. Vista previa de operaciones
+          Vista previa de operaciones
         </h2>
         <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
           Negocios: {negocios.length ? NEGOCIOS.filter(n => negocios.includes(n.id)).map(n => n.nombre).join(', ') : 'Ninguno'}
@@ -716,15 +711,16 @@ export default function EditorReportMaker() {
         <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">
           Vista previa de hasta 100 coincidencias. XLSX y CSV aplican los mismos filtros y exportan hasta 10.000 registros.
         </p>
+        <div className="sticky top-0 z-10 mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-white py-2 dark:bg-slate-800">
         <button
           type="button"
           onClick={consultarVistaPrevia}
           disabled={!puedeConsultar || consultando}
-          className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           {consultando ? 'Consultando Supabase...' : 'Generar vista previa'}
         </button>
-        <div className="mt-3 flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => exportar('xlsx')}
             disabled={!puedeExportar}
             className="rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
@@ -735,6 +731,7 @@ export default function EditorReportMaker() {
             className="rounded-lg bg-gray-800 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
             {exportando === 'csv' ? 'Generando CSV...' : 'Exportar CSV'}
           </button>
+        </div>
         </div>
         {errorExportacion && <p className="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">{errorExportacion}</p>}
         {columnasEfectivas.some(c => !CAMPOS_DISPONIBLES.has(c)) &&
@@ -751,9 +748,9 @@ export default function EditorReportMaker() {
             {busquedaParcial && ' Se alcanzó el límite de exploración; puede haber más resultados.'}
           </p>
         )}
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 max-h-[65vh] overflow-auto rounded-lg border dark:border-slate-700">
           <table className="min-w-full text-left text-sm">
-            <thead>
+            <thead className="sticky top-0 z-10">
               <tr>
                 {camposSeleccionados.map(campo => (
                   <th key={campo.id} className="whitespace-nowrap border bg-gray-100 px-2 py-2 text-gray-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
