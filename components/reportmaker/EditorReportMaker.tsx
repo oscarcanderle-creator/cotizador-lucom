@@ -82,6 +82,7 @@ export default function EditorReportMaker() {
   const [examinadas, setExaminadas] = useState(0)
   const [opciones, setOpciones] = useState<Record<string, string[]>>({})
   const [cargandoOpciones, setCargandoOpciones] = useState(false)
+  const [errorOpciones, setErrorOpciones] = useState('')
   const [opcionesParciales, setOpcionesParciales] = useState(false)
   const [busquedasMultiples, setBusquedasMultiples] = useState<Record<number, string>>({})
   const [bandejas, setBandejas] = useState<BandejaReportMaker[]>([])
@@ -166,26 +167,31 @@ export default function EditorReportMaker() {
     } finally { setProcesandoBandeja(false) }
   }
 
+  const claveCamposOpciones = [...new Set(filtros.filter(f => ['igual', 'uno_de', 'no_uno_de'].includes(f.operador)).map(f => f.campo))].sort().join(',')
   useEffect(() => {
-    if (!desde || !hasta || desde > hasta || !negocios.length) {
+    setErrorOpciones('')
+    setOpcionesParciales(false)
+    if (!desde || !hasta || desde > hasta || !negocios.length || !claveCamposOpciones) {
+      setCargandoOpciones(false)
       setOpciones({})
       return
     }
     const controlador = new AbortController()
     setCargandoOpciones(true)
     setOpciones({})
+    const espera = setTimeout(() => { controlador.abort(); setCargandoOpciones(false); setErrorOpciones('La consulta de opciones demoró demasiado. Podés escribir el valor o reducir el período.') }, 30000)
     fetch('/api/reportmaker/opciones', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ negocios, desde, hasta }), signal: controlador.signal,
+      body: JSON.stringify({ negocios, desde, hasta, campos: claveCamposOpciones.split(',') }), signal: controlador.signal,
     }).then(async respuesta => {
       const datos = await respuesta.json()
       if (!respuesta.ok) throw new Error(datos.error || 'Error al cargar opciones')
       setOpciones(datos.opciones ?? {})
       setOpcionesParciales(Boolean(datos.busquedaParcial))
-    }).catch(error => { if (error.name !== 'AbortError') setOpciones({}) })
-      .finally(() => { if (!controlador.signal.aborted) setCargandoOpciones(false) })
-    return () => controlador.abort()
-  }, [negocios, desde, hasta])
+    }).catch(error => { if (!controlador.signal.aborted) { setOpciones({}); setErrorOpciones(error.message || 'No se pudieron cargar las opciones.') } })
+      .finally(() => { clearTimeout(espera); if (!controlador.signal.aborted) setCargandoOpciones(false) })
+    return () => { clearTimeout(espera); controlador.abort() }
+  }, [negocios, desde, hasta, claveCamposOpciones])
 
   const columnasEfectivas = useMemo(
     () => todosCampos ? CAMPOS.map(c => c.id) : columnas,
@@ -571,6 +577,7 @@ export default function EditorReportMaker() {
                 <option value="no_uno_de">No es uno de</option>
               </select>
 
+              {errorOpciones && <span className="text-xs text-red-600 dark:text-red-300">{errorOpciones}</span>}
               {opcionesParciales && <span className="text-xs text-amber-700 dark:text-amber-300">Opciones parciales (límite de consulta).</span>}
               {['uno_de', 'no_uno_de'].includes(filtro.operador) ? (
                 <div className="rounded-lg border p-2 text-sm text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800">

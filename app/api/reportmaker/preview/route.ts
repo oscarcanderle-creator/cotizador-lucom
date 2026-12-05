@@ -83,6 +83,21 @@ const accesoGrupo =
     try { filtros = validarFiltros(modoOpciones ? [] : body.filtros) }
     catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Filtros inválidos.' }, { status: 400 }) }
     const admin = createAdminClient()
+    const camposOpciones = modoOpciones && Array.isArray(body.campos)
+      ? CAMPOS_VENTAS.map(c => c.id).filter(id => body.campos.includes(id))
+      : CAMPOS_VENTAS.map(c => c.id)
+    if (modoOpciones && camposOpciones.every(c => ['grupo_comercial', 'imputacion_comercial'].includes(c))) {
+      const opciones: Record<string, string[]> = {}
+      if (camposOpciones.includes('grupo_comercial')) {
+        if (accesoGlobal) {
+          const { data, error } = await admin.from('grupos_comerciales').select('sigla').order('sigla')
+          if (error) throw error
+          opciones.grupo_comercial = (data ?? []).map(g => g.sigla)
+        } else opciones.grupo_comercial = sigla ? [sigla] : []
+      }
+      if (camposOpciones.includes('imputacion_comercial')) opciones.imputacion_comercial = ['Propia', 'Derivada desde L1']
+      return NextResponse.json({ opciones, examinadas: 0, busquedaParcial: accesoGlobal && camposOpciones.includes('grupo_comercial') })
+    }
     type Operacion = {
       id_operacion: string; tipo: string; fecha_hora: string | null;
        vendedor: string | null; origen_dato: string | null; cliente_id: string | null; domicilio_id: string | null
@@ -274,7 +289,7 @@ const accesoGrupo =
     const registros: Awaited<ReturnType<typeof hidratar>> = []
     const opciones: Record<string, Set<string>> = {}
     if (modoOpciones) {
-      for (const campo of CAMPOS_VENTAS.map(c => c.id)) opciones[campo] = new Set()
+      for (const campo of camposOpciones) opciones[campo] = new Set()
     }
     while ((modoOpciones || registros.length < LIMITE_VISTA_PREVIA) &&
       examinadas < MAX_OPERACIONES_EXAMINADAS) {
