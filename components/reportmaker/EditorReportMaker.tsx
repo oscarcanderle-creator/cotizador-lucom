@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CAMPOS_VENTAS } from '../../lib/reportmaker/catalogo'
 import { CAMPOS_FILTRABLES } from '../../lib/reportmaker/filtros'
 
@@ -71,6 +71,31 @@ export default function EditorReportMaker() {
   const [todosCampos, setTodosCampos] = useState(false)
   const [columnas, setColumnas] = useState<string[]>(INICIALES)
   const [busqueda, setBusqueda] = useState('')
+  const [plantillasAbiertas, setPlantillasAbiertas] = useState(false)
+  const [categoriasAbiertas, setCategoriasAbiertas] = useState<string[]>([])
+  const tablaRef = useRef<HTMLDivElement>(null)
+  const barraRef = useRef<HTMLDivElement>(null)
+  const [anchoTabla, setAnchoTabla] = useState(0)
+  useEffect(() => {
+    const tabla = tablaRef.current
+    if (!tabla) return
+    const medir = () => setAnchoTabla(tabla.scrollWidth)
+    const observer = new ResizeObserver(medir)
+    observer.observe(tabla)
+    const contenido = tabla.querySelector('table')
+    if (contenido) observer.observe(contenido)
+    medir()
+    return () => observer.disconnect()
+  }, [])
+  function periodoRapido(periodo: string) {
+    const hoy = new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Argentina/Buenos_Aires', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date())
+    const [y,m] = hoy.split('-').map(Number)
+    const fecha = (a:number,b:number,d:number) => new Date(Date.UTC(a,b-1,d)).toISOString().slice(0,10)
+    if (periodo === 'Hoy') { setDesde(hoy); setHasta(hoy) }
+    if (periodo === 'Este mes') { setDesde(fecha(y,m,1)); setHasta(hoy) }
+    if (periodo === 'Mes anterior') { setDesde(fecha(y,m-1,1)); setHasta(fecha(y,m,0)) }
+    if (periodo === 'Este año') { setDesde(fecha(y,1,1)); setHasta(hoy) }
+  }
   const [constructorAbierto, setConstructorAbierto] = useState(true)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(true)
   const [arrastrada, setArrastrada] = useState<string | null>(null)
@@ -325,15 +350,15 @@ export default function EditorReportMaker() {
     <div className="space-y-3">
       {/* REPORTMAKER_R2 */}
       <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">ReportMaker R2 · Plantillas personales</h2>
+        <button type="button" aria-expanded={plantillasAbiertas} onClick={() => setPlantillasAbiertas(v => !v)} className="flex w-full items-center justify-between font-semibold">Mis plantillas {bandejaSeleccionada && <span className="text-xs font-normal">{bandejas.find(b => b.id === bandejaSeleccionada)?.nombre}</span>}<span>{plantillasAbiertas ? "−" : "+"}</span></button><div hidden={!plantillasAbiertas}>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <select aria-label="Bandeja guardada" value={bandejaSeleccionada} onChange={e => aplicarBandeja(e.target.value)}
             className="w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800">
-            <option value="">Seleccionar bandeja guardada</option>
+            <option value="">Seleccionar plantilla guardada</option>
             {bandejas.map(b => <option key={b.id} value={b.id}>{b.nombre}</option>)}
           </select>
           <input aria-label="Nombre de la bandeja" value={nombreBandeja} maxLength={60}
-            onChange={e => setNombreBandeja(e.target.value)} placeholder="Nombre de la nueva bandeja"
+            onChange={e => setNombreBandeja(e.target.value)} placeholder="Nombre de la nueva plantilla"
             className="w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800" />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -343,7 +368,7 @@ export default function EditorReportMaker() {
             className="rounded-lg border border-red-700 px-4 py-2 text-sm text-red-700 disabled:opacity-50 dark:text-red-300">Eliminar plantilla</button>
         </div>
         {mensajeBandeja && <p role="status" className="mt-3 text-sm text-gray-700 dark:text-slate-300">{mensajeBandeja}</p>}
-        <div className="mt-3 grid gap-3 border-t pt-3 lg:grid-cols-2 dark:border-slate-700"><div>        <div className="grid gap-2 sm:grid-cols-2">
+        </div><div className="mt-3 grid gap-3 border-t pt-3 lg:grid-cols-2 dark:border-slate-700"><div><p className="mb-2 text-sm font-medium">Período del informe</p><div className="mb-2 flex flex-wrap gap-1">{["Hoy","Este mes","Mes anterior","Este año"].map(p => <button key={p} type="button" onClick={() => periodoRapido(p)} className="rounded-md border px-2 py-1 text-xs hover:bg-gray-100 dark:border-slate-600 dark:hover:bg-slate-700">{p}</button>)}</div>        <div className="grid gap-2 sm:grid-cols-2">
           <label className="text-sm text-gray-800 dark:text-slate-200">
             Desde
             <input
@@ -375,7 +400,7 @@ export default function EditorReportMaker() {
           {NEGOCIOS.map(negocio => (
             <label
               key={negocio.id}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 dark:border-slate-700"
+              className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 ${negocios.includes(negocio.id) ? negocio.id === "INTERNET" ? "border-blue-500 bg-blue-50 dark:bg-blue-950" : negocio.id === "PORTABILIDAD" ? "border-rose-500 bg-rose-50 dark:bg-rose-950" : "border-violet-500 bg-violet-50 dark:bg-violet-950" : "dark:border-slate-700"}`}
             >
               <input
                 type="checkbox"
@@ -430,7 +455,7 @@ export default function EditorReportMaker() {
               className="mt-3 w-full rounded-lg border p-2 text-gray-900 dark:border-slate-700 dark:text-slate-100 dark:bg-slate-800"
             />
 
-            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-2">
+            <div className="mt-3 space-y-1.5">
               {CATEGORIAS.map(categoria => {
                 const disponibles = categoria.ids
                   .map(id => CAMPOS.find(c => c.id === id))
@@ -442,7 +467,7 @@ export default function EditorReportMaker() {
                 if (disponibles.length === 0) return null
 
                 return (
-                  <details key={categoria.nombre} open={categoria.nombre === "Operación" || !!busqueda} className="rounded-lg border p-2 dark:border-slate-700">
+                  <details key={categoria.nombre} open={!!busqueda || categoriasAbiertas.includes(categoria.nombre)} onToggle={e => { if (busqueda) return; const abierto = e.currentTarget.open; setCategoriasAbiertas(actual => abierto ? actual.includes(categoria.nombre) ? actual : [...actual, categoria.nombre] : actual.filter(n => n !== categoria.nombre)) }} className="rounded-lg border p-2 dark:border-slate-700">
                     <summary className="cursor-pointer font-semibold text-gray-900 dark:text-slate-100">
                       {categoria.nombre} · {disponibles.length}
                     </summary>
@@ -484,7 +509,7 @@ export default function EditorReportMaker() {
                   className="flex cursor-grab items-center justify-between gap-2 rounded-lg border px-2 py-1 dark:border-slate-700"
                 >
                   <span className="text-sm text-gray-800 dark:text-slate-200">
-                    {indice + 1}. {campo.etiqueta}
+                    <span aria-hidden="true" className="mr-2 text-gray-400">⠿</span>{indice + 1}. {campo.etiqueta}
                   </span>
 
                   <div className="flex gap-2">
@@ -519,7 +544,7 @@ export default function EditorReportMaker() {
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">        <div className="flex items-center justify-between gap-2"><button type="button" aria-expanded={filtrosAbiertos} onClick={() => setFiltrosAbiertos(v => !v)} className="font-semibold">Filtros · {filtros.length} {filtrosAbiertos ? "−" : "+"}</button>
+      <section className="rounded-xl border bg-white p-3 sm:p-4 dark:border-slate-700 dark:bg-slate-800">        <div className="flex items-center justify-between gap-2"><button type="button" aria-expanded={filtrosAbiertos} onClick={() => setFiltrosAbiertos(v => !v)} className="font-semibold">Filtros avanzados · {filtros.length || "Sin filtros"} {filtrosAbiertos ? "−" : "+"}</button>
         <button
           type="button"
           onClick={() => { setFiltrosAbiertos(true); agregarFiltro() }}
@@ -528,6 +553,7 @@ export default function EditorReportMaker() {
         >
           + Agregar filtro ({filtros.length}/4)
         </button></div>
+        {!filtrosAbiertos && filtros.length > 0 && <p className="mt-2 text-xs text-gray-600 dark:text-slate-300">{filtros.map((f,i) => `${i ? f.union === "AND" ? "Y " : "O " : ""}${CAMPOS.find(c => c.id === f.campo)?.etiqueta ?? f.campo} · ${f.operador.replaceAll("_"," ")} ${f.valor.replaceAll("\n",", ")}`).join("  |  ")}</p>}
         <div hidden={!filtrosAbiertos}>
         {errorOpciones && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-300">{errorOpciones}</p>}
         {opcionesParciales && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">La lista de valores disponibles puede ser parcial.</p>}
@@ -748,7 +774,8 @@ export default function EditorReportMaker() {
             {busquedaParcial && ' Se alcanzó el límite de exploración; puede haber más resultados.'}
           </p>
         )}
-        <div className="mt-3 max-h-[65vh] overflow-auto rounded-lg border dark:border-slate-700">
+        <div ref={barraRef} aria-label="Desplazamiento horizontal de resultados" tabIndex={0} onScroll={e => { if (tablaRef.current) tablaRef.current.scrollLeft = e.currentTarget.scrollLeft }} className="mt-3 overflow-x-auto"><div style={{width: anchoTabla, height: 1}} /></div>
+        <div ref={tablaRef} onScroll={e => { if (barraRef.current) barraRef.current.scrollLeft = e.currentTarget.scrollLeft }} className="max-h-[65vh] overflow-auto rounded-lg border dark:border-slate-700">
           <table className="min-w-full text-left text-sm">
             <thead className="sticky top-0 z-10">
               <tr>

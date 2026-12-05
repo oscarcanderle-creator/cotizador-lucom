@@ -41,7 +41,7 @@ export default async function ConstructorInformesPage() {
         </Link>
 
         <h1 className="mt-6 text-2xl font-bold text-gray-900 dark:text-slate-100">
-          ReportMaker
+          ReportMaker R2
         </h1>
 
         <p className="mt-2 text-sm text-gray-600 dark:text-slate-300">
