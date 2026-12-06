@@ -166,6 +166,14 @@ export default async function AdminReglasPage({
     ...restantesConvergencia
   )
 
+  // La referencia comercial es compartida, pero mantenemos los registros
+  // históricos de cada marca para conservar compatibilidad.
+  const reglasPorCodigo = new Map(ordenReglas.map(regla => [regla.codigo, regla]))
+  const reglasVisibles = ordenReglas.filter(regla => {
+    if (!regla.codigo.includes('PORTA_TUENTI')) return true
+    return !reglasPorCodigo.has(regla.codigo.replace('PORTA_TUENTI', 'PORTA_MOVISTAR'))
+  })
+
   async function actualizarRegla(
     formData: FormData
   ) {
@@ -208,21 +216,52 @@ export default async function AdminReglasPage({
       redirect('/cotizador')
     }
 
-    const { error } =
-      await supabase
-        .from('reglas_comerciales')
-        .update({
-          valor,
-          activo,
-          updated_at:
-            new Date().toISOString(),
-        })
-        .eq('id', id)
+    if (!Number.isInteger(id) || id <= 0 || !Number.isFinite(valor)) {
+      throw new Error('Datos de regla comercial inválidos.')
+    }
 
-    if (error) {
-      throw new Error(
-        error.message
-      )
+    const { data: reglaActual, error: errorLectura } = await supabase
+      .from('reglas_comerciales')
+      .select('id, codigo')
+      .eq('id', id)
+      .eq('negocio', negocio)
+      .single()
+
+    if (errorLectura || !reglaActual) {
+      throw new Error('No se encontró la regla comercial del negocio seleccionado.')
+    }
+
+    const ids = [reglaActual.id]
+    const codigoActual = String(reglaActual.codigo)
+    const codigoPareja = codigoActual.includes('PORTA_MOVISTAR')
+      ? codigoActual.replace('PORTA_MOVISTAR', 'PORTA_TUENTI')
+      : codigoActual.includes('PORTA_TUENTI')
+        ? codigoActual.replace('PORTA_TUENTI', 'PORTA_MOVISTAR')
+        : null
+
+    if (codigoPareja) {
+      const { data: reglaPareja, error: errorPareja } = await supabase
+        .from('reglas_comerciales')
+        .select('id')
+        .eq('codigo', codigoPareja)
+        .eq('negocio', negocio)
+        .maybeSingle()
+
+      if (errorPareja) throw new Error(errorPareja.message)
+      if (reglaPareja) ids.push(reglaPareja.id)
+    }
+
+    // Una sola sentencia actualiza ambas marcas de forma conjunta.
+    const { data: actualizadas, error } = await supabase
+      .from('reglas_comerciales')
+      .update({ valor, activo, updated_at: new Date().toISOString() })
+      .eq('negocio', negocio)
+      .in('id', ids)
+      .select('id')
+
+    if (error) throw new Error(error.message)
+    if (actualizadas?.length !== ids.length) {
+      throw new Error('No se pudieron actualizar todas las reglas vinculadas.')
     }
 
     revalidatePath(
@@ -308,7 +347,7 @@ export default async function AdminReglasPage({
           { titulo: 'Convergencia', marca: <MarcaCompania compania="CLARO" />, filtro: (c: string) => c.includes('CONVERGENCIA') },
           { titulo: 'Otros parámetros comerciales', marca: null, filtro: (c: string) => !/PORTA_(MOVISTAR|TUENTI|PERSONAL)|LINEA_NUEVA|(^|_)LN(_|$)|CONVERGENCIA/.test(c) },
         ].map(grupo => {
-          const items = ordenReglas.filter(regla => grupo.filtro(regla.codigo))
+          const items = reglasVisibles.filter(regla => grupo.filtro(regla.codigo))
           if (!items.length) return null
           return (
             <section key={grupo.titulo} className="mb-4 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800">
@@ -319,10 +358,21 @@ export default async function AdminReglasPage({
               <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map(regla => {
                   const unidad = unidadRegla(regla.codigo, regla.tipo)
+                  const reglaVinculada = regla.codigo.includes('PORTA_MOVISTAR')
+                    ? reglasPorCodigo.get(regla.codigo.replace('PORTA_MOVISTAR', 'PORTA_TUENTI'))
+                    : undefined
+                  const valoresDistintos = reglaVinculada && (
+                    Number(reglaVinculada.valor) !== Number(regla.valor) ||
+                    reglaVinculada.activo !== regla.activo
+                  )
+                  const tituloRegla = reglaVinculada
+                    ? regla.nombre.replace(/Movistar/i, 'Movistar / Tuenti')
+                    : regla.nombre
                   return (
                     <form key={regla.id} action={actualizarRegla} className="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-900">
                       <input type="hidden" name="id" value={regla.id} />
-                      <label htmlFor={'regla-' + regla.id} className="min-h-10 text-sm font-semibold text-gray-800 dark:text-slate-100">{regla.nombre}</label>
+                      <label htmlFor={'regla-' + regla.id} className="min-h-10 text-sm font-semibold text-gray-800 dark:text-slate-100">{tituloRegla}</label>
+                      {valoresDistintos && <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Los valores de ambas marcas difieren. Al guardar se igualarán.</p>}
                       <div className="flex items-center gap-2">
                         <input id={'regla-' + regla.id} type="number" step="0.01" name="valor" defaultValue={regla.valor} className="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xl font-bold tabular-nums text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white" />
                         <span className="text-xs text-gray-600 dark:text-slate-300">{unidad}</span>
