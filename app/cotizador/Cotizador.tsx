@@ -27,6 +27,7 @@ import { toPng } from 'html-to-image'
 import jsPDF from 'jspdf'
 
 import AppHeader from '../../components/AppHeader'
+import { origenComercial } from '../../lib/cotizador/origenComercial'
 
 type Negocio = 'MASIVO' | 'PYME'
 
@@ -1202,11 +1203,9 @@ export default function Cotizador({
 
       prefijoRegla = 'BENEFICIO_PORTA_PERSONAL'
 
-    } else if (tipo === 'MOVISTAR') {
+    } else if (origenComercial(tipo) === 'MOVISTAR') {
 
       prefijoRegla = 'BENEFICIO_PORTA_MOVISTAR'
-    } else if (tipo === 'TUENTI') {
-      prefijoRegla = 'BENEFICIO_PORTA_TUENTI'
 
     } else {
 
@@ -1317,6 +1316,9 @@ export default function Cotizador({
           }
 
           const esFwa = esPlanFwa(linea.plan)
+          if (linea.tipo === 'TUENTI') {
+            producto = productos.find(p => p.producto === 'PORTABILIDAD' && p.origen === origenComercial(linea.tipo) && p.plan === linea.plan) ?? producto
+          }
 
           return {
 

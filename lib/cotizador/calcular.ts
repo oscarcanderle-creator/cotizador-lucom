@@ -1,3 +1,5 @@
+import { origenComercial } from './origenComercial'
+
 export type TipoLinea =
   | 'LINEA NUEVA'
   | 'PERSONAL'
@@ -312,8 +314,8 @@ export function calcularCotizacion(
               }
 
               if (
-                promo.origen !==
-                linea.tipo
+                origenComercial(promo.origen) !==
+                origenComercial(linea.tipo)
               ) {
                 return false
               }
