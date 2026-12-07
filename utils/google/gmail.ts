@@ -55,16 +55,20 @@ function codificarBase64Url(valor: string) {
 
 export async function enviarEmailGmail({
   destinatario,
+  cc,
   asunto,
   mensaje,
 }: {
   destinatario: string
+  cc?: string | null
   asunto: string
   mensaje: string
 }) {
   if (!destinatario || /[\r\n]/.test(destinatario)) {
     throw new Error('Destinatario de email inválido.')
   }
+
+  if (cc && /[\r\n]/.test(cc)) throw new Error('Copia de email inválida.')
 
   if (!asunto || /[\r\n]/.test(asunto)) {
     throw new Error('Asunto de email inválido.')
@@ -84,6 +88,7 @@ export async function enviarEmailGmail({
   const email = [
     `From: Lucom - Notificaciones <${REMITENTE}>`,
     `To: ${destinatario}`,
+    ...(cc && cc.toLowerCase() !== destinatario.toLowerCase() ? [`Cc: ${cc}`] : []),
     `Subject: =?UTF-8?B?${Buffer.from(asunto, 'utf8').toString('base64')}?=`,
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset="UTF-8"',

@@ -42,7 +42,7 @@ export default async function Page() {
 
   const { data: estados, error } = await admin
     .from('estados_bboo')
-    .select('id, codigo, nombre, activo, orden')
+    .select('id, codigo, nombre, activo, orden, notificar_bboo')
     .order('orden')
     .order('nombre')
 
@@ -75,6 +75,7 @@ export default async function Page() {
         nombre,
         orden: Number.isFinite(orden) ? orden : 0,
         activo: true,
+        notificar_bboo: formData.get('notificar_bboo') === 'on',
       })
 
     if (error) {
@@ -105,6 +106,7 @@ export default async function Page() {
         nombre,
         orden: Number.isFinite(orden) ? orden : 0,
         activo,
+        notificar_bboo: formData.get('notificar_bboo') === 'on',
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
