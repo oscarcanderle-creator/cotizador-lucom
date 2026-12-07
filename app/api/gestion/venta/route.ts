@@ -972,7 +972,7 @@ export async function POST(request: Request) {
     if (historialEstadoResult.error) {
       console.error('No se pudo registrar historial_estados_producto:', historialEstadoResult.error)
     }
-    const ccBboo = esMovilProducto && posteriorProducto?.estado_bboo_id != null && estadosBbooResult.data?.some(e => Number(e.id) === Number(posteriorProducto.estado_bboo_id) && 'notificar_bboo' in e && e.notificar_bboo === true) ? 'bboo_lucom@lucom.com.ar' : null
+    const ccBboo = esMovilProducto && posteriorProducto?.estado_bboo_id != null && estadosBbooResult.data?.some(e => Number(e.id) === Number(posteriorProducto.estado_bboo_id) && 'notificar_bboo' in e && e.notificar_bboo === true) ? 'bboo@lucom.com.ar' : null
 
     const cantidadCambiosGestion =
       cambiosProducto.length + (huboCambioMedioOperacion ? 1 : 0)
@@ -1571,7 +1571,7 @@ export async function POST(request: Request) {
 
     for (const estado of estadosBbooResult.data || []) {
       nombresEstadoBboo.set(Number(estado.id), estado.nombre)
-      if (posterior.estado_bboo_id != null && Number(estado.id) === Number(posterior.estado_bboo_id) && 'notificar_bboo' in estado && estado.notificar_bboo === true) ccBboo = 'bboo_lucom@lucom.com.ar'
+      if (posterior.estado_bboo_id != null && Number(estado.id) === Number(posterior.estado_bboo_id) && 'notificar_bboo' in estado && estado.notificar_bboo === true) ccBboo = 'bboo@lucom.com.ar'
     }
 
     for (const perfil of perfilesResult.data || []) {
