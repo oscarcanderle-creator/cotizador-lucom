@@ -176,16 +176,16 @@ export default async function AdminPage() {
             </div>
           </a>
 
-          {/* ESTADOS BAF */}
+          {/* ADMINISTRADOR DE ESTADOS */}
           <a
-            href="/admin/estados-baf"
+            href="/admin/estados-bboo"
             className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 hover:bg-gray-200 dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-sm transition active:bg-red-600 dark:active:bg-red-600 active:border-red-600 dark:active:border-red-600 active:[&>div]:text-white"
           >
             <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-              Estados BAF
+              Administrador de Estados
             </div>
             <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá los estados disponibles para la gestión de ventas BAF.
+              Administrá los estados de BBOO, PORTA y BAF desde un único lugar.
             </div>
           </a>
 
@@ -196,32 +196,6 @@ export default async function AdminPage() {
           >
             <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">Motivos de Cancelación BAF</div>
             <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">Clasificación Claro / Lucom, categorías y mantenimiento de motivos de cancelación.</div>
-          </a>
-
-          {/* ESTADOS PORTA */}
-          <a
-            href="/admin/estados-porta"
-            className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 hover:bg-gray-200 dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-sm transition active:bg-red-600 dark:active:bg-red-600 active:border-red-600 dark:active:border-red-600 active:[&>div]:text-white"
-          >
-            <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-              Estados PORTA
-            </div>
-            <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá los estados de gestión de Portabilidad y Línea Nueva.
-            </div>
-          </a>
-
-          {/* ESTADOS BBOO */}
-          <a
-            href="/admin/estados-bboo"
-            className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 hover:bg-gray-200 dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-sm transition active:bg-red-600 dark:active:bg-red-600 active:border-red-600 dark:active:border-red-600 active:[&>div]:text-white"
-          >
-            <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-              Estados BBOO
-            </div>
-            <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá los estados operativos de BBOO para Portabilidad y Línea Nueva.
-            </div>
           </a>
 
           {/* PLANES PORTA / LÍNEA NUEVA */}

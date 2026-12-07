@@ -885,7 +885,7 @@ export async function POST(request: Request) {
         ? adminClient.from('estados_porta').select('id,nombre').in('id', Array.from(new Set(idsEstadoVendedor)))
         : Promise.resolve({ data: [] as Array<{ id: number; nombre: string }> }),
       idsEstadoBboo.length
-        ? adminClient.from('estados_bboo').select('id,nombre').in('id', Array.from(new Set(idsEstadoBboo)))
+        ? adminClient.from('estados_bboo').select('id,nombre,notificar_bboo').in('id', Array.from(new Set(idsEstadoBboo)))
         : Promise.resolve({ data: [] as Array<{ id: number; nombre: string }> }),
       idsPerfiles.length
         ? adminClient.from('profiles').select('id,nombre,vendedor').in('id', idsPerfiles)
@@ -972,6 +972,8 @@ export async function POST(request: Request) {
     if (historialEstadoResult.error) {
       console.error('No se pudo registrar historial_estados_producto:', historialEstadoResult.error)
     }
+    const ccBboo = esMovilProducto && posteriorProducto?.estado_bboo_id != null && estadosBbooResult.data?.some(e => Number(e.id) === Number(posteriorProducto.estado_bboo_id) && 'notificar_bboo' in e && e.notificar_bboo === true) ? 'bboo@lucom.com.ar' : null
+
     const cantidadCambiosGestion =
       cambiosProducto.length + (huboCambioMedioOperacion ? 1 : 0)
 
@@ -1038,6 +1040,7 @@ export async function POST(request: Request) {
         asunto,
         mensaje,
         destinatario,
+        destinatario_cc: ccBboo,
         estado: errorDestinatario ? 'ERROR' : 'PENDIENTE',
         error_envio: errorDestinatario,
         tipo_gestion: 'VENTA',
@@ -1072,7 +1075,7 @@ export async function POST(request: Request) {
     }
 
     try {
-      await enviarEmailGmail({ destinatario, asunto, mensaje })
+      await enviarEmailGmail({ destinatario, cc: ccBboo, asunto, mensaje })
       // La actualización de la notificación y la liberación del bloqueo no
       // dependen entre sí; hacerlas en paralelo reduce la cola posterior al email.
       await Promise.all([
@@ -1176,6 +1179,7 @@ export async function POST(request: Request) {
     )
   }
 
+  let ccBboo: string | null = null
   const tablaGestion = tipo === 'BAF' ? 'gestion_baf' : 'gestion_porta'
   const { data: asignacionAnterior } = await adminClient
     .from(tablaGestion)
@@ -1549,7 +1553,7 @@ export async function POST(request: Request) {
           ? adminClient.from('estados_porta').select('id,nombre').in('id', idsEstadoVendedor)
           : Promise.resolve({ data: [] as Array<{ id: number; nombre: string }> }),
         idsEstadoBboo.length > 0
-          ? adminClient.from('estados_bboo').select('id,nombre').in('id', idsEstadoBboo)
+          ? adminClient.from('estados_bboo').select('id,nombre,notificar_bboo').in('id', idsEstadoBboo)
           : Promise.resolve({ data: [] as Array<{ id: number; nombre: string }> }),
         idsBboo.length > 0
           ? adminClient.from('profiles').select('id,nombre,vendedor').in('id', idsBboo)
@@ -1567,6 +1571,7 @@ export async function POST(request: Request) {
 
     for (const estado of estadosBbooResult.data || []) {
       nombresEstadoBboo.set(Number(estado.id), estado.nombre)
+      if (posterior.estado_bboo_id != null && Number(estado.id) === Number(posterior.estado_bboo_id) && 'notificar_bboo' in estado && estado.notificar_bboo === true) ccBboo = 'bboo@lucom.com.ar'
     }
 
     for (const perfil of perfilesResult.data || []) {
@@ -1831,6 +1836,7 @@ export async function POST(request: Request) {
       asunto,
       mensaje,
       destinatario,
+      destinatario_cc: ccBboo,
       estado: estadoInicial,
       error_envio: errorDestinatario,
       tipo_gestion: 'VENTA',
@@ -1874,6 +1880,7 @@ export async function POST(request: Request) {
   try {
     await enviarEmailGmail({
       destinatario,
+      cc: ccBboo,
       asunto,
       mensaje,
     })
