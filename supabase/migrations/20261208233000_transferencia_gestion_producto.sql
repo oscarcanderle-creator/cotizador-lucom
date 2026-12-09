@@ -61,6 +61,11 @@ BEGIN
     FROM public.operacion_productos op
     WHERE op.id = NEW.producto_operacion_id;
 
+    -- Las altas mínimas realizadas por logística no traen Responsable.
+    -- Heredan el vigente, sin permitir que se restaure el Responsable antiguo.
+    IF TG_OP = 'INSERT' AND NEW.responsable_id IS NULL THEN
+      NEW.responsable_id := v_responsable;
+    END IF;
     IF NEW.responsable_id IS DISTINCT FROM v_responsable THEN
       RAISE EXCEPTION 'La gestión fue transferida. Actualizá la ficha antes de guardar.';
     END IF;
