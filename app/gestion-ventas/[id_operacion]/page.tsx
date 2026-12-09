@@ -545,11 +545,12 @@ export default async function DetalleVentaPage({
     entidadesResult,
     operacionResult,
   ] = await Promise.all([
-    supabase
+    admin
       .from('profiles')
       .select('id, nombre, vendedor, rol')
       .eq('activo', true)
       .eq('puede_gestionar_ventas', true)
+      .eq('rol', 'VENDEDOR')
       .order('nombre', { ascending: true }),
     supabase
       .from('estados_baf')
