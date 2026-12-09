@@ -98,6 +98,7 @@ DECLARE
   v_actor_id uuid := auth.uid();
   v_rol_actor text;
   v_clave text;
+  v_grupo_clave text;
   v_puede_gestionar boolean;
   v_tipo text;
   v_responsable_anterior uuid;
@@ -143,10 +144,26 @@ BEGIN
   IF v_clave IS NULL OR p_recurso_clave IS DISTINCT FROM v_clave THEN
     RAISE EXCEPTION 'Recurso o sesión de gestión inválidos.';
   END IF;
+  -- La ficha legacy de PORTA utiliza grupo_operacion como clave de bloqueo.
+  -- Comprobar ambas claves evita transferir una operación todavía abierta.
+  SELECT CASE
+    WHEN upper(btrim(coalesce(o.tipo, ''))) = 'PORTA'
+      THEN nullif(btrim(o.grupo_operacion), '')
+    ELSE NULL
+  END INTO v_grupo_clave
+  FROM public.operaciones o
+  WHERE o.id_operacion = v_clave
+  LIMIT 1;
+
   PERFORM pg_advisory_xact_lock(hashtextextended('VENTA:' || v_clave, 0));
+  IF v_grupo_clave IS NOT NULL AND v_grupo_clave <> v_clave THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended('VENTA:' || v_grupo_clave, 0));
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM public.bloqueos_gestion b
-    WHERE b.tipo_recurso = 'VENTA' AND b.recurso_clave = v_clave
+    WHERE b.tipo_recurso = 'VENTA'
+      AND (b.recurso_clave = v_clave OR b.recurso_clave = v_grupo_clave)
       AND b.vence_en > clock_timestamp()
   ) THEN
     RAISE EXCEPTION 'La venta está abierta en Gestión. Cerrá la sesión antes de reasignar.';
