@@ -84,7 +84,6 @@ CREATE OR REPLACE FUNCTION public.transferir_gestion_producto(
   p_responsable_nuevo_id uuid,
   p_motivo text,
   p_recurso_clave text,
-  p_sesion_token uuid,
   p_responsable_anterior_id uuid
 )
 RETURNS jsonb
@@ -94,7 +93,6 @@ DECLARE
   v_actor_id uuid := auth.uid();
   v_rol_actor text;
   v_clave text;
-  v_liberacion jsonb;
   v_puede_gestionar boolean;
   v_tipo text;
   v_responsable_anterior uuid;
@@ -137,12 +135,16 @@ BEGIN
   SELECT op.operacion_id::text INTO v_clave
   FROM public.operacion_productos op
   WHERE op.id = p_producto_operacion_id AND op.activo = true;
-  IF v_clave IS NULL OR p_recurso_clave IS DISTINCT FROM v_clave OR p_sesion_token IS NULL THEN
+  IF v_clave IS NULL OR p_recurso_clave IS DISTINCT FROM v_clave THEN
     RAISE EXCEPTION 'Recurso o sesión de gestión inválidos.';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('VENTA:' || v_clave, 0));
-  IF NOT public.validar_bloqueo_gestion('VENTA', v_clave, p_sesion_token) THEN
-    RAISE EXCEPTION 'Ingresá nuevamente en modo Gestión para transferir.';
+  IF EXISTS (
+    SELECT 1 FROM public.bloqueos_gestion b
+    WHERE b.tipo_recurso = 'VENTA' AND b.recurso_clave = v_clave
+      AND b.vence_en > clock_timestamp()
+  ) THEN
+    RAISE EXCEPTION 'La venta está abierta en Gestión. Cerrá la sesión antes de reasignar.';
   END IF;
 
   -- El guardado convencional modifica primero la fila de gestión.
@@ -274,11 +276,6 @@ BEGIN
     v_actor_id, v_rol_actor, 'Motivo: ' || v_motivo
   );
 
-  v_liberacion := public.liberar_bloqueo_gestion('VENTA', v_clave, p_sesion_token, 'TRANSFERENCIA_GESTION');
-  IF (v_liberacion->>'liberado') IS DISTINCT FROM 'true' THEN
-    RAISE EXCEPTION 'No se pudo liberar el bloqueo de gestión.';
-  END IF;
-
   RETURN jsonb_build_object(
     'producto_operacion_id', p_producto_operacion_id,
     'responsable_anterior_id', v_responsable_anterior,
@@ -287,8 +284,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid, uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid, uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid) TO authenticated;
 
-COMMENT ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid, uuid)
+COMMENT ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid)
 IS 'Transfiere responsabilidad por producto activo entre vendedores gestores, prohíbe cierres previos y registra auditoría en una única transacción.';
