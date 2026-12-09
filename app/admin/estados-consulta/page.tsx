@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '../../../utils/supabase/server'
 import { createAdminClient } from '../../../utils/supabase/admin'
 import AppHeader from '../../../components/AppHeader'
+import ConsultasPedidosNav from '../../../components/admin/ConsultasPedidosNav'
 
 async function validarAdmin() {
   const supabase = await createClient()
@@ -147,203 +148,83 @@ export default async function Page() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      <AppHeader
-        rol={profile.rol}
-        usuario={profile.nombre?.trim() || user.email || 'Administrador'}
-        actual="ADMIN"
-      />
-
-      <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-6 sm:p-8">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold text-red-600">
-              Estados de Consulta
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Administrá los estados de Deuda y Cobertura y su clasificación operativa.
-            </p>
-          </div>
-
-          <a
-            href="/admin"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Volver al administrador
-          </a>
+    <main className="min-h-screen bg-gray-50 text-gray-900 dark:bg-slate-900 dark:text-slate-100">
+      <AppHeader rol={profile.rol} usuario={profile.nombre?.trim() || user.email || 'Administrador'} actual="ADMIN" />
+      <div className="pgl-contenedor mx-auto max-w-7xl px-4 py-6 sm:p-8">
+        <ConsultasPedidosNav actual="estados-consulta" />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl font-bold text-red-600 dark:text-red-400">Estados de Consulta</h1>
+          <span className="text-sm text-gray-500 dark:text-slate-400">{(estados ?? []).length} registros</span>
         </div>
-
-        <form
-          action={crearEstado}
-          className="bg-white border border-gray-200 rounded-xl p-5 mb-6"
-        >
-          <h2 className="text-lg font-semibold mb-4">
-            Nuevo estado de consulta
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[180px_1fr_150px_180px_90px_auto] gap-3 xl:items-end">
-            <div>
-              <label className="block text-xs text-gray-500 mb-1">Código</label>
-              <input
-                type="text"
-                name="codigo"
-                required
-                placeholder="EJEMPLO_ESTADO"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-500 mb-1">Nombre visible</label>
-              <input
-                type="text"
-                name="nombre"
-                required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-500 mb-1">Ámbito</label>
-              <select
-                name="ambito"
-                required
-                defaultValue="DEUDA"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-              >
-                <option value="DEUDA">DEUDA</option>
-                <option value="COBERTURA">COBERTURA</option>
-                <option value="RELLAMADO">RELLAMADO</option>
+        <details className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+          <summary className="cursor-pointer text-sm font-semibold">+ Nuevo estado</summary>
+          <form action={crearEstado} className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[170px_1fr_160px_170px_80px_auto] xl:items-end">
+            <label className="text-xs text-gray-500 dark:text-slate-400">Código
+              <input name="codigo" required placeholder="NUEVO_ESTADO" className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
+            </label>
+            <label className="text-xs text-gray-500 dark:text-slate-400">Nombre
+              <input name="nombre" required className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
+            </label>
+            <label className="text-xs text-gray-500 dark:text-slate-400">Ámbito
+              <select name="ambito" defaultValue="DEUDA" className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                {AMBITOS.map(a=><option key={a} value={a}>{a}</option>)}
               </select>
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-500 mb-1">Tipo de estado</label>
-              <select
-                name="tipo_estado"
-                required
-                defaultValue="NO_GESTIONADO"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-              >
-                <option value="NO_GESTIONADO">NO_GESTIONADO</option>
-                <option value="GESTIONADO">GESTIONADO</option>
+            </label>
+            <label className="text-xs text-gray-500 dark:text-slate-400">Clasificación
+              <select name="tipo_estado" defaultValue="NO_GESTIONADO" className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                <option value="NO_GESTIONADO">NO_GESTIONADO</option><option value="GESTIONADO">GESTIONADO</option>
               </select>
-            </div>
-
-            <div>
-              <label className="block text-xs text-gray-500 mb-1">Orden</label>
-              <input
-                type="number"
-                name="orden"
-                defaultValue={0}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="bg-red-600 hover:bg-red-700 text-white font-semibold px-5 py-2 rounded-lg"
-            >
-              Agregar
-            </button>
-          </div>
-        </form>
-
-        <div className="space-y-3">
-          {(estados ?? []).map((estado) => (
-            <div
-              key={estado.id}
-              className="bg-white border border-gray-200 rounded-xl p-4"
-            >
-              <form
-                action={actualizarEstado}
-                className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[180px_1fr_150px_180px_90px_auto_auto] gap-3 xl:items-end"
-              >
-                <input type="hidden" name="id" value={estado.id} />
-
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">Código</label>
-                  <input
-                    type="text"
-                    value={estado.codigo}
-                    readOnly
-                    className="w-full border border-gray-200 rounded-lg px-3 py-2 bg-gray-100 text-gray-500"
-                  />
+            </label>
+            <label className="text-xs text-gray-500 dark:text-slate-400">Orden
+              <input name="orden" type="number" defaultValue={0} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
+            </label>
+            <button type="submit" className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">Agregar</button>
+          </form>
+        </details>
+        <div className="space-y-4">
+          {AMBITOS.map(ambito=>{
+            const delAmbito=(estados ?? []).filter(e=>e.ambito===ambito)
+            return (
+              <section key={ambito} className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+                <div className="flex items-center justify-between bg-gray-100 px-4 py-3 dark:bg-slate-900">
+                  <h2 className="font-semibold">{ambito}</h2>
+                  <span className="text-xs text-gray-500 dark:text-slate-400">{delAmbito.length} estados</span>
                 </div>
-
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">Nombre visible</label>
-                  <input
-                    type="text"
-                    name="nombre"
-                    defaultValue={estado.nombre}
-                    required
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">Ámbito</label>
-                  <select
-                    name="ambito"
-                    required
-                    defaultValue={estado.ambito ?? 'DEUDA'}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-                  >
-                    <option value="DEUDA">DEUDA</option>
-                    <option value="COBERTURA">COBERTURA</option>
-                <option value="RELLAMADO">RELLAMADO</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">Tipo de estado</label>
-                  <select
-                    name="tipo_estado"
-                    required
-                    defaultValue={estado.tipo_estado}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-                  >
-                    <option value="NO_GESTIONADO">NO_GESTIONADO</option>
-                    <option value="GESTIONADO">GESTIONADO</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-gray-500 mb-1">Orden</label>
-                  <input
-                    type="number"
-                    name="orden"
-                    defaultValue={estado.orden ?? 0}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
-                  />
-                </div>
-
-                <label className="flex items-center gap-2 text-sm text-gray-700 xl:pb-2">
-                  <input
-                    type="checkbox"
-                    name="activo"
-                    defaultChecked={estado.activo}
-                  />
-                  Activo
-                </label>
-
-                <button
-                  type="submit"
-                  className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg"
-                >
-                  Guardar
-                </button>
-              </form>
-            </div>
-          ))}
-
-          {(estados ?? []).length === 0 && (
-            <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
-              No hay registros cargados.
-            </div>
-          )}
+                {delAmbito.map(estado=>(
+                  <details key={estado.id} className="border-t border-gray-200 dark:border-slate-700">
+                    <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_115px_90px_55px] items-center gap-2 px-4 py-3 text-sm marker:content-none [&::-webkit-details-marker]:hidden hover:bg-gray-50 dark:hover:bg-slate-700/50">
+                      <span className="min-w-0"><span className="mr-2 font-mono text-xs text-gray-500 dark:text-slate-400">{estado.codigo}</span><span className="font-semibold">{estado.nombre}</span></span>
+                      <span className={estado.tipo_estado==='GESTIONADO'?'text-emerald-700 dark:text-emerald-400':'text-gray-500 dark:text-slate-400'}>{estado.tipo_estado==='GESTIONADO'?'Gestionado':'No gestionado'}</span>
+                      <span>{estado.activo?'Activo':'Inactivo'}</span>
+                      <span className="text-right font-medium text-red-600 dark:text-red-400">Editar</span>
+                    </summary>
+                    <form action={actualizarEstado} className="grid gap-3 border-t border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-900 md:grid-cols-2 xl:grid-cols-[1fr_150px_160px_80px_auto_auto] xl:items-end">
+                      <input type="hidden" name="id" value={estado.id} />
+                      <label className="text-xs text-gray-500 dark:text-slate-400">Nombre
+                        <input name="nombre" required defaultValue={estado.nombre} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" />
+                      </label>
+                      <label className="text-xs text-gray-500 dark:text-slate-400">Ámbito
+                        <select name="ambito" defaultValue={estado.ambito ?? 'DEUDA'} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                          {AMBITOS.map(a=><option key={a} value={a}>{a}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-xs text-gray-500 dark:text-slate-400">Clasificación
+                        <select name="tipo_estado" defaultValue={estado.tipo_estado} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"><option value="NO_GESTIONADO">NO_GESTIONADO</option><option value="GESTIONADO">GESTIONADO</option></select>
+                      </label>
+                      <label className="text-xs text-gray-500 dark:text-slate-400">Orden
+                        <input name="orden" type="number" defaultValue={estado.orden ?? 0} className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" />
+                      </label>
+                      <label className="flex items-center gap-2 pb-2 text-sm"><input name="activo" type="checkbox" defaultChecked={estado.activo} /> Activo</label>
+                      <button type="submit" className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700">Guardar</button>
+                    </form>
+                  </details>
+                ))}
+                {delAmbito.length===0&&<p className="px-4 py-5 text-sm text-gray-500 dark:text-slate-400">Sin estados cargados.</p>}
+              </section>
+            )
+          })}
         </div>
+        <p className="mt-4 text-xs text-gray-500 dark:text-slate-400">Por ahora se conservan los ámbitos existentes. La asociación de estados a los tipos de consulta será la siguiente etapa funcional.</p>
       </div>
     </main>
   )
