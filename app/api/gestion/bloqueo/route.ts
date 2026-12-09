@@ -104,10 +104,13 @@ export async function POST(request: Request) {
         const ajenos = (productos ?? []).filter(
           (p: any) => p.responsable_id && p.responsable_id !== user.id
         )
-        if (ajenos.length > 0) {
+        // Distintos productos de la misma operación pueden tener Responsables
+        // diferentes. Solo impedir la toma si TODOS son ajenos.
+        // La ficha y el endpoint de guardado controlan cada producto por separado.
+        if (ajenos.length === (productos ?? []).length) {
           await liberarPorError()
           return NextResponse.json(
-            { error: 'La venta ya tiene uno o más productos asignados a otro Responsable.' },
+            { error: 'No tenés productos asignados o disponibles para gestionar en esta venta.' },
             { status: 409 }
           )
         }
