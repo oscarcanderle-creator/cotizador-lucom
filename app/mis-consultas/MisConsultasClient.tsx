@@ -80,6 +80,7 @@ type Pedido = {
   notas_anexas: string | null
   id_venta_cargada: string | null
   observaciones_vendedor: string | null
+  ticket_claro: string | null
   observaciones_gestion: string | null
   fecha_gestion: string | null
   responsable_id: string | null
@@ -281,6 +282,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
           notas_anexas,
           id_venta_cargada,
           observaciones_vendedor,
+          ticket_claro,
           observaciones_gestion,
           fecha_gestion,
           responsable_id,
@@ -390,6 +392,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
           notas_anexas,
           id_venta_cargada,
           observaciones_vendedor,
+          ticket_claro,
           observaciones_gestion,
           fecha_gestion,
           responsable_id,
@@ -910,6 +913,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
           notas_anexas: esCuadraSaturada ? null : normalizar(pedidoEdit.notas_anexas || ''),
           id_venta_cargada: normalizar(pedidoEdit.id_venta_cargada || ''),
           observaciones_vendedor: normalizar(pedidoEdit.observaciones_vendedor || ''),
+          ticket_claro: normalizar(pedidoEdit.ticket_claro || ''),
           observaciones_gestion: normalizar(pedidoEdit.observaciones_gestion || ''),
           estado_pedido_id: pedidoEdit.estado_pedido_id,
         }),
@@ -1685,6 +1689,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                       </div>
                     </Campo>
 
+                    <Campo label="Ticket Claro"><input value={pedidoEdit.ticket_claro || ''} onChange={(e) => setPedidoEdit({ ...pedidoEdit, ticket_claro: e.target.value })} className={inputClass} /></Campo>
                     <Campo label="Estado Gestión">
                       <select value={pedidoEdit.estado_pedido_id ?? ''} onChange={(e) => setPedidoEdit({ ...pedidoEdit, estado_pedido_id: e.target.value ? Number(e.target.value) : null })} className={inputClass}>
                         <option value="">Sin calificar</option>
@@ -1833,6 +1838,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                       <div><b>Domicilio:</b> {x.domicilio || '-'}</div>
                       <div><b>Barrio:</b> {x.barrio || '-'}</div>
                       <div><b>ID Venta Cargada:</b> {x.id_venta_cargada || '-'}</div>
+                  <div><b>Ticket Claro:</b> {x.ticket_claro || '-'}</div>
                       <div className="md:col-span-2"><b>Observaciones:</b> {x.observaciones_vendedor || '-'}</div>
                     </div>
 
@@ -1936,6 +1942,7 @@ export default function MisConsultasClient({ userId, nombreUsuario, rol, puedeGe
                   <div><b>Domicilio:</b> {x.domicilio || '-'}</div>
                   <div><b>Barrio:</b> {x.barrio || '-'}</div>
                   <div><b>ID Venta Cargada:</b> {x.id_venta_cargada || '-'}</div>
+                  <div><b>Ticket Claro:</b> {x.ticket_claro || '-'}</div>
                   <div className="md:col-span-2"><b>Observaciones:</b> {x.observaciones_vendedor || '-'}</div>
                 </div>
               </article>
