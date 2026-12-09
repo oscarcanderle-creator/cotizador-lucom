@@ -226,7 +226,7 @@ export default async function SuperConsultaDetalle({
     .from('consultas')
     .select(`
       id, marca_temporal, tipo_consulta_id, vendedor_id, responsable_id,
-      cliente_id, cliente, dni, telefono, tipo_domicilio, domicilio,
+      cliente_id, cliente, dni, tipo_documento, telefono, tipo_domicilio, domicilio,
       entrecalles, localidad, observaciones, estado_consulta_id,
       estado_deuda_id, estado_cobertura_id, fecha_estado, created_at, updated_at
     `)
@@ -384,7 +384,7 @@ export default async function SuperConsultaDetalle({
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">DNI</span>
+                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">{c.tipo_documento || "DNI"}</span>
                   <input name="dni" defaultValue={c.dni || ''} className={inputClass} />
                 </label>
 
