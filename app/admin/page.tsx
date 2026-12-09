@@ -249,56 +249,13 @@ export default async function AdminPage() {
             </div>
           </a>
 
-          {/* TIPOS DE CONSULTA */}
+          {/* CONSULTAS Y PEDIDOS */}
           <a
-            href="/admin/tipos-consulta"
+            href="/admin/consultas-pedidos"
             className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 hover:bg-gray-200 dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-sm transition active:bg-red-600 dark:active:bg-red-600 active:border-red-600 dark:active:border-red-600 active:[&>div]:text-white"
           >
-            <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-              Tipos de Consulta
-            </div>
-            <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá los tipos disponibles para nuevas consultas.
-            </div>
-          </a>
-
-          {/* ESTADOS DE CONSULTA */}
-          <a
-            href="/admin/estados-consulta"
-            className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 hover:bg-gray-200 dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-sm transition active:bg-red-600 dark:active:bg-red-600 active:border-red-600 dark:active:border-red-600 active:[&>div]:text-white"
-          >
-            <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-              Estados de Consulta
-            </div>
-            <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá estados de Deuda y Cobertura y su clasificación.
-            </div>
-          </a>
-
-          {/* TIPOS DE PEDIDO */}
-          <a
-            href="/admin/tipos-pedido"
-            className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 hover:bg-gray-200 dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-sm transition active:bg-red-600 dark:active:bg-red-600 active:border-red-600 dark:active:border-red-600 active:[&>div]:text-white"
-          >
-            <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-              Tipos de Pedido
-            </div>
-            <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá Acometida, Proyecto, Ampliación, Rellamado y futuros tipos.
-            </div>
-          </a>
-
-          {/* ESTADOS DE PEDIDO */}
-          <a
-            href="/admin/estados-pedido"
-            className="bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-xl p-5 hover:bg-gray-200 dark:hover:bg-slate-700 hover:border-gray-300 dark:hover:border-slate-500 hover:shadow-sm transition active:bg-red-600 dark:active:bg-red-600 active:border-red-600 dark:active:border-red-600 active:[&>div]:text-white"
-          >
-            <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">
-              Estados de Pedido
-            </div>
-            <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá los estados utilizados en la gestión de pedidos.
-            </div>
+            <div className="text-lg font-semibold text-gray-900 dark:text-slate-100">Consultas y Pedidos</div>
+            <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">Tipos y estados de ambos circuitos desde un solo módulo.</div>
           </a>
 
           {/* USUARIOS */}

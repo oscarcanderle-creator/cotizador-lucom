@@ -27,6 +27,7 @@ type PedidoGestion = {
   notas_anexas: string | null
   id_venta_cargada: string | null
   observaciones_vendedor: string | null
+  ticket_claro: string | null
   observaciones_gestion: string | null
   estado_pedido_id: number | null
 }
@@ -55,6 +56,7 @@ type BodyGestionPedido = {
   notas_anexas: string | null
   id_venta_cargada: string | null
   observaciones_vendedor: string | null
+  ticket_claro: string | null
   observaciones_gestion: string | null
   estado_pedido_id: number | null
 }
@@ -80,6 +82,7 @@ const CAMPOS_PEDIDO = `
   notas_anexas,
   id_venta_cargada,
   observaciones_vendedor,
+  ticket_claro,
   observaciones_gestion,
   estado_pedido_id
 `
@@ -224,6 +227,7 @@ export async function POST(request: Request) {
       p_id_venta_cargada: body.id_venta_cargada,
       p_observaciones_vendedor: body.observaciones_vendedor,
       p_observaciones_gestion: body.observaciones_gestion,
+      p_ticket_claro: body.ticket_claro === undefined ? anterior.ticket_claro : body.ticket_claro,
       p_estado_pedido_id: body.estado_pedido_id,
     }
   )
@@ -349,6 +353,8 @@ export async function POST(request: Request) {
     posterior.estado_pedido_id,
     nombreEstado
   )
+
+  agregarCambio('Ticket Claro', anterior.ticket_claro, posterior.ticket_claro)
 
   if (cambios.length === 0) {
     return NextResponse.json({

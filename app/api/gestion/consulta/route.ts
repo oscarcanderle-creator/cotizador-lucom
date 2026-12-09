@@ -14,6 +14,7 @@ type ConsultaGestion = {
   tipo_consulta_id: number
   cliente: string | null
   dni: string | null
+  tipo_documento?: 'DNI' | 'CUIT' | null
   telefono: string
   tipo_domicilio: string | null
   domicilio: string | null
@@ -35,6 +36,7 @@ type BodyGestionConsulta = {
   consulta_id: number
   cliente: string | null
   dni: string | null
+  tipo_documento?: 'DNI' | 'CUIT' | null
   telefono: string
   tipo_domicilio: string | null
   domicilio: string | null
@@ -53,6 +55,7 @@ const CAMPOS_CONSULTA = `
   tipo_consulta_id,
   cliente,
   dni,
+  tipo_documento,
   telefono,
   tipo_domicilio,
   domicilio,
@@ -117,8 +120,8 @@ function referenciaConsulta(
 ) {
   if (codigoTipo === 'DEUDA_CLIENTE') {
     return {
-      tabla: `DNI: ${texto(consulta.dni)}`,
-      cuerpo: [`DNI: ${texto(consulta.dni)}`],
+      tabla: `${consulta.tipo_documento || 'DNI'}: ${texto(consulta.dni)}`,
+      cuerpo: [`${consulta.tipo_documento || 'DNI'}: ${texto(consulta.dni)}`],
     }
   }
 
@@ -131,9 +134,9 @@ function referenciaConsulta(
 
   if (codigoTipo === 'DOMICILIO_DEUDA') {
     return {
-      tabla: `DNI: ${texto(consulta.dni)} | Domicilio: ${texto(consulta.domicilio)}`,
+      tabla: `${consulta.tipo_documento || 'DNI'}: ${texto(consulta.dni)} | Domicilio: ${texto(consulta.domicilio)}`,
       cuerpo: [
-        `DNI: ${texto(consulta.dni)}`,
+        `${consulta.tipo_documento || 'DNI'}: ${texto(consulta.dni)}`,
         `Domicilio: ${texto(consulta.domicilio)}`,
       ],
     }
@@ -293,7 +296,8 @@ export async function POST(request: Request) {
   }
 
   agregarCambio('Cliente', anterior.cliente, posterior.cliente)
-  agregarCambio('DNI', anterior.dni, posterior.dni)
+  agregarCambio('Documento', anterior.dni, posterior.dni)
+  agregarCambio('Tipo de documento', anterior.tipo_documento ?? null, posterior.tipo_documento ?? null)
   agregarCambio('Teléfono', anterior.telefono, posterior.telefono)
   agregarCambio(
     'Tipo de domicilio',
