@@ -63,6 +63,7 @@ function clasesEstadoLogistico(codigo: string | null | undefined) {
 
 export default function GestionLogisticaChip({
   medios,
+  esEsim = false,
   medioInicial,
   seguimientoInicial,
   estadoLogistico,
@@ -73,6 +74,7 @@ export default function GestionLogisticaChip({
   puedeEditar,
 }: {
   medios: Medio[]
+  esEsim?: boolean
   medioInicial: number | string | null
   seguimientoInicial: string | null
   estadoLogistico?: string | null
@@ -93,9 +95,9 @@ export default function GestionLogisticaChip({
     [medio, medios]
   )
 
-  const esLogisticaLucom = ['CADETERIA', 'LUCOM TERRENO'].includes(nombre)
+  const esLogisticaLucom = !esEsim && ['CADETERIA', 'LUCOM TERRENO'].includes(nombre)
   const permiteSeguimiento =
-    esBboo && ['ANDREANI', 'CADETERIA', 'LUCOM TERRENO'].includes(nombre)
+    !esEsim && esBboo && ['ANDREANI', 'CADETERIA', 'LUCOM TERRENO'].includes(nombre)
   const generaId = esBboo && esLogisticaLucom
 
   const mostrarEstadoLogistico =
@@ -112,7 +114,7 @@ export default function GestionLogisticaChip({
           name="medio_despacho_chip_id"
           value={medio}
           onChange={(e) => setMedio(e.target.value)}
-          disabled={!puedeEditar}
+          disabled={!puedeEditar || esEsim}
           className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"
         >
           <option value="">Sin informar</option>
@@ -129,7 +131,11 @@ export default function GestionLogisticaChip({
           Seguimiento
         </label>
 
-        {mostrarEstadoLogistico ? (
+        {esEsim ? (
+          <div className={`flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm font-bold ${clasesEstadoLogistico('ENTREGADO')}`}>
+            ENTREGADO · eSIM sin despacho físico
+          </div>
+        ) : mostrarEstadoLogistico ? (
           <>
             <input
               type="hidden"
@@ -154,14 +160,14 @@ export default function GestionLogisticaChip({
           />
         )}
 
-        {!esBboo && !mostrarEstadoLogistico && (
+        {!esEsim && !esBboo && !mostrarEstadoLogistico && (
           <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
             Editable únicamente por BBOO.
           </p>
         )}
       </div>
 
-      {esBboo && (
+      {esBboo && !esEsim && (
         <div>
           <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
             ID Envío
