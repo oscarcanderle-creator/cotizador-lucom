@@ -31,6 +31,7 @@ export default function AgendaGlobal() {
   const [reprogramar, setReprogramar] = useState<number | null>(null)
   const [fecha, setFecha] = useState('')
   const [ahora, setAhora] = useState(Date.now())
+  const [avisados, setAvisados] = useState<string[]>([])
 
   useEffect(() => {
     let vigente = true
@@ -38,12 +39,12 @@ export default function AgendaGlobal() {
     const cargar = async () => {
       const turno = ++solicitud
       if (!document.querySelector('[data-pgl-agenda]')) {
-        setItems([]); setAbierto(false); return
+        setItems([]); setAbierto(false); setAvisados([]); return
       }
       try {
         const res = await fetch('/api/agenda', { cache: 'no-store' })
         if (!vigente || turno !== solicitud) return
-        if (!res.ok) { setItems([]); setError('No se pudo consultar la agenda.'); return }
+        if (!res.ok) { setItems([]); setAbierto(false); setError('No se pudo consultar la agenda.'); return }
         const data = await res.json()
         if (!vigente || turno !== solicitud) return
         setItems(data.compromisos ?? [])
@@ -89,10 +90,25 @@ export default function AgendaGlobal() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Error de conexión.') }
     finally { setOcupado(false) }
   }
-  if (!abierto) return null
   const vencidos = items.filter(item => Date.parse(item.fecha_hora) <= ahora)
   const proximos = items.filter(item => Date.parse(item.fecha_hora) > ahora)
-  return <aside aria-label="Mi Agenda" className="fixed right-3 top-20 z-50 w-[min(420px,calc(100vw-24px))] max-h-[80vh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+  const aviso = vencidos.find(item => !avisados.includes(item.id + ':' + item.fecha_hora))
+  function cerrarAviso() {
+    if (aviso) setAvisados(prev => [...prev, aviso.id + ':' + aviso.fecha_hora])
+  }
+  return <>
+  {aviso && !abierto && <section role="alert" className="fixed bottom-24 right-4 z-[60] w-[min(390px,calc(100vw-32px))] rounded-xl border border-amber-400 bg-white p-4 text-gray-900 shadow-xl dark:bg-slate-900 dark:text-slate-100">
+    <div className="flex justify-between gap-2"><h2 className="font-bold text-amber-700 dark:text-amber-300">Recordatorio de gestión</h2><button type="button" aria-label="Cerrar aviso" onClick={cerrarAviso}>✕</button></div>
+    <p className="mt-2 text-xs">{formato.format(new Date(aviso.fecha_hora))} · Venta {aviso.operacion_id}</p>
+    <p className="mt-1 font-semibold text-sm">{aviso.producto}</p>
+    <p className="mt-1 whitespace-pre-wrap break-words text-sm">{aviso.motivo}</p>
+    <div className="mt-3 flex flex-wrap gap-2 text-xs">
+      <Link href={`/gestion-ventas/${encodeURIComponent(aviso.operacion_id)}`} onClick={cerrarAviso} className="rounded bg-blue-700 px-3 py-2 text-white">Ir a la venta</Link>
+      <button type="button" onClick={()=>{cerrarAviso();setReprogramar(aviso.id);setFecha('');setAbierto(true)}} className="rounded border px-2 py-2">Posponer</button>
+      <button type="button" disabled={ocupado} onClick={()=>{setAbierto(true);void resolver(aviso.id,'REALIZADO')}} className="rounded border px-2 py-2">Marcar realizado</button>
+    </div>
+  </section>}
+  {abierto && <aside aria-label="Mi Agenda" className="fixed right-3 top-20 z-50 w-[min(420px,calc(100vw-24px))] max-h-[80vh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
     <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Mi Agenda</h2><button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar agenda">✕</button></div>
     {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
     {!items.length && <p className="mt-4 text-sm">No tenés compromisos pendientes.</p>}
@@ -112,5 +128,6 @@ export default function AgendaGlobal() {
         {reprogramar === item.id && <div className="mt-2 flex flex-wrap gap-2"><input aria-label="Nueva fecha y hora de Argentina" type="datetime-local" value={fecha} onChange={e=>setFecha(e.target.value)} className="rounded border bg-transparent p-1 text-sm"/><button type="button" disabled={!fecha||ocupado} onClick={()=>void resolver(item.id,'REPROGRAMADO')} className="rounded bg-blue-700 px-2 text-xs text-white">Guardar</button></div>}
       </article>)}
     </section>)}
-  </aside>
+  </aside>}
+  </>
 }
