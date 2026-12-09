@@ -892,6 +892,24 @@ export default async function DetalleVentaPage({
     estadoLogisticoActual = estadoLogistico
   }
 
+  // Operaciones íntegramente eSIM: estado virtual sin despacho físico.
+  let entregaEsimAutomatica = false
+  if (!gestionEntregaActual) {
+    const { data: operacionesEsim, error: errorEsim } = await admin.rpc(
+      'operaciones_esim_entregadas',
+      { p_operacion_ids: [id] }
+    )
+    if (errorEsim) {
+      throw new Error(`No se pudo consultar la entrega automática eSIM: ${errorEsim.message}`)
+    }
+    entregaEsimAutomatica = (operacionesEsim ?? []).some(
+      (fila: any) => String(fila.operacion_id) === String(id)
+    )
+    if (entregaEsimAutomatica) {
+      estadoLogisticoActual = { codigo: 'ENTREGADO', nombre: 'ENTREGADO' }
+    }
+  }
+
   if (gestionEntregaActual?.medio_despacho_chip_id) {
     const { data: medioLogistico, error: medioLogisticoError } = await admin
       .from('medios_despacho_chip')
@@ -1245,7 +1263,7 @@ export default async function DetalleVentaPage({
               </div>
             </section>
 
-            {gestionEntregaActual && estadoLogisticoActual && (
+            {estadoLogisticoActual && (gestionEntregaActual || entregaEsimAutomatica) && (
               <section className={`rounded-2xl border p-5 ${clasesEstadoLogistico(estadoLogisticoActual.codigo)}`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -1258,12 +1276,21 @@ export default async function DetalleVentaPage({
                   </div>
 
                   <div className="text-right text-sm">
-                    <div className="font-semibold">
-                      {gestionEntregaActual.codigo_gestion}
-                    </div>
-                    <div className="mt-1 opacity-80">
-                      Medio: {medioLogisticoActual?.nombre ?? '-'}
-                    </div>
+                    {entregaEsimAutomatica ? (
+
+                      <div className="font-semibold">eSIM · sin despacho físico</div>
+
+                    ) : (
+
+                      <>
+
+                        <div className="font-semibold">{gestionEntregaActual?.codigo_gestion}</div>
+
+                        <div className="mt-1 opacity-80">Medio: {medioLogisticoActual?.nombre ?? '-'}</div>
+
+                      </>
+
+                    )}
                   </div>
                 </div>
               {comprobanteEntrega && (
@@ -1600,6 +1627,7 @@ export default async function DetalleVentaPage({
                               <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">PIN / LNVA NRO</label><input name="pin_lnva_nro" defaultValue={gestion?.pin_lnva_nro ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
                               <GestionLogisticaChip
                                 medios={(mediosDespacho ?? []).map((m:any)=>({id:Number(m.id),nombre:String(m.nombre??'')}))}
+                                esEsim={String(detalle?.tipo_sim ?? '').trim().toUpperCase() === 'ESIM' || String(gestion?.sim ?? '').trim().toUpperCase() === 'ESIM'}
                                 medioInicial={gestion?.medio_despacho_chip_id ?? null}
                                 seguimientoInicial={gestion?.numero_seguimiento ?? null}
                                 estadoLogistico={
@@ -2040,7 +2068,7 @@ export default async function DetalleVentaPage({
             </div>
           </section>
 
-          {gestionEntregaActual && estadoLogisticoActual && (
+          {estadoLogisticoActual && (gestionEntregaActual || entregaEsimAutomatica) && (
             <section className={`rounded-2xl border p-5 ${clasesEstadoLogistico(estadoLogisticoActual.codigo)}`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -2053,12 +2081,21 @@ export default async function DetalleVentaPage({
                 </div>
 
                 <div className="text-right text-sm">
-                  <div className="font-semibold">
-                    {gestionEntregaActual.codigo_gestion}
-                  </div>
-                  <div className="mt-1 opacity-80">
-                    Medio: {medioLogisticoActual?.nombre ?? '-'}
-                  </div>
+                  {entregaEsimAutomatica ? (
+
+                    <div className="font-semibold">eSIM · sin despacho físico</div>
+
+                  ) : (
+
+                    <>
+
+                      <div className="font-semibold">{gestionEntregaActual?.codigo_gestion}</div>
+
+                      <div className="mt-1 opacity-80">Medio: {medioLogisticoActual?.nombre ?? '-'}</div>
+
+                    </>
+
+                  )}
                 </div>
               </div>
             {comprobanteEntrega && (

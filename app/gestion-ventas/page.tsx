@@ -593,6 +593,24 @@ export default async function GestionVentasPage({
         new Set((entregas ?? []).map((e: any) => String(e.operacion_id)))
       )
     }
+
+    // Las eSIM no crean Gestión de Entrega, pero figuran como ENTREGADO.
+    // Paginar la función para no perder operaciones por el límite de PostgREST.
+    if (filtroEstadoLogistico === 'ENTREGADO') {
+      const tamanoPaginaEsim = 500
+      for (let desde = 0; ; desde += tamanoPaginaEsim) {
+        const { data, error } = await admin
+          .rpc('operaciones_esim_entregadas', { p_operacion_ids: null })
+          .order('operacion_id', { ascending: true })
+          .range(desde, desde + tamanoPaginaEsim - 1)
+        if (error) {
+          throw new Error(`No se pudieron consultar las eSIM entregadas: ${error.message}`)
+        }
+        idsFiltrados.push(...(data ?? []).map((fila: any) => String(fila.operacion_id)))
+        if ((data ?? []).length < tamanoPaginaEsim) break
+      }
+      idsFiltrados = [...new Set(idsFiltrados)]
+    }
   }
 
   // Prefiltrar operaciones cuando Fecha de Entrega es el único
@@ -914,6 +932,10 @@ export default async function GestionVentasPage({
       .from('estados_entrega')
       .select('id, codigo, nombre')
   )
+
+  const entregasEsimPendientes = idsOperaciones.length > 0
+    ? admin.rpc('operaciones_esim_entregadas', { p_operacion_ids: idsOperaciones })
+    : Promise.resolve({ data: [], error: null })
 
   const entregasPendientes = idsOperaciones.length > 0
     ? consultarPorLotes(
@@ -1455,6 +1477,25 @@ export default async function GestionVentasPage({
       entregaPorOperacion.set(id, {
         ...entrega,
         estado: estadosEntregaPorId.get(Number(entrega.estado_entrega_id)) ?? null,
+      })
+    }
+  }
+
+  // Estado virtual de eSIM: solo cuando toda la operación móvil activa es eSIM
+  // y no existe una gestión física. No se inventan código GE ni fecha de entrega.
+  const entregasEsimResultado = await entregasEsimPendientes
+  if (entregasEsimResultado.error) {
+    throw new Error(`No se pudieron cargar las entregas eSIM: ${entregasEsimResultado.error.message}`)
+  }
+  for (const fila of entregasEsimResultado.data ?? []) {
+    const id = String(fila.operacion_id ?? '')
+    if (id && !entregaPorOperacion.has(id)) {
+      entregaPorOperacion.set(id, {
+        operacion_id: id,
+        estado: { codigo: 'ENTREGADO', nombre: 'ENTREGADO' },
+        codigo_gestion: null,
+        fecha_entrega: null,
+        es_esim_automatica: true,
       })
     }
   }
