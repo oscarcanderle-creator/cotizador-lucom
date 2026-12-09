@@ -981,6 +981,20 @@ export default async function DetalleVentaPage({
     const productos = productosMultiproducto ?? []
     const idsProductos = productos.map((p: any) => Number(p.id))
 
+    // La transferencia comprueba tanto la clave de la operación como la legacy.
+    const claveCanonicaProducto = String(op.id_operacion)
+    const bloqueoCanonicoResult = recursoClave !== claveCanonicaProducto
+      ? await supabase.rpc('obtener_bloqueo_gestion', {
+          p_tipo_recurso: 'VENTA',
+          p_recurso_clave: claveCanonicaProducto,
+        })
+      : { data: bloqueoActual, error: null }
+    const bloqueoImpideTransferencia =
+      bloqueoVigente ||
+      Boolean(bloqueoCanonicoResult.error) ||
+      bloqueoCanonicoResult.data?.bloqueado === true
+
+
     const [
       bafDetalleResult,
       movilDetalleResult,
@@ -1351,7 +1365,7 @@ export default async function DetalleVentaPage({
                         .some((valor) => String(valor ?? '').trim().toUpperCase().replaceAll('_', ' ') === estado)
                     )
                   const puedeTransferirProducto =
-                    !bloqueoVigente &&
+                    !bloqueoImpideTransferencia &&
                     Boolean(responsableActual) &&
                     (
                       ['ADMIN', 'SUPERVISOR'].includes(String(profile.rol)) ||
