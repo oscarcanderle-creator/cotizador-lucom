@@ -330,8 +330,11 @@ export async function POST(request: Request) {
         )
       }
       responsableNuevo = user.id
-    } else if (body.responsable_id !== undefined && rolActor !== 'BBOO') {
-      responsableNuevo = body.responsable_id ? String(body.responsable_id) : null
+    } else if (body.responsable_id && rolActor !== 'BBOO') {
+      // La ficha de Gestión envía responsable_id null cuando no tiene selector.
+      // Eso no implica desasignar al Responsable existente, especialmente
+      // si ya hubo una transferencia. Las transferencias usan su propia RPC.
+      responsableNuevo = String(body.responsable_id)
     }
 
     const ahora = new Date().toISOString()
