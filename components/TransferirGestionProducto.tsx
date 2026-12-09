@@ -33,7 +33,7 @@ export default function TransferirGestionProducto({
   const [ocupado, setOcupado] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
-  if (disponibles.length === 0 || !sesionToken) return null
+  if (disponibles.length === 0 || sesionToken) return null
 
   async function confirmar() {
     if (ocupado) return
@@ -61,7 +61,6 @@ export default function TransferirGestionProducto({
           responsable_nuevo_id: destino,
           motivo: razon,
           recurso_clave: recursoClave,
-          sesion_token: sesionToken,
           responsable_anterior_id: responsableActualId,
         }),
       })
