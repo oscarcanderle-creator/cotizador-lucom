@@ -487,9 +487,12 @@ export async function POST(request: Request) {
       const pinEfectivo = puedeEditarPinMedio
         ? body.pin_lnva_nro ?? null
         : anteriorProducto?.pin_lnva_nro ?? null
-      medioEfectivo = puedeEditarPinMedio
-        ? body.medio_despacho_chip_id ?? null
-        : anteriorProducto?.medio_despacho_chip_id ?? null
+      // eSIM es exclusivamente virtual: no conserva ni acepta medio físico.
+      medioEfectivo = tipoSimOriginal === 'ESIM'
+        ? null
+        : puedeEditarPinMedio
+          ? body.medio_despacho_chip_id ?? null
+          : anteriorProducto?.medio_despacho_chip_id ?? null
 
       let seguimientoEfectivo = anteriorProducto?.numero_seguimiento ?? null
       let legajoEnviadoEfectivo = anteriorProducto?.legajo_enviado ?? false
@@ -535,6 +538,11 @@ export async function POST(request: Request) {
         // Si un vendedor cambia el medio a uno que no admite seguimiento,
         // no conserva un seguimiento incompatible.
         seguimientoEfectivo = null
+      }
+
+      if (tipoSimOriginal === 'ESIM') {
+        seguimientoEfectivo = null
+        idEnvioEfectivo = null
       }
 
       // El ID propio de envío NO nace durante la validación del vendedor.
@@ -805,7 +813,10 @@ export async function POST(request: Request) {
     const huboCambioMedioOperacion =
       esMovilProducto &&
       puedeEditarPinMedio &&
-      String(medioAnteriorOperacion ?? '') !== String(medioEfectivo ?? '')
+      String(medioAnteriorOperacion ?? '') !== String(medioEfectivo ?? '') &&
+      // El medio compartido corresponde a SIMCARD físicas; no sincronizar
+      // un valor nulo de eSIM sobre los otros productos de una venta mixta.
+      !(String(posteriorProducto?.sim ?? '').toUpperCase() === 'ESIM')
 
     if (huboCambioMedioOperacion) {
       const { error: sincronizacionMedioError } = await supabase.rpc(
