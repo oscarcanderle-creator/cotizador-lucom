@@ -6,6 +6,7 @@ import CerrarSesion from '../app/CerrarSesion'
 import AppNav from './AppNav'
 import ThemeToggle from './ThemeToggle'
 import AnchoToggle from './AnchoToggle'
+import { AgendaBoton } from './AgendaGlobal'
 
 type Actual =
   | 'VENTAS'
@@ -101,6 +102,7 @@ export default function AppHeader({
 
           <AnchoToggle />
           <ThemeToggle />
+          {(rol === 'BBOO' || (rol === 'VENDEDOR' && puedeGestionarVentas)) && <AgendaBoton />}
 
           {rol === 'ADMIN' ? (
               <Link href="/admin" title="Administración" aria-label="Abrir panel de Administración" aria-current={actual === 'ADMIN' ? 'page' : undefined} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-xs font-black text-red-600 shadow-sm transition-shadow hover:ring-2 hover:ring-white/60 focus-visible:ring-2 focus-visible:ring-white ${actual === 'ADMIN' ? 'ring-2 ring-white ring-offset-2 ring-offset-red-700' : ''}`}>
@@ -162,6 +164,7 @@ export default function AppHeader({
           <div className="ml-auto flex shrink-0 items-center gap-2 min-[1800px]:gap-3">
             <AnchoToggle />
           <ThemeToggle />
+          {(rol === 'BBOO' || (rol === 'VENDEDOR' && puedeGestionarVentas)) && <AgendaBoton />}
             <div className="h-10 w-px bg-white/30" />
 
             {rol === 'ADMIN' ? (

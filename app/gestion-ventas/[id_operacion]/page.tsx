@@ -9,6 +9,7 @@ import GestionBloqueoControls from '../../../components/GestionBloqueoControls'
 import GestionInputValidado from '../../../components/GestionInputValidado'
 import GestionProductoForm from '../../../components/GestionProductoForm'
 import TransferirGestionProducto from '../../../components/TransferirGestionProducto'
+import AgendarSeguimiento from '../../../components/AgendarSeguimiento'
 import GestionLogisticaChip from '../../../components/GestionLogisticaChip'
 import ComprobanteEntregaVenta from '../../../components/ComprobanteEntregaVenta'
 import DocumentacionDni from '../../../components/DocumentacionDni'
@@ -1377,6 +1378,10 @@ export default async function DetalleVentaPage({
                           <div className="text-right text-xs text-gray-500 dark:text-slate-400">
                             <div>Producto #{productoId}</div>
                             <div className="mt-1">Responsable: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreResponsableProducto(responsableActual)}</span></div>
+                            {puedeEditarProducto && (
+                              (esVendedorGestor && responsableActual === user.id) ||
+                              (profile.rol === 'BBOO' && !esBaf && gestion?.bboo_id === user.id)
+                            ) && <AgendarSeguimiento productoId={productoId} />}
                             {puedeTransferirProducto && (
                               <TransferirGestionProducto
                                 productoOperacionId={productoId}
