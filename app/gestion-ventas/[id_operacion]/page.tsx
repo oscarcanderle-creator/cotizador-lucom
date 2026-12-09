@@ -8,6 +8,7 @@ import AppHeader from '../../../components/AppHeader'
 import GestionBloqueoControls from '../../../components/GestionBloqueoControls'
 import GestionInputValidado from '../../../components/GestionInputValidado'
 import GestionProductoForm from '../../../components/GestionProductoForm'
+import TransferirGestionProducto from '../../../components/TransferirGestionProducto'
 import GestionLogisticaChip from '../../../components/GestionLogisticaChip'
 import ComprobanteEntregaVenta from '../../../components/ComprobanteEntregaVenta'
 import DocumentacionDni from '../../../components/DocumentacionDni'
@@ -544,11 +545,12 @@ export default async function DetalleVentaPage({
     entidadesResult,
     operacionResult,
   ] = await Promise.all([
-    supabase
+    admin
       .from('profiles')
       .select('id, nombre, vendedor, rol')
       .eq('activo', true)
       .eq('puede_gestionar_ventas', true)
+      .eq('rol', 'VENDEDOR')
       .order('nombre', { ascending: true }),
     supabase
       .from('estados_baf')
@@ -1091,6 +1093,13 @@ export default async function DetalleVentaPage({
       puedeCorregirCargaOriginal && puedeEditar &&
       (!esVendedorGestor || !cargaOriginalBloqueadaPorValidacion)
 
+    const gestoresTransferencia = (responsables ?? [])
+      .filter((responsable: any) => responsable.rol === 'VENDEDOR')
+      .map((responsable: any) => ({
+        id: String(responsable.id),
+        nombre: String(responsable.vendedor || responsable.nombre || 'Vendedor gestor'),
+      }))
+
     const nombreResponsableProducto = (idResponsable: string | null | undefined) => {
       if (!idResponsable) return 'Sin asignar'
       const r = (perfilesVisualizacion ?? []).find((x: any) => x.id === idResponsable)
@@ -1319,12 +1328,35 @@ export default async function DetalleVentaPage({
                     producto.tipo_producto === 'PORTA' &&
                     !productoVentaValidada
 
+                  const responsableActual = producto.responsable_id ?? gestion?.responsable_id ?? null
                   const puedeEditarProducto =
                     puedeEditar &&
                     habilitado &&
-                    !bbooBloqueadoPorValidacion
+                    !bbooBloqueadoPorValidacion &&
+                    (
+                      profile.rol !== 'VENDEDOR' ||
+                      !responsableActual ||
+                      responsableActual === user.id
+                    )
 
-                  const responsableActual = producto.responsable_id ?? gestion?.responsable_id ?? null
+                  const estadoBafProducto = esBaf
+                    ? (estadosBaf ?? []).find(
+                        (estado: any) => Number(estado.id) === Number(gestion?.estado_baf_id)
+                      )
+                    : null
+                  const estadoBafCerrado = ['CARGADO', 'FINALIZADA', 'FINALIZADO', 'CANCELADA', 'CANCELADO']
+                    .some((estado) =>
+                      [estadoBafProducto?.codigo, estadoBafProducto?.nombre]
+                        .some((valor) => String(valor ?? '').trim().toUpperCase().replaceAll('_', ' ') === estado)
+                    )
+                  const puedeTransferirProducto =
+                    !bloqueoVigente &&
+                    Boolean(responsableActual) &&
+                    (
+                      ['ADMIN', 'SUPERVISOR'].includes(String(profile.rol)) ||
+                      (esVendedorGestor && responsableActual === user.id)
+                    ) &&
+                    !(esBaf ? estadoBafCerrado : productoVentaValidada)
 
                   return (
                     <div key={productoId} className="overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50/40 dark:bg-slate-900/60">
@@ -1345,6 +1377,16 @@ export default async function DetalleVentaPage({
                           <div className="text-right text-xs text-gray-500 dark:text-slate-400">
                             <div>Producto #{productoId}</div>
                             <div className="mt-1">Responsable: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreResponsableProducto(responsableActual)}</span></div>
+                            {puedeTransferirProducto && (
+                              <TransferirGestionProducto
+                                productoOperacionId={productoId}
+                                idOperacion={String(op.id_operacion)}
+                                recursoClave={String(op.id_operacion)}
+                                sesionToken={puedeEditar ? sesionTokenSolicitado : null}
+                                responsableActualId={String(responsableActual)}
+                                gestores={gestoresTransferencia}
+                              />
+                            )}
                             {!esBaf && (
                               <div className="mt-1">
                                 BBOO: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreBbooProducto(gestion?.bboo_id)}</span>
