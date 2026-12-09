@@ -8,7 +8,6 @@ type SolicitudTransferencia = {
   responsable_nuevo_id?: string
   motivo?: string
   recurso_clave?: string
-  sesion_token?: string
   responsable_anterior_id?: string
 }
 
@@ -40,10 +39,9 @@ export async function POST(request: Request) {
   }
 
   const recursoClave = String(body?.recurso_clave ?? '').trim()
-  const sesionToken = String(body?.sesion_token ?? '').trim()
   const responsableAnteriorId = String(body?.responsable_anterior_id ?? '').trim()
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-  if (!recursoClave || !uuid.test(sesionToken) || !uuid.test(responsableAnteriorId)) {
+  if (!recursoClave || !uuid.test(responsableAnteriorId)) {
     return NextResponse.json({ error: 'Sesión de gestión inválida.' }, { status: 400 })
   }
 
@@ -61,7 +59,6 @@ export async function POST(request: Request) {
     p_responsable_nuevo_id: responsableNuevoId,
     p_motivo: motivo,
     p_recurso_clave: recursoClave,
-    p_sesion_token: sesionToken,
     p_responsable_anterior_id: responsableAnteriorId,
   })
 
