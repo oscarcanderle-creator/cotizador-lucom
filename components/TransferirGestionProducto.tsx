@@ -33,7 +33,7 @@ export default function TransferirGestionProducto({
   const [ocupado, setOcupado] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
 
-  if (disponibles.length === 0) return null
+  if (disponibles.length === 0 || !sesionToken) return null
 
   async function confirmar() {
     if (ocupado) return
@@ -60,6 +60,9 @@ export default function TransferirGestionProducto({
           producto_operacion_id: productoOperacionId,
           responsable_nuevo_id: destino,
           motivo: razon,
+          recurso_clave: recursoClave,
+          sesion_token: sesionToken,
+          responsable_anterior_id: responsableActualId,
         }),
       })
 
@@ -67,27 +70,6 @@ export default function TransferirGestionProducto({
       if (!respuesta.ok || resultado?.ok !== true) {
         setMensaje(resultado?.error || 'No se pudo completar la transferencia.')
         return
-      }
-
-      // Si se transfirió durante una sesión de edición propia,
-      // liberar su bloqueo para que el nuevo gestor pueda continuar.
-      if (sesionToken) {
-        try {
-          await fetch('/api/gestion/bloqueo', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              accion: 'LIBERAR',
-              tipo_recurso: 'VENTA',
-              recurso_clave: recursoClave,
-              sesion_token: sesionToken,
-              motivo: 'TRANSFERENCIA_GESTION',
-            }),
-          })
-        } catch {
-          // La transferencia ya fue confirmada por el servidor.
-          // El bloqueo caducará si no pudo liberarse.
-        }
       }
 
       router.replace(`/gestion-ventas/${encodeURIComponent(idOperacion)}`)
