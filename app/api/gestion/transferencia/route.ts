@@ -7,6 +7,9 @@ type SolicitudTransferencia = {
   producto_operacion_id?: number
   responsable_nuevo_id?: string
   motivo?: string
+  recurso_clave?: string
+  sesion_token?: string
+  responsable_anterior_id?: string
 }
 
 export async function POST(request: Request) {
@@ -36,6 +39,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'El nuevo Responsable no es válido.' }, { status: 400 })
   }
 
+  const recursoClave = String(body?.recurso_clave ?? '').trim()
+  const sesionToken = String(body?.sesion_token ?? '').trim()
+  const responsableAnteriorId = String(body?.responsable_anterior_id ?? '').trim()
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+  if (!recursoClave || !uuid.test(sesionToken) || !uuid.test(responsableAnteriorId)) {
+    return NextResponse.json({ error: 'Sesión de gestión inválida.' }, { status: 400 })
+  }
+
   if (!motivo || motivo.length > 500) {
     return NextResponse.json(
       { error: 'El motivo de transferencia es obligatorio y no puede superar 500 caracteres.' },
@@ -49,6 +60,9 @@ export async function POST(request: Request) {
     p_producto_operacion_id: productoOperacionId,
     p_responsable_nuevo_id: responsableNuevoId,
     p_motivo: motivo,
+    p_recurso_clave: recursoClave,
+    p_sesion_token: sesionToken,
+    p_responsable_anterior_id: responsableAnteriorId,
   })
 
   if (error) {
