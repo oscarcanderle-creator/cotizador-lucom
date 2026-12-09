@@ -743,20 +743,19 @@ export async function POST(request: Request) {
       }
     }
 
-    // Guardar y devolver el registro actualizado en una sola ida a Supabase.
-    // Antes se hacía UPDATE/INSERT y luego un SELECT adicional para releerlo.
-    const resultadoGuardar = anteriorProducto?.id
-      ? await adminClient
-          .from(tablaGestionProducto)
-          .update(payloadGestion)
-          .eq('producto_operacion_id', productoOperacionId)
-          .select('*')
-          .single()
-      : await adminClient
-          .from(tablaGestionProducto)
-          .insert({ producto_operacion_id: productoOperacionId, ...payloadGestion })
-          .select('*')
-          .single()
+    // Guardado transaccional: valida bloqueo, Responsable y version de la gestión
+    // en la misma transacción que escribe el producto. No permite guardar
+    // una ficha desactualizada después de una transferencia.
+    const resultadoGuardar = await adminClient.rpc('guardar_gestion_producto_atomica', {
+      p_producto_operacion_id: productoOperacionId,
+      p_recurso_clave: recursoClaveCanonicoProducto,
+      p_sesion_token: sesionTokenProducto,
+      p_actor_id: user.id,
+      p_responsable_esperado: responsableAnterior,
+      p_responsable_nuevo: responsableNuevo,
+      p_gestion_updated_at_esperada: anteriorProducto?.updated_at ?? null,
+      p_payload: payloadGestion,
+    })
 
     const posteriorProducto = resultadoGuardar.data
     const guardarError = resultadoGuardar.error
@@ -824,20 +823,6 @@ export async function POST(request: Request) {
             error:
               `La gestión se guardó, pero no se pudo sincronizar el Medio de despacho CHIP en toda la operación: ${sincronizacionMedioError.message}`,
           },
-          { status: 400 }
-        )
-      }
-    }
-
-    if (responsableNuevo !== responsableAnterior) {
-      const { error: responsableError } = await adminClient
-        .from('operacion_productos')
-        .update({ responsable_id: responsableNuevo, updated_at: ahora, updated_by: user.id })
-        .eq('id', productoOperacionId)
-
-      if (responsableError) {
-        return NextResponse.json(
-          { error: `La gestión se guardó, pero no se pudo actualizar el Responsable: ${responsableError.message}` },
           { status: 400 }
         )
       }
