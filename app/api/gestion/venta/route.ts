@@ -406,7 +406,7 @@ export async function POST(request: Request) {
 
       payloadGestion = {
         responsable_id: responsableNuevo,
-        fecha_gestion: ahora,
+        fecha_gestion: anteriorProducto?.fecha_gestion ?? ahora,
         prospector: body.prospector ?? null,
         cia_celular: body.cia_celular ?? null,
         sds: sdsBaf,
