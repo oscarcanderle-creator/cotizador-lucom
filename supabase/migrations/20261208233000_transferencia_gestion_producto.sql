@@ -82,7 +82,10 @@ FOR EACH ROW EXECUTE FUNCTION public.validar_responsable_gestion_transferida();
 CREATE OR REPLACE FUNCTION public.transferir_gestion_producto(
   p_producto_operacion_id bigint,
   p_responsable_nuevo_id uuid,
-  p_motivo text
+  p_motivo text,
+  p_recurso_clave text,
+  p_sesion_token uuid,
+  p_responsable_anterior_id uuid
 )
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
@@ -90,6 +93,8 @@ AS $$
 DECLARE
   v_actor_id uuid := auth.uid();
   v_rol_actor text;
+  v_clave text;
+  v_liberacion jsonb;
   v_puede_gestionar boolean;
   v_tipo text;
   v_responsable_anterior uuid;
@@ -129,6 +134,17 @@ BEGIN
     RAISE EXCEPTION 'El nuevo Responsable debe ser un vendedor gestor activo.';
   END IF;
 
+  SELECT op.operacion_id::text INTO v_clave
+  FROM public.operacion_productos op
+  WHERE op.id = p_producto_operacion_id AND op.activo = true;
+  IF v_clave IS NULL OR p_recurso_clave IS DISTINCT FROM v_clave OR p_sesion_token IS NULL THEN
+    RAISE EXCEPTION 'Recurso o sesión de gestión inválidos.';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('VENTA:' || v_clave, 0));
+  IF NOT public.validar_bloqueo_gestion('VENTA', v_clave, p_sesion_token) THEN
+    RAISE EXCEPTION 'Ingresá nuevamente en modo Gestión para transferir.';
+  END IF;
+
   -- El guardado convencional modifica primero la fila de gestión.
   -- Bloquearla antes del producto mantiene ese mismo orden y evita que
   -- una transferencia se confirme contra un estado de cierre concurrente.
@@ -150,6 +166,9 @@ BEGIN
 
   IF NOT FOUND OR v_tipo NOT IN ('BAF', 'PORTA', 'LINEA_NUEVA') THEN
     RAISE EXCEPTION 'El producto no existe o no admite transferencia.';
+  END IF;
+  IF v_responsable_anterior IS DISTINCT FROM p_responsable_anterior_id THEN
+    RAISE EXCEPTION 'El Responsable cambió. Actualizá la ficha.';
   END IF;
   IF v_responsable_anterior IS NULL THEN
     RAISE EXCEPTION 'El producto todavía no tiene Responsable asignado.';
@@ -194,7 +213,7 @@ BEGIN
       JOIN public.estados_porta e ON e.id = g.estado_porta_id
       WHERE g.producto_operacion_id = p_producto_operacion_id
         AND (
-          replace(upper(trim(COALESCE(e.codigo, ''))), '_', ' ') = 'VENTA VALIDADA'
+          replace(upper(trim(COALESCE(e.codigo, ''))), '_', ' ') IN ('VALIDACION', 'VENTA VALIDADA')
           OR replace(upper(trim(COALESCE(e.nombre, ''))), '_', ' ') = 'VENTA VALIDADA'
         )
     ) OR EXISTS (
@@ -207,7 +226,7 @@ BEGIN
       WHERE h.producto_operacion_id = p_producto_operacion_id
         AND h.tipo_estado = 'VENDEDOR'
         AND (
-          replace(upper(trim(COALESCE(e.codigo, ''))), '_', ' ') = 'VENTA VALIDADA'
+          replace(upper(trim(COALESCE(e.codigo, ''))), '_', ' ') IN ('VALIDACION', 'VENTA VALIDADA')
           OR replace(upper(trim(COALESCE(e.nombre, ''))), '_', ' ') = 'VENTA VALIDADA'
         )
     ) THEN
@@ -255,6 +274,11 @@ BEGIN
     v_actor_id, v_rol_actor, 'Motivo: ' || v_motivo
   );
 
+  v_liberacion := public.liberar_bloqueo_gestion('VENTA', v_clave, p_sesion_token, 'TRANSFERENCIA_GESTION');
+  IF (v_liberacion->>'liberado') IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'No se pudo liberar el bloqueo de gestión.';
+  END IF;
+
   RETURN jsonb_build_object(
     'producto_operacion_id', p_producto_operacion_id,
     'responsable_anterior_id', v_responsable_anterior,
@@ -263,8 +287,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid, uuid) TO authenticated;
 
-COMMENT ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text)
+COMMENT ON FUNCTION public.transferir_gestion_producto(bigint, uuid, text, text, uuid, uuid)
 IS 'Transfiere responsabilidad por producto activo entre vendedores gestores, prohíbe cierres previos y registra auditoría en una única transacción.';
