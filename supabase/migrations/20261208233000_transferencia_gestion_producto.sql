@@ -129,6 +129,19 @@ BEGIN
     RAISE EXCEPTION 'El nuevo Responsable debe ser un vendedor gestor activo.';
   END IF;
 
+  -- El guardado convencional modifica primero la fila de gestión.
+  -- Bloquearla antes del producto mantiene ese mismo orden y evita que
+  -- una transferencia se confirme contra un estado de cierre concurrente.
+  PERFORM 1
+  FROM public.gestion_producto_baf g
+  WHERE g.producto_operacion_id = p_producto_operacion_id
+  FOR UPDATE;
+
+  PERFORM 1
+  FROM public.gestion_producto_movil g
+  WHERE g.producto_operacion_id = p_producto_operacion_id
+  FOR UPDATE;
+
   SELECT upper(trim(op.tipo_producto)), op.responsable_id
   INTO v_tipo, v_responsable_anterior
   FROM public.operacion_productos op
