@@ -1349,6 +1349,7 @@ export default async function DetalleVentaPage({
                         .some((valor) => String(valor ?? '').trim().toUpperCase().replaceAll('_', ' ') === estado)
                     )
                   const puedeTransferirProducto =
+                    !bloqueoVigente &&
                     Boolean(responsableActual) &&
                     (
                       ['ADMIN', 'SUPERVISOR'].includes(String(profile.rol)) ||
@@ -1379,7 +1380,7 @@ export default async function DetalleVentaPage({
                               <TransferirGestionProducto
                                 productoOperacionId={productoId}
                                 idOperacion={String(op.id_operacion)}
-                                recursoClave={recursoClave}
+                                recursoClave={String(op.id_operacion)}
                                 sesionToken={puedeEditar ? sesionTokenSolicitado : null}
                                 responsableActualId={String(responsableActual)}
                                 gestores={gestoresTransferencia}
