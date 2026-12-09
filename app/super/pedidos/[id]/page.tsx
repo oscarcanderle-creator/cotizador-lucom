@@ -188,6 +188,7 @@ export default async function SuperPedidoDetalle({
           planos: normalizar(formData.get('planos')),
           cant_preventas: normalizar(formData.get('cant_preventas')),
           wo: normalizar(formData.get('wo')),
+          ticket_claro: normalizar(formData.get('ticket_claro')),
           observaciones_gestion: normalizar(
             formData.get('observaciones_gestion')
           ),
@@ -262,7 +263,7 @@ export default async function SuperPedidoDetalle({
       domicilio,tipo_domicilio,nombre_edificio,cant_unidades_f,cant_pisos,cant_torres,
       administrador,telefono_adm,correo_adm,encargado,telefono_enc,correo_enc,
       observaciones_vendedor,permisos_acceso,planos,cant_preventas,wo,
-      observaciones_gestion,fecha_ok,fecha_gestion,estado_pedido_id,created_at,updated_at
+      ticket_claro,observaciones_gestion,fecha_ok,fecha_gestion,estado_pedido_id,created_at,updated_at
     `)
     .eq('id', pedidoId)
     .maybeSingle()
@@ -757,6 +758,10 @@ export default async function SuperPedidoDetalle({
                   </label>
                 )}
 
+                <label className="block">
+                  <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">Ticket Claro</span>
+                  <input name="ticket_claro" defaultValue={p.ticket_claro || ''} className={inputClass} />
+                </label>
                 <label className="block sm:col-span-2">
                   <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300">
                     Observaciones gestión
