@@ -488,7 +488,7 @@ export async function POST(request: Request) {
         ? body.pin_lnva_nro ?? null
         : anteriorProducto?.pin_lnva_nro ?? null
       // eSIM es exclusivamente virtual: no conserva ni acepta medio físico.
-      medioEfectivo = tipoSimOriginal === 'ESIM'
+      medioEfectivo = simEfectivo === 'ESIM'
         ? null
         : puedeEditarPinMedio
           ? body.medio_despacho_chip_id ?? null
@@ -540,7 +540,7 @@ export async function POST(request: Request) {
         seguimientoEfectivo = null
       }
 
-      if (tipoSimOriginal === 'ESIM') {
+      if (simEfectivo === 'ESIM') {
         seguimientoEfectivo = null
         idEnvioEfectivo = null
       }
