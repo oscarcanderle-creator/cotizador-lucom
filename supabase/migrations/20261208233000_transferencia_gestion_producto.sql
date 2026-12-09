@@ -112,7 +112,7 @@ BEGIN
   INTO v_rol_actor, v_puede_gestionar
   FROM public.profiles p
   WHERE p.id = v_actor_id AND p.activo = true;
-  IF NOT (
+  IF v_rol_actor IS NULL OR NOT (
     v_rol_actor IN ('ADMIN', 'SUPERVISOR')
     OR (v_rol_actor = 'VENDEDOR' AND v_puede_gestionar = true)
   ) THEN
