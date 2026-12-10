@@ -59,7 +59,8 @@ export default function EditorDespacho({ inicial, publicada, version, fechaPubli
         <div className="overflow-x-auto rounded-xl border bg-gray-200 p-3 sm:p-6"><article className="hoja-despacho relative mx-auto bg-white text-black shadow-lg" style={{width:'210mm',minHeight:'297mm',fontSize:`${vista.tamanoFuente}pt`}}>
           <div className="relative flex flex-col justify-between border-b-2 border-dashed border-gray-500 px-[10mm] py-[7mm]" style={{height:'74.25mm'}}>
             <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
-              <div className="min-w-0">{vista.mostrarLogo && <img src="/branding/logo-lucom.png" alt="Grupo Lucom" className="mb-1 max-h-[14mm] max-w-[45mm] object-contain object-left" />}<h2 className="font-bold">{vista.titulo}</h2><p className="text-xs">{vista.subtitulo}</p></div>
+              <div className="min-w-0">{vista.mostrarLogo && <img src="/branding/logo-lucom.png" alt="Grupo Lucom" className="mb-1 max-h-[14mm] max-w-[45mm] object-contain object-left" />}<h2 className="font-bold">{vista.titulo}</h2><p className="text-xs">{vista.subtitulo}</p>
+              {visible('asesor') && <p className="mt-1 text-xs"><strong>Asesor:</strong> Mario Canderle</p>}</div>
             <div className="flex items-start justify-center">
   {vista.mostrarLogoClaro && (
     <img
@@ -77,7 +78,7 @@ export default function EditorDespacho({ inicial, publicada, version, fechaPubli
 </div>
               <div className="justify-self-end text-right text-xs">{visible('codigo') && <p className="font-bold">GE-000123</p>}{visible('qr') && <div className="mt-1 flex h-[23mm] w-[23mm] items-center justify-center border border-gray-500 text-center text-[10px]">QR<br/>de ejemplo</div>}</div>
             </div>
-            <div className="text-sm">{visible('destinatario') && <p><strong>Destinatario:</strong> Pérez, María</p>}{visible('domicilio') && <p><strong>Domicilio:</strong> Av. Ejemplo 123 · Centro · Córdoba</p>}{visible('telefono') && <p><strong>Teléfono:</strong> 351 000 0000</p>}{visible('asesor') && <p><strong>Asesor:</strong> Mario Canderle</p>}</div>
+            <div className="text-sm">{visible('destinatario') && <p><strong>Destinatario:</strong> Pérez, María</p>}{visible('domicilio') && <p><strong>Domicilio:</strong> Av. Ejemplo 123 · Centro · Córdoba</p>}{visible('telefono') && <p><strong>Teléfono:</strong> 351 000 0000</p>}</div>
             <p className="absolute bottom-0 right-2 translate-y-full text-[9px] text-gray-500">DOBLAR AQUÍ — ¼ A4</p>
           </div>
           <div className="space-y-5 px-[10mm] py-[12mm]">{visible('operacion') && <p><strong>Operación:</strong> 12345</p>}{visible('medio') && <p><strong>Medio:</strong> Mensajería</p>}{visible('entreCalles') && <p><strong>Entre calles:</strong> San Martín y Belgrano</p>}
