@@ -74,6 +74,7 @@ export default async function ImprimirLogistica({ searchParams }: { searchParams
               {config.mostrarLogo && <img src="/branding/logo-lucom.png" alt="Grupo Lucom" className="mb-1 max-h-[14mm] max-w-[45mm] object-contain" />}
               <h1 className="font-bold">{config.titulo}</h1>
               <p className="text-xs">{config.subtitulo}</p>
+              {visible('asesor') && <p className="mt-1 text-xs"><strong>Asesor:</strong> {mostrar(nombresVendedores.get(String(operacion?.vendedor ?? '').trim()) || operacion?.vendedor)}</p>}
             </div>
             {config.mostrarLogoClaro && <img src="/branding/logo-claro.png" alt="Claro" className="absolute top-0 object-contain" style={{ width: `${config.tamanoLogoClaro}mm`, height: `${config.tamanoLogoClaro}mm`, left: '50%', transform: 'translateX(-50%)' }} />}
             <div className="ml-auto shrink-0 text-right text-xs">
@@ -85,7 +86,7 @@ export default async function ImprimirLogistica({ searchParams }: { searchParams
             {visible('destinatario') && <p><strong>Destinatario:</strong> {mostrar([cliente?.apellido, cliente?.nombre].filter(Boolean).join(', '))}</p>}
             {visible('domicilio') && <p><strong>Domicilio:</strong> {mostrar(domicilioTexto)}</p>}
             {visible('telefono') && <p><strong>Teléfono:</strong> {mostrar(cliente?.telefono)}</p>}
-            {visible('asesor') && <p><strong>Asesor:</strong> {mostrar(nombresVendedores.get(String(operacion?.vendedor ?? '').trim()) || operacion?.vendedor)}</p>}
+            
           </div>
         </div>
         <div className="space-y-5 px-[10mm] py-[12mm]">
