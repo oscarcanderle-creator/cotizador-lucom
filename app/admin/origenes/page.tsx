@@ -142,7 +142,7 @@ export default async function OrigenesPage() {
     .from('grupos_comerciales').select('sigla,nombre,activo,origenes_autorizados,permite_origenes_individuales').order('nombre')
   if (gruposError) throw new Error(gruposError.message)
 
-  const usuarios=[]
+  const usuarios: { id: string; nombre: string | null; vendedor: string | null; origenes_autorizados: number[] | null }[] = []
   for(let offset=0;;offset+=500){
    const {data,error}=await supabase.from('profiles').select('id,nombre,vendedor,origenes_autorizados').eq('activo',true).order('id').range(offset,offset+499)
    if(error)throw new Error(error.message)
