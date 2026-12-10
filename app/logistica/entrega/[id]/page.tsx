@@ -135,7 +135,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
         <p className="mt-2">{mostrar(direccion)}</p>
         <p className="mt-2 text-sm">Entre calles: {mostrar(domicilio?.entre_calles)}</p>
         <p className="mt-2 text-sm">Teléfono: {mostrar(cliente?.telefono)}</p>
-        <p className="mt-2 text-sm">Vendedor: {mostrar(nombreVendedor)}</p>
+        <p className="mt-2 text-sm">Asesor: {mostrar(nombreVendedor)}</p>
         {domicilio?.datos_extras && <p className="mt-2 text-sm">{mostrar(domicilio.datos_extras)}</p>}
       </section>
       <section className="rounded-2xl bg-white dark:bg-slate-800 dark:ring-1 dark:ring-slate-700 p-4 shadow-sm">
