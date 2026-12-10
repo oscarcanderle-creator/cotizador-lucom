@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTemaGlobal, alternarTemaGlobal } from '../../../components/ThemeToggle'
 import DashboardGestionClient from './DashboardGestionClient'
 import DashboardBafGestionClient from './DashboardBafGestionClient'
 import DashboardObjetivos from './DashboardObjetivos'
@@ -34,7 +35,6 @@ type RespuestaCater = {
   porPdv: { punto_venta_id: string; punto_venta: string; total: number; vendedores: Record<string, number> }[]
   diarios: Record<string, number>
 }
-type Tema = 'ejecutivo' | 'oscuro' | 'compacto'
 type Indicador = 'ingresadas' | 'cargadas' | 'finalizadas' | 'canceladas'
 type Categoria = '2PLAY' | '3PLAY' | 'AÑADIR TV' | 'SIN CLASIFICAR'
 type DetallePlanes = {
@@ -373,7 +373,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
   const [vistaDashboard, setVistaDashboard] = useState<'agencia' | 'call' | 'baf'>('agencia')
   const [mostrarObjetivos, setMostrarObjetivos] = useState(false)
   const [versionObjetivos, setVersionObjetivos] = useState(0)
-  const [tema, setTema] = useState<Tema>('ejecutivo')
+  const oscuro = useTemaGlobal()
   const [temaVisual, setTemaVisual] = useState<'clasico' | 'ejecutivo' | 'instrumental'>('clasico')
 
   useEffect(() => {
@@ -675,7 +675,6 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
   }, [periodo, canal, puedeVerTodos, esEquipo, vistaDashboard])
 
   const nombreVendedor = (clave: string) => equipo?.nombresVendedores?.[clave] || clave.replace(/^[A-Z0-9]{2}\s+/, '')
-  const oscuro = tema === 'oscuro'
   const fondo = oscuro ? 'bg-[#101827] text-white' : 'bg-gray-50 text-gray-900'
   const tarjeta = oscuro
     ? 'border-slate-700 bg-[#1b2638] text-white'
@@ -795,7 +794,7 @@ export default function DashboardClient({ puedeVerTodos, puedeVerGestion, esAdmi
 
             <button
             type="button"
-            onClick={() => setTema(actual => actual === 'oscuro' ? 'ejecutivo' : 'oscuro')}
+            onClick={alternarTemaGlobal}
             aria-label={oscuro ? 'Activar modo claro' : 'Activar modo oscuro'}
             aria-pressed={oscuro}
             className="rounded-lg border border-blue-200/50 px-3 py-2 text-sm font-semibold text-white transition hover:bg-white/15"

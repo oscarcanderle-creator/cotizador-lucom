@@ -34,7 +34,7 @@ export default async function DashboardPage() {
   if (profile.rol === 'TERRENO' && !esEquipo) redirect('/reportes')
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-900">
       <AppHeader
         rol={profile.rol}
         usuario={nombreUsuario}
@@ -45,16 +45,16 @@ export default async function DashboardPage() {
       <div className="pgl-contenedor mx-auto max-w-7xl px-4 py-6 sm:p-8">
         <Link
           href="/reportes"
-          className="text-sm font-medium text-gray-600 hover:text-red-700"
+          className="text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-red-700 dark:hover:text-red-400"
         >
           ← Volver a Reportes
         </Link>
 
         <div className="mt-6">
-          <h1 className="text-3xl font-bold text-gray-900">
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100">
             {esEquipo ? 'Dashboard de Equipo' : 'Dashboard'}
           </h1>
-          <p className="mt-2 text-gray-600">
+          <p className="mt-2 text-gray-600 dark:text-slate-300">
             {esEquipo
               ? 'Panel comercial y de gestión de los vendedores de tu grupo.'
               : 'Panel de indicadores y análisis de resultados comerciales de Grupo Lucom.'}
