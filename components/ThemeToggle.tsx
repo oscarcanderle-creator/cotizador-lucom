@@ -18,16 +18,21 @@ function snapshot() {
   return document.documentElement.dataset.theme === 'dark'
 }
 
-export default function ThemeToggle() {
-  const dark = useSyncExternalStore(subscribe, snapshot, () => false)
-  function toggle() {
+export function useTemaGlobal() {
+  return useSyncExternalStore(subscribe, snapshot, () => false)
+}
+
+export function alternarTemaGlobal() {
     const next = snapshot() ? 'light' : 'dark'
     document.documentElement.dataset.theme = next
     try { localStorage.setItem(KEY, next) } catch {}
     window.dispatchEvent(new Event(EVENT))
-  }
+}
+
+export default function ThemeToggle() {
+  const dark = useTemaGlobal()
   return (
-    <button type="button" onClick={toggle}
+    <button type="button" onClick={alternarTemaGlobal}
       aria-label={dark ? 'Activar modo claro' : 'Activar modo oscuro'}
       aria-pressed={dark}
       title={dark ? 'Modo claro' : 'Modo oscuro'}
