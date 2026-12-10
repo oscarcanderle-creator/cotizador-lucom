@@ -80,13 +80,13 @@ export default async function ImprimirLogistica({ searchParams }: { searchParams
           <div className="text-sm">
             {visible('destinatario') && <p><strong>Destinatario:</strong> {mostrar([cliente?.apellido, cliente?.nombre].filter(Boolean).join(', '))}</p>}
             {visible('domicilio') && <p><strong>Domicilio:</strong> {mostrar(domicilioTexto)}</p>}
+            {visible('telefono') && <p><strong>Teléfono:</strong> {mostrar(cliente?.telefono)}</p>}
           </div>
         </div>
         <div className="space-y-5 px-[10mm] py-[12mm]">
           {visible('operacion') && <p><strong>Operación:</strong> {mostrar(gestion.operacion_id)}</p>}
           {visible('medio') && <p><strong>Medio:</strong> {mostrar(medios.get(Number(gestion.medio_despacho_chip_id)))}</p>}
           {visible('entreCalles') && <p><strong>Entre calles:</strong> {mostrar(domicilio?.entre_calles)}</p>}
-          {visible('telefono') && <p><strong>Contacto:</strong> {mostrar(cliente?.telefono)}</p>}
           {visible('chips') && <section>
             <h2 className="mb-2 border-b pb-1 font-bold">CHIPS INCLUIDOS ({chips.length})</h2>
             <table className="w-full border-collapse text-left text-xs">
