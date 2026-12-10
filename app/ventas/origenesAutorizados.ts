@@ -13,7 +13,7 @@ export async function origenesAutorizados(usuarioId: string): Promise<string[]> 
     .select('activo,origenes_autorizados,permite_origenes_individuales').eq('sigla',sigla).maybeSingle()
   if(errorGrupo) throw new Error(errorGrupo.message)
   if(!grupo?.activo) return []
-  const ids = grupo.permite_origenes_individuales && perfil.origenes_autorizados !== null
+  const ids = grupo.permite_origenes_individuales && perfil.origenes_autorizados != null
     ? perfil.origenes_autorizados : grupo.origenes_autorizados
   if(!Array.isArray(ids)||!ids.length) return []
   const {data,error: errorOrigen} = await admin.from('catalogo_origenes')
