@@ -182,7 +182,7 @@ export default async function OrigenesPage() {
           </h1>
 
           <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
-            Administrá los orígenes y su Derivación Venta (exclusiva para vendedores L1). La imputación comercial se habilitará al completar la integración de los reportes.
+            Administrá el catálogo, las derivaciones y los permisos por grupo o usuario.
           </p>
         </div>
 
