@@ -13,10 +13,10 @@ export type ConfigDespacho = {
 export const CAMPOS: { key: CampoDespacho; nombre: string; zona: 'Exterior' | 'Interior' }[] = [
   { key: 'destinatario', nombre: 'Destinatario', zona: 'Exterior' },
   { key: 'domicilio', nombre: 'Domicilio', zona: 'Exterior' },
+  { key: 'telefono', nombre: 'Teléfono', zona: 'Exterior' },
   { key: 'codigo', nombre: 'Código de envío', zona: 'Exterior' },
   { key: 'qr', nombre: 'Código QR', zona: 'Exterior' },
   { key: 'entreCalles', nombre: 'Entre calles', zona: 'Interior' },
-  { key: 'telefono', nombre: 'Teléfono', zona: 'Interior' },
   { key: 'medio', nombre: 'Medio de despacho', zona: 'Interior' },
   { key: 'operacion', nombre: 'Número de operación', zona: 'Interior' },
   { key: 'chips', nombre: 'Detalle de chips y SIM', zona: 'Interior' },
