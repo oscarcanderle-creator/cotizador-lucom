@@ -48,7 +48,18 @@ function normalizarCodigo(valor: FormDataEntryValue | null) {
 
 const TIPOS_ESTADO = ['GESTIONADO', 'NO_GESTIONADO'] as const
 
-export default async function Page() {
+function mostrarError(mensaje: string): never {
+  redirect('/admin/estados-pedido?error=' + encodeURIComponent(mensaje))
+}
+
+function errorGuardado(error: { code?: string; message: string }): never {
+  if (error.code === '23505') mostrarError('El código interno ya existe. Utilizá un código único para el nuevo estado.')
+  console.error('Error al guardar estado de pedido', error)
+  mostrarError('No se pudo guardar el estado. Revisá los datos ingresados e intentá nuevamente.')
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error: mensajeError } = await searchParams
   const { admin, user, profile } = await validarAdmin()
 
   const [estadosResult, tiposResult] = await Promise.all([
@@ -94,15 +105,15 @@ export default async function Page() {
     const tipoPedidoId = Number(formData.get('tipo_pedido_id'))
 
     if (!codigo || !nombre) {
-      throw new Error('Código y nombre son obligatorios.')
+      mostrarError('Código y nombre son obligatorios.')
     }
 
     if (!Number.isInteger(tipoPedidoId) || tipoPedidoId <= 0) {
-      throw new Error('El Tipo de Pedido es obligatorio.')
+      mostrarError('El Tipo de Pedido es obligatorio.')
     }
 
     if (!TIPOS_ESTADO.includes(tipoEstado as (typeof TIPOS_ESTADO)[number])) {
-      throw new Error('Tipo de estado inválido.')
+      mostrarError('Tipo de estado inválido.')
     }
 
     const { data: tipoPedido, error: tipoError } = await admin
@@ -112,11 +123,11 @@ export default async function Page() {
       .maybeSingle()
 
     if (tipoError) {
-      throw new Error(tipoError.message)
+      errorGuardado(tipoError)
     }
 
     if (!tipoPedido || !tipoPedido.activo) {
-      throw new Error('El Tipo de Pedido seleccionado no está disponible.')
+      mostrarError('El Tipo de Pedido seleccionado no está disponible.')
     }
 
     const { error } = await admin
@@ -131,7 +142,7 @@ export default async function Page() {
       })
 
     if (error) {
-      throw new Error(error.message)
+      errorGuardado(error)
     }
 
     revalidatePath('/admin/estados-pedido')
@@ -153,15 +164,15 @@ export default async function Page() {
     const tipoPedidoId = Number(formData.get('tipo_pedido_id'))
 
     if (!Number.isInteger(id) || id <= 0 || !nombre) {
-      throw new Error('Datos de estado de pedido inválidos.')
+      mostrarError('Datos de estado de pedido inválidos.')
     }
 
     if (!Number.isInteger(tipoPedidoId) || tipoPedidoId <= 0) {
-      throw new Error('El Tipo de Pedido es obligatorio.')
+      mostrarError('El Tipo de Pedido es obligatorio.')
     }
 
     if (!TIPOS_ESTADO.includes(tipoEstado as (typeof TIPOS_ESTADO)[number])) {
-      throw new Error('Tipo de estado inválido.')
+      mostrarError('Tipo de estado inválido.')
     }
 
     const { data: estadoActual, error: estadoActualError } = await admin
@@ -171,11 +182,11 @@ export default async function Page() {
       .maybeSingle()
 
     if (estadoActualError) {
-      throw new Error(estadoActualError.message)
+      errorGuardado(estadoActualError)
     }
 
     if (!estadoActual) {
-      throw new Error('El estado de Pedido no existe.')
+      mostrarError('El estado de Pedido no existe.')
     }
 
     if (Number(estadoActual.tipo_pedido_id) !== tipoPedidoId) {
@@ -185,13 +196,11 @@ export default async function Page() {
         .eq('estado_pedido_id', id)
 
       if (usoError) {
-        throw new Error(usoError.message)
+        errorGuardado(usoError)
       }
 
       if ((count ?? 0) > 0) {
-        throw new Error(
-          'No se puede cambiar el Tipo de Pedido de un estado que ya fue utilizado. Creá un estado nuevo para el otro tipo.'
-        )
+        mostrarError('No se puede cambiar el Tipo de Pedido de un estado que ya fue utilizado. Creá un estado nuevo para el otro tipo.')
       }
     }
 
@@ -202,11 +211,11 @@ export default async function Page() {
       .maybeSingle()
 
     if (tipoError) {
-      throw new Error(tipoError.message)
+      errorGuardado(tipoError)
     }
 
     if (!tipoPedido) {
-      throw new Error('El Tipo de Pedido seleccionado no existe.')
+      mostrarError('El Tipo de Pedido seleccionado no existe.')
     }
 
     const { error } = await admin
@@ -221,7 +230,7 @@ export default async function Page() {
       .eq('id', id)
 
     if (error) {
-      throw new Error(error.message)
+      errorGuardado(error)
     }
 
     revalidatePath('/admin/estados-pedido')
@@ -233,11 +242,12 @@ export default async function Page() {
       <AppHeader rol={profile.rol} usuario={profile.nombre?.trim() || user.email || 'Administrador'} actual="ADMIN" />
       <div className="pgl-contenedor mx-auto max-w-7xl px-4 py-6 sm:p-8">
         <ConsultasPedidosNav actual="estados-pedido" />
+        {mensajeError && <div role="alert" className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{mensajeError}</div>}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-bold text-red-600 dark:text-red-400">Estados de Pedido</h1>
           <span className="text-sm text-gray-500 dark:text-slate-400">{estados.length} estados · {tiposPedido.length} tipos</span>
         </div>
-        <details className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+        <details open={!!mensajeError || undefined} className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
           <summary className="cursor-pointer text-sm font-semibold">+ Nuevo estado</summary>
           <form action={crearEstado} className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[180px_160px_1fr_170px_90px_auto] xl:items-end">
             <label className="text-xs text-gray-500 dark:text-slate-400">Tipo de pedido
