@@ -49,7 +49,18 @@ function normalizarCodigo(valor: FormDataEntryValue | null) {
 const AMBITOS = ['DEUDA', 'COBERTURA', 'RELLAMADO'] as const
 const TIPOS_ESTADO = ['GESTIONADO', 'NO_GESTIONADO'] as const
 
-export default async function Page() {
+function mostrarError(mensaje: string): never {
+  redirect('/admin/estados-consulta?error=' + encodeURIComponent(mensaje))
+}
+
+function errorGuardado(error: { code?: string; message: string }): never {
+  if (error.code === '23505') mostrarError('El código interno ya existe. Utilizá un código único para el nuevo estado.')
+  console.error('Error al guardar estado de consulta', error)
+  mostrarError('No se pudo guardar el estado. Revisá los datos ingresados e intentá nuevamente.')
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error: mensajeError } = await searchParams
   const { admin, user, profile } = await validarAdmin()
 
   const { data: estados, error } = await admin
@@ -74,15 +85,15 @@ export default async function Page() {
     const orden = Number(formData.get('orden') ?? 0)
 
     if (!codigo || !nombre) {
-      throw new Error('Código y nombre son obligatorios.')
+      mostrarError('Código y nombre son obligatorios.')
     }
 
     if (!AMBITOS.includes(ambito as (typeof AMBITOS)[number])) {
-      throw new Error('Ámbito de consulta inválido.')
+      mostrarError('Ámbito de consulta inválido.')
     }
 
     if (!TIPOS_ESTADO.includes(tipoEstado as (typeof TIPOS_ESTADO)[number])) {
-      throw new Error('Tipo de estado inválido.')
+      mostrarError('Tipo de estado inválido.')
     }
 
     const { error } = await admin
@@ -97,7 +108,7 @@ export default async function Page() {
       })
 
     if (error) {
-      throw new Error(error.message)
+      errorGuardado(error)
     }
 
     revalidatePath('/admin/estados-consulta')
@@ -117,15 +128,15 @@ export default async function Page() {
     const activo = formData.get('activo') === 'on'
 
     if (!Number.isFinite(id) || !nombre) {
-      throw new Error('Datos de estado de consulta inválidos.')
+      mostrarError('Datos de estado de consulta inválidos.')
     }
 
     if (!AMBITOS.includes(ambito as (typeof AMBITOS)[number])) {
-      throw new Error('Ámbito de consulta inválido.')
+      mostrarError('Ámbito de consulta inválido.')
     }
 
     if (!TIPOS_ESTADO.includes(tipoEstado as (typeof TIPOS_ESTADO)[number])) {
-      throw new Error('Tipo de estado inválido.')
+      mostrarError('Tipo de estado inválido.')
     }
 
     const { error } = await admin
@@ -140,7 +151,7 @@ export default async function Page() {
       .eq('id', id)
 
     if (error) {
-      throw new Error(error.message)
+      errorGuardado(error)
     }
 
     revalidatePath('/admin/estados-consulta')
@@ -152,11 +163,12 @@ export default async function Page() {
       <AppHeader rol={profile.rol} usuario={profile.nombre?.trim() || user.email || 'Administrador'} actual="ADMIN" />
       <div className="pgl-contenedor mx-auto max-w-7xl px-4 py-6 sm:p-8">
         <ConsultasPedidosNav actual="estados-consulta" />
+        {mensajeError && <div role="alert" className="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">{mensajeError}</div>}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-bold text-red-600 dark:text-red-400">Estados de Consulta</h1>
           <span className="text-sm text-gray-500 dark:text-slate-400">{(estados ?? []).length} registros</span>
         </div>
-        <details className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+        <details open={!!mensajeError || undefined} className="mb-5 rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
           <summary className="cursor-pointer text-sm font-semibold">+ Nuevo estado</summary>
           <form action={crearEstado} className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[170px_1fr_160px_170px_80px_auto] xl:items-end">
             <label className="text-xs text-gray-500 dark:text-slate-400">Código
