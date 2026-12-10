@@ -1046,25 +1046,50 @@ export default async function DetalleVentaPage({
     const movilGestion = new Map((movilGestionResult.data ?? []).map((x: any) => [Number(x.producto_operacion_id), x]))
     const contexto: any = contextoResult.data ?? null
     const historialProducto = historialProductoResult.data ?? []
-    const idsActoresHistorial = Array.from(new Set(
-      historialProducto
-        .map((h: any) => String(h.usuario_id ?? '').trim())
-        .filter(Boolean)
+    const camposUsuarioHistorial = new Set(['responsable_id', 'bboo_id', 'vendedor_id', 'usuario_id', 'responsable', 'bboo', 'vendedor'])
+    const esCampoUsuarioHistorial = (h: any) => camposUsuarioHistorial.has(String(h.campo ?? '').trim().toLowerCase()) || ['responsable', 'bboo', 'vendedor'].includes(String(h.etiqueta ?? '').trim().toLowerCase())
+    const esCampoMedioHistorial = (h: any) => String(h.campo ?? '').trim().toLowerCase() === 'medio_despacho_chip_id' || String(h.etiqueta ?? '').trim().toLowerCase() === 'medio de despacho chip'
+    const esUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
+    const idsActoresHistorial = Array.from(new Set<string>(
+      historialProducto.flatMap((h: any) => [h.usuario_id, ...(esCampoUsuarioHistorial(h) ? [h.valor_anterior, h.valor_nuevo] : [])])
+        .map((v: unknown) => String(v ?? '').trim().toLowerCase()).filter(esUuid)
     ))
-    const perfilesHistorialResult = idsActoresHistorial.length
-      ? await admin.from('profiles').select('id,nombre,vendedor').in('id', idsActoresHistorial)
-      : { data: [] as Array<{ id: string; nombre: string | null; vendedor: string | null }>, error: null }
-
-    if (perfilesHistorialResult.error) {
-      throw new Error(`No se pudieron cargar los usuarios del historial: ${perfilesHistorialResult.error.message}`)
-    }
+    const idsMediosHistorial = Array.from(new Set<string>(
+      historialProducto.filter(esCampoMedioHistorial).flatMap((h: any) => [h.valor_anterior, h.valor_nuevo])
+        .map((v: unknown) => String(v ?? '').trim()).filter((v: string) => /^\d+$/.test(v))
+    ))
+    const [perfilesHistorialResult, mediosHistorialResult] = await Promise.all([
+      idsActoresHistorial.length
+        ? admin.from('profiles').select('id,nombre,vendedor').in('id', idsActoresHistorial)
+        : Promise.resolve({ data: [] as Array<{ id: string; nombre: string | null; vendedor: string | null }>, error: null }),
+      idsMediosHistorial.length
+        ? admin.from('medios_despacho_chip').select('id,nombre').in('id', idsMediosHistorial)
+        : Promise.resolve({ data: [] as Array<{ id: number; nombre: string | null }>, error: null }),
+    ])
+    if (perfilesHistorialResult.error) console.error('No se pudieron cargar los usuarios del historial', perfilesHistorialResult.error)
+    if (mediosHistorialResult.error) console.error('No se pudieron cargar los medios del historial', mediosHistorialResult.error)
 
     const nombresActorHistorial = new Map<string, string>()
-    for (const perfilHistorial of perfilesHistorialResult.data ?? []) {
-      nombresActorHistorial.set(
-        perfilHistorial.id,
-        perfilHistorial.vendedor?.trim() || perfilHistorial.nombre?.trim() || perfilHistorial.id
-      )
+    const nombresUsuarioHistorial = new Map<string, string>()
+    for (const perfil of perfilesHistorialResult.data ?? []) {
+      nombresActorHistorial.set(perfil.id, perfil.nombre?.trim() || perfil.vendedor?.trim() || 'Usuario no disponible')
+      nombresUsuarioHistorial.set(perfil.id, perfil.nombre?.trim() || perfil.vendedor?.trim() || 'Usuario no disponible')
+    }
+    const nombresMedioHistorial = new Map<string, string>()
+    for (const medio of mediosHistorialResult.data ?? []) {
+      nombresMedioHistorial.set(String(medio.id), medio.nombre?.trim() || 'Medio no disponible')
+    }
+    function mostrarValorHistorial(evento: any, valor: unknown) {
+      const texto = String(valor ?? '').trim()
+      if (esCampoUsuarioHistorial(evento)) {
+        if (!texto || texto === '-' || texto === '—') return 'Sin asignar'
+        if (esUuid(texto)) return nombresUsuarioHistorial.get(texto.toLowerCase()) || 'Usuario no disponible'
+      }
+      if (esCampoMedioHistorial(evento)) {
+        if (!texto || texto === '-' || texto === '—') return 'Sin asignar'
+        if (/^\d+$/.test(texto)) return nombresMedioHistorial.get(texto) || 'Medio no disponible'
+      }
+      return mostrar(valor)
     }
 
     const historialPorProducto = new Map<number, any[]>()
@@ -1681,9 +1706,9 @@ export default async function DetalleVentaPage({
                                     <div>
                                       <div className="text-sm font-semibold text-gray-900 dark:text-slate-100">{evento.etiqueta || evento.campo || evento.tipo_accion}</div>
                                       <div className="mt-1 text-sm text-gray-700 dark:text-slate-300">
-                                        <span className="font-medium">{mostrar(evento.valor_anterior)}</span>
+                                        <span className="font-medium">{mostrarValorHistorial(evento, evento.valor_anterior)}</span>
                                         <span className="mx-2 text-gray-400 dark:text-slate-400">→</span>
-                                        <span className="font-medium">{mostrar(evento.valor_nuevo)}</span>
+                                        <span className="font-medium">{mostrarValorHistorial(evento, evento.valor_nuevo)}</span>
                                       </div>
                                     </div>
                                     <div className="text-right text-xs text-gray-500 dark:text-slate-400">
