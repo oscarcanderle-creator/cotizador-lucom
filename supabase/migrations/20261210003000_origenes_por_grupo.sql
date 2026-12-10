@@ -13,7 +13,7 @@ SET origenes_autorizados=COALESCE((
  WHERE o.activo
    AND (upper(trim(o.nombre)) <> 'VENTA TERRENO' OR g.sigla='LT')
    AND (upper(trim(o.nombre)) <> 'PSR' OR g.sigla='L1')
-   AND (upper(trim(o.nombre)) NOT IN ('BOT IA LC','BOT DRIVE LC') OR g.sigla='L1')
+   AND upper(trim(o.nombre)) NOT IN ('BOT IA LC','BOT DRIVE LC')
 ), '{}'::bigint[])
 WHERE cardinality(g.origenes_autorizados)=0;
 COMMIT;
