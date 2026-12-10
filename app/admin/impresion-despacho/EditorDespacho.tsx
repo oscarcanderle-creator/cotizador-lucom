@@ -77,7 +77,7 @@ export default function EditorDespacho({ inicial, publicada, version, fechaPubli
 </div>
               <div className="justify-self-end text-right text-xs">{visible('codigo') && <p className="font-bold">GE-000123</p>}{visible('qr') && <div className="mt-1 flex h-[23mm] w-[23mm] items-center justify-center border border-gray-500 text-center text-[10px]">QR<br/>de ejemplo</div>}</div>
             </div>
-            <div className="text-sm">{visible('destinatario') && <p><strong>Destinatario:</strong> Pérez, María</p>}{visible('domicilio') && <p><strong>Domicilio:</strong> Av. Ejemplo 123 · Centro · Córdoba</p>}{visible('telefono') && <p><strong>Teléfono:</strong> 351 000 0000</p>}</div>
+            <div className="text-sm">{visible('destinatario') && <p><strong>Destinatario:</strong> Pérez, María</p>}{visible('domicilio') && <p><strong>Domicilio:</strong> Av. Ejemplo 123 · Centro · Córdoba</p>}{visible('telefono') && <p><strong>Teléfono:</strong> 351 000 0000</p>}{visible('asesor') && <p><strong>Asesor:</strong> Mario Canderle</p>}</div>
             <p className="absolute bottom-0 right-2 translate-y-full text-[9px] text-gray-500">DOBLAR AQUÍ — ¼ A4</p>
           </div>
           <div className="space-y-5 px-[10mm] py-[12mm]">{visible('operacion') && <p><strong>Operación:</strong> 12345</p>}{visible('medio') && <p><strong>Medio:</strong> Mensajería</p>}{visible('entreCalles') && <p><strong>Entre calles:</strong> San Martín y Belgrano</p>}
