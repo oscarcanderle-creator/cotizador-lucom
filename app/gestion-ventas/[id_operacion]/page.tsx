@@ -1406,7 +1406,7 @@ export default async function DetalleVentaPage({
                   const historialComercial = (transferenciasComerciales.data ?? []).filter(t => Number(t.producto_operacion_id) === productoId)
                   const historialBboo = (transferenciasBboo.data ?? []).filter(t => Number(t.producto_operacion_id) === productoId)
                   const bbooActual = gestion?.bboo_id ?? null
-                  const puedeTransferirBboo = !esBaf && !bloqueoImpideTransferencia && Boolean(bbooActual) && (profile.rol === 'SUPERVISOR' || (profile.rol === 'BBOO' && bbooActual === user.id)) && ![1,5,19,21].includes(Number(gestion?.estado_bboo_id))
+                  const puedeTransferirBboo = !esBaf && !bloqueoImpideTransferencia && Boolean(bbooActual) && (['ADMIN','SUPERVISOR'].includes(String(profile.rol)) || (profile.rol === 'BBOO' && bbooActual === user.id)) && ![1,5,19,21].includes(Number(gestion?.estado_bboo_id))
                   const puedeEditarProducto =
                     puedeEditar &&
                     habilitado &&
