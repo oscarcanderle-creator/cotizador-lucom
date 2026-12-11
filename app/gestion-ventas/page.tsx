@@ -425,7 +425,7 @@ export default async function GestionVentasPage({
     if (filtroNumericoInvalido) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v7', {
+      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v8', {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
