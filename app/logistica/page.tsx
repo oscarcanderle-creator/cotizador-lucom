@@ -6,6 +6,23 @@ import AppHeader from '../../components/AppHeader'
 import CrearLoteDespacho from '../../components/CrearLoteDespacho'
 import SeleccionarImpresiones from '../../components/SeleccionarImpresiones'
 
+function advertirIntegridad(bandeja: string, mensaje: string) {
+  revalidatePath('/logistica')
+  redirect('/logistica?' + new URLSearchParams({ bandeja, aviso: mensaje }).toString())
+}
+
+function datosFaltantes(operacion: any): string[] {
+  if (!operacion) return ['Operación inexistente']
+  const c = Array.isArray(operacion.cliente) ? operacion.cliente[0] : operacion.cliente
+  const d = Array.isArray(operacion.domicilio) ? operacion.domicilio[0] : operacion.domicilio
+  const faltantes: string[] = []
+  if (![c?.nombre, c?.apellido].filter(Boolean).join(' ').trim()) faltantes.push('Nombre del cliente')
+  if (!/[0-9]/.test(String(c?.telefono ?? ''))) faltantes.push('Teléfono de contacto')
+  if (!String(d?.calle_nro ?? '').trim()) faltantes.push('Domicilio de entrega')
+  if (!String(d?.localidad ?? '').trim()) faltantes.push('Localidad de entrega')
+  return faltantes
+}
+
 const ROLES_LOGISTICA = ['ADMIN', 'SUPERVISOR', 'BBOO']
 
 // Recupera todas las páginas; PostgREST suele limitar cada respuesta a 1.000 filas.
@@ -46,6 +63,7 @@ async function imprimirGestiones(formData: FormData) {
   const ids: number[] = []
   for (const operacionId of operaciones) {
     const { data, error } = await supabase.rpc('crear_gestion_entrega', { p_operacion_id: operacionId })
+    if (error?.message.includes('Datos de entrega incompletos:')) advertirIntegridad('PARA_PREPARAR', error.message)
     if (error) throw new Error(`No se pudo preparar ${operacionId}: ${error.message}`)
     const registro = Array.isArray(data) ? data[0] : data
     const id = Number(registro?.gestion_entrega_id ?? registro?.id)
@@ -55,6 +73,7 @@ async function imprimirGestiones(formData: FormData) {
   ids.push(...reimpresiones)
   for (const id of ids) {
     const { error } = await supabase.rpc('registrar_impresion_gestion_entrega', { p_gestion_entrega_id: id })
+    if (error?.message.includes('Datos de entrega incompletos:')) advertirIntegridad('EN_PREPARACION', error.message)
     if (error) throw new Error(`La entrega ${id} fue preparada, pero no se pudo registrar la solicitud de impresión: ${error.message}`)
   }
   revalidatePath('/logistica')
@@ -107,6 +126,7 @@ async function confirmarGestionEntregaLista(formData: FormData) {
   )
 
   if (error) {
+    if (error.message.includes('Datos de entrega incompletos:')) advertirIntegridad('EN_PREPARACION', error.message)
     throw new Error(
       `No se pudo confirmar la Gestión de Entrega: ${error.message}`
     )
@@ -160,6 +180,7 @@ async function crearLoteDespacho(formData: FormData) {
   })
 
   if (error) {
+    if (error.message.includes('Datos de entrega incompletos:')) advertirIntegridad('LISTAS', error.message)
     throw new Error(`No se pudo crear el Lote de Despacho: ${error.message}`)
   }
 
@@ -207,6 +228,7 @@ async function entregarLoteTransporte(formData: FormData) {
   })
 
   if (error) {
+    if (error.message.includes('Datos de entrega incompletos:')) advertirIntegridad('LISTAS', error.message)
     throw new Error(
       `No se pudo entregar el Lote de Despacho al transportista: ${error.message}`
     )
@@ -317,6 +339,7 @@ async function prepararReintentoGestionEntrega(formData: FormData) {
   )
 
   if (error) {
+    if (error.message.includes('Datos de entrega incompletos:')) advertirIntegridad('REINGRESOS', error.message)
     throw new Error(
       `No se pudo preparar el nuevo despacho: ${error.message}`
     )
@@ -334,6 +357,7 @@ type SearchParams = Promise<{
   buscar?: string
   estado?: string
   pagina?: string
+  aviso?: string
 }>
 
 function grupoMedio(nombre: unknown) {
@@ -1038,6 +1062,14 @@ if (
         ...lote,
         medio: medioPorId.get(Number(lote.medio_despacho_chip_id)),
         gestiones,
+        incidencias: relaciones.map((relacion: any) => {
+          const ge = gestionesCompletasPorId.get(Number(relacion.gestion_entrega_id))
+          return {
+            id: relacion.gestion_entrega_id,
+            codigo: ge?.codigo_gestion ?? ('GE ID ' + relacion.gestion_entrega_id),
+            faltantes: datosFaltantes(ge?.operacion),
+          }
+        }).filter((incidencia: any) => incidencia.faltantes.length > 0),
       }
     })
     .filter((lote: any) =>
@@ -1063,6 +1095,7 @@ if (
       medio_nombre: texto(gestion.medio?.nombre),
       cliente: nombreCliente(cliente),
       domicilio: domicilioVisible(domicilio),
+      faltantes: datosFaltantes(operacion),
     }
   })
 
@@ -1212,6 +1245,14 @@ if (
           </p>
         </div>
 
+        {params?.aviso && (
+          <div role="alert" className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+            <strong>Datos de entrega incompletos</strong>
+            <p className="mt-1">{String(params.aviso).slice(0, 500)}</p>
+            <p className="mt-1">Complete los datos en Gestión de Ventas antes de continuar.</p>
+            <a className="mt-2 inline-block underline" href={`/logistica?bandeja=${bandejaActiva}`}>Cerrar aviso</a>
+          </div>
+        )}
         <div className="mb-6 flex flex-wrap gap-2">
           {bandejas.map((bandeja) => {
             const activa = bandeja.key === bandejaActiva
@@ -1491,6 +1532,15 @@ if (
                               </span>
                             ))}
                           </div>
+                          {lote.incidencias.length > 0 && (
+                            <div className="mt-3 rounded-lg border border-amber-500 bg-amber-50 dark:bg-amber-950/70 p-3 text-xs text-amber-900 dark:text-amber-200">
+                              <p className="font-semibold">Datos de entrega incompletos</p>
+                              {lote.incidencias.map((incidencia: any) => (
+                                <p key={incidencia.id}>{incidencia.codigo}: {incidencia.faltantes.join(' · ')}</p>
+                              ))}
+                              <p>Complete los datos en Gestión de Ventas antes de entregar el lote.</p>
+                            </div>
+                          )}
                         </div>
 
                         <div className="min-w-[260px] text-sm text-gray-500 dark:text-slate-400">
@@ -1570,7 +1620,8 @@ if (
 
                                 <button
                                   type="submit"
-                                  className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                                  disabled={lote.incidencias.length > 0}
+                                  className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                   Entregar al transportista
                                 </button>
@@ -1614,6 +1665,7 @@ if (
                   ? operacion.domicilio[0]
                   : operacion?.domicilio
 
+                const faltantes = datosFaltantes(operacion)
                 return (
                   <section
                     key={gestion.id}
@@ -1641,6 +1693,13 @@ if (
                           Operación {texto(gestion.operacion_id)}
                         </div>
 
+                        {['EN_PREPARACION', 'REINGRESADO'].includes(String(gestion.estado?.codigo)) && faltantes.length > 0 && (
+                          <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                            <strong>Datos de entrega incompletos</strong>
+                            <p>{faltantes.join(' · ')}</p>
+                            <p>Complete los datos en Gestión de Ventas.</p>
+                          </div>
+                        )}
                         <div className="mt-3 text-sm text-gray-700 dark:text-slate-300">
                           {domicilioVisible(domicilio)}
                         </div>
@@ -1672,7 +1731,7 @@ if (
                         {bandejaActiva === 'EN_PREPARACION' && (
                           <form action={imprimirGestiones} className="mt-4">
                             <input type="hidden" name="gestion_entrega_ids" value={gestion.id} />
-                            <button type="submit" className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-800 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700">
+                            <button type="submit" disabled={faltantes.length > 0} className="disabled:opacity-40 disabled:cursor-not-allowed rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-800 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700">
                               {Number(gestion.cantidad_impresiones ?? 0) > 0 ? 'Reimprimir hoja de envío' : 'Imprimir hoja de envío'}
                             </button>
                             <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">Solicitudes de impresión: {Number(gestion.cantidad_impresiones ?? 0)}</div>
@@ -1690,7 +1749,8 @@ if (
                             />
                             <button
                               type="submit"
-                              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                              disabled={faltantes.length > 0}
+                              className="disabled:opacity-40 disabled:cursor-not-allowed rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
                             >
                               Marcar lista para entrega
                             </button>
@@ -1734,7 +1794,8 @@ if (
                               />
                               <button
                                 type="submit"
-                                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                                disabled={faltantes.length > 0}
+                                className="disabled:opacity-40 disabled:cursor-not-allowed rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
                               >
                                 Preparar nuevo despacho
                               </button>

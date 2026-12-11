@@ -9,6 +9,7 @@ type GestionLista = {
   medio_nombre: string
   cliente: string
   domicilio: string
+  faltantes?: string[]
 }
 
 type Props = {
@@ -21,6 +22,9 @@ export default function CrearLoteDespacho({
   action,
 }: Props) {
   const [seleccionadas, setSeleccionadas] = useState<number[]>([])
+
+  const elegibles = gestiones.filter(g => !g.faltantes?.length)
+  const idsValidos = seleccionadas.filter(id => elegibles.some(g => g.id === id))
 
   const primeraSeleccionada = gestiones.find(
     (gestion) => gestion.id === seleccionadas[0]
@@ -40,6 +44,7 @@ export default function CrearLoteDespacho({
     >()
 
     for (const gestion of gestiones) {
+      if (gestion.faltantes?.length) continue
       const existente = grupos.get(gestion.medio_despacho_chip_id)
 
       if (existente) {
@@ -58,6 +63,7 @@ export default function CrearLoteDespacho({
   }, [gestiones])
 
   function alternar(gestion: GestionLista) {
+    if (gestion.faltantes?.length) return
     setSeleccionadas((actuales) => {
       if (actuales.includes(gestion.id)) {
         return actuales.filter((id) => id !== gestion.id)
@@ -85,7 +91,7 @@ export default function CrearLoteDespacho({
     const idsMedio = gestiones
       .filter(
         (gestion) =>
-          gestion.medio_despacho_chip_id === medioId
+          gestion.medio_despacho_chip_id === medioId && !gestion.faltantes?.length
       )
       .map((gestion) => gestion.id)
 
@@ -111,7 +117,7 @@ export default function CrearLoteDespacho({
 
   return (
     <form action={action} className="space-y-4">
-      {seleccionadas.map((id) => (
+      {idsValidos.map((id) => (
         <input
           key={id}
           type="hidden"
@@ -174,7 +180,7 @@ export default function CrearLoteDespacho({
               <input
                 type="checkbox"
                 checked={seleccionada}
-                disabled={otroMedio}
+                disabled={otroMedio || Boolean(gestion.faltantes?.length)}
                 onChange={() => alternar(gestion)}
                 className="mt-1 h-4 w-4"
               />
@@ -197,6 +203,13 @@ export default function CrearLoteDespacho({
                 <div className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                   {gestion.domicilio}
                 </div>
+                {!!gestion.faltantes?.length && (
+                  <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                    <strong>Datos de entrega incompletos</strong>
+                    <p>{gestion.faltantes.join(' · ')}</p>
+                    <p>Complete los datos en Gestión de Ventas.</p>
+                  </div>
+                )}
               </div>
             </label>
           )
@@ -216,7 +229,7 @@ export default function CrearLoteDespacho({
 
         <button
           type="submit"
-          disabled={seleccionadas.length === 0}
+          disabled={idsValidos.length === 0}
           className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Crear Lote de Despacho

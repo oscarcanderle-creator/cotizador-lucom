@@ -42,7 +42,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
   if (!gestion) notFound()
 
   const [operacionR, itemsR, estadoR, medioR, relacionesR] = await Promise.all([
-    admin.from('operaciones').select('id_operacion,cliente:clientes(nombre,apellido,telefono),domicilio:domicilios(calle_nro,piso,dpto,entre_calles,barrio,localidad,datos_extras)').eq('id_operacion', gestion.operacion_id).maybeSingle(),
+    admin.from('operaciones').select('id_operacion,vendedor,usuario_id,cliente:clientes(nombre,apellido,telefono),domicilio:domicilios(calle_nro,piso,dpto,entre_calles,barrio,localidad,datos_extras)').eq('id_operacion', gestion.operacion_id).maybeSingle(),
     admin.from('gestion_entrega_items').select('producto_operacion_id,sim_snapshot').eq('gestion_entrega_id', id),
     admin.from('estados_entrega').select('nombre,codigo').eq('id', gestion.estado_entrega_id).maybeSingle(),
     admin.from('medios_despacho_chip').select('nombre').eq('id', gestion.medio_despacho_chip_id).maybeSingle(),
@@ -105,6 +105,15 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
     }
   }
 
+  const codigoVendedor = String(operacionR.data?.vendedor ?? '').trim()
+  const vendedorR = codigoVendedor
+    ? await admin.from('profiles').select('id,vendedor,nombre')
+    : { data: [], error: null }
+  if (vendedorR.error) throw new Error(vendedorR.error.message)
+  const perfilesVendedor = (vendedorR.data ?? []).filter(p => codigoVendedor && String(p.vendedor ?? '').trim().toUpperCase() === codigoVendedor.toUpperCase())
+  const perfilVendedor = perfilesVendedor.find(p => p.id === operacionR.data?.usuario_id) ?? (perfilesVendedor.length === 1 ? perfilesVendedor[0] : undefined)
+  const nombreVendedor = perfilVendedor?.nombre?.trim() || codigoVendedor
+
   const cliente: any = uno(operacionR.data?.cliente)
   const domicilio: any = uno(operacionR.data?.domicilio)
   const direccion = [domicilio?.calle_nro, domicilio?.piso && `Piso ${domicilio.piso}`, domicilio?.dpto && `Dpto ${domicilio.dpto}`, domicilio?.barrio, domicilio?.localidad].filter(Boolean).join(' · ')
@@ -128,6 +137,7 @@ export default async function ConsultarEntregaQR({ params }: { params: Promise<{
         <p className="mt-2">{mostrar(direccion)}</p>
         <p className="mt-2 text-sm">Entre calles: {mostrar(domicilio?.entre_calles)}</p>
         <p className="mt-2 text-sm">Teléfono: {mostrar(cliente?.telefono)}</p>
+        <p className="mt-2 text-sm">Asesor: {mostrar(nombreVendedor)}</p>
         {domicilio?.datos_extras && <p className="mt-2 text-sm">{mostrar(domicilio.datos_extras)}</p>}
       </section>
       <section className="rounded-2xl bg-white dark:bg-slate-800 dark:ring-1 dark:ring-slate-700 p-4 shadow-sm">

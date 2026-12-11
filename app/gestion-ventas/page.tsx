@@ -423,7 +423,7 @@ export default async function GestionVentasPage({
     if (filtroNumericoInvalido) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v6', {
+      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v7', {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
@@ -2693,7 +2693,7 @@ export default async function GestionVentasPage({
               type="text"
               name="q"
               defaultValue={params?.q ?? ''}
-              placeholder="ID, cliente, DNI, teléfono, NIM, línea, SDS, vendedor..."
+              placeholder="ID, GE, cliente, domicilio, DNI, teléfono, NIM, línea, SDS, vendedor..."
               className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
             />
           </div>
