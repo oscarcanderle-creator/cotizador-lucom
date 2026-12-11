@@ -38,16 +38,21 @@ export default async function ImprimirLogistica({ searchParams }: { searchParams
   const operacionIds = [...new Set(gestiones.map(g => g.operacion_id))]
   const productoIds = [...new Set(items.map(i => i.producto_operacion_id))]
   const [operacionesR, productosR, gestionMovilR, mediosR] = await Promise.all([
-    admin.from('operaciones').select('id_operacion, vendedor, cliente:clientes(nombre,apellido,telefono), domicilio:domicilios(calle_nro,piso,dpto,entre_calles,barrio,localidad,datos_extras)').in('id_operacion', operacionIds),
+    admin.from('operaciones').select('id_operacion, vendedor, usuario_id, cliente:clientes(nombre,apellido,telefono), domicilio:domicilios(calle_nro,piso,dpto,entre_calles,barrio,localidad,datos_extras)').in('id_operacion', operacionIds),
     admin.from('operacion_productos').select('id,tipo_producto,plan_snapshot').in('id', productoIds),
     admin.from('gestion_producto_movil').select('producto_operacion_id,plan_cargado').in('producto_operacion_id', productoIds),
     admin.from('medios_despacho_chip').select('id,nombre').in('id', gestiones.map(g => g.medio_despacho_chip_id)),
   ])
   for (const resultado of [operacionesR, productosR, gestionMovilR, mediosR]) if (resultado.error) throw new Error(resultado.error.message)
   const codigosVendedores = [...new Set((operacionesR.data ?? []).map(o => String(o.vendedor ?? '').trim()).filter(Boolean))]
-  const vendedoresR = codigosVendedores.length ? await admin.from('profiles').select('vendedor,nombre').in('vendedor', codigosVendedores) : { data: [], error: null }
+  const vendedoresR = codigosVendedores.length ? await admin.from('profiles').select('id,vendedor,nombre') : { data: [], error: null }
   if (vendedoresR.error) throw new Error(vendedoresR.error.message)
-  const nombresVendedores = new Map((vendedoresR.data ?? []).map(p => [String(p.vendedor ?? '').trim(), String(p.nombre ?? '').trim()]))
+  function nombreAsesor(operacion: { vendedor?: string | null; usuario_id?: string | null } | undefined) {
+    const codigo = String(operacion?.vendedor ?? '').trim()
+    const perfiles = (vendedoresR.data ?? []).filter(p => codigo && String(p.vendedor ?? '').trim().toUpperCase() === codigo.toUpperCase())
+    const perfil = perfiles.find(p => p.id === operacion?.usuario_id) ?? (perfiles.length === 1 ? perfiles[0] : undefined)
+    return perfil?.nombre?.trim() || codigo
+  }
   const operaciones = new Map((operacionesR.data ?? []).map(o => [String(o.id_operacion), o]))
   const productos = new Map((productosR.data ?? []).map(p => [Number(p.id), p]))
   const moviles = new Map((gestionMovilR.data ?? []).map(m => [Number(m.producto_operacion_id), m]))
@@ -74,7 +79,7 @@ export default async function ImprimirLogistica({ searchParams }: { searchParams
               {config.mostrarLogo && <img src="/branding/logo-lucom.png" alt="Grupo Lucom" className="mb-1 max-h-[14mm] max-w-[45mm] object-contain" />}
               <h1 className="font-bold">{config.titulo}</h1>
               <p className="text-xs">{config.subtitulo}</p>
-              {visible('asesor') && <p className="mt-1 text-xs"><strong>Asesor:</strong> {mostrar(nombresVendedores.get(String(operacion?.vendedor ?? '').trim()) || operacion?.vendedor)}</p>}
+              {visible('asesor') && <p className="mt-1 text-xs"><strong>Asesor:</strong> {mostrar(nombreAsesor(operacion))}</p>}
             </div>
             {config.mostrarLogoClaro && <img src="/branding/logo-claro.png" alt="Claro" className="absolute top-0 object-contain" style={{ width: `${config.tamanoLogoClaro}mm`, height: `${config.tamanoLogoClaro}mm`, left: '50%', transform: 'translateX(-50%)' }} />}
             <div className="ml-auto shrink-0 text-right text-xs">
