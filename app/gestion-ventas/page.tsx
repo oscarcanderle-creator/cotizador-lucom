@@ -23,6 +23,7 @@ type SearchParams = Promise<{
   estado?: string
   estado_baf?: string
   estado_porta_ln?: string
+  bboo_asignado?: string
   estado_bboo?: string
   sds?: string
   orden_ultima_gestion?: string
@@ -330,6 +331,7 @@ export default async function GestionVentasPage({
   const filtroRegistro = String(params?.registro ?? '').trim().toUpperCase()
   const filtroTipo = String(params?.tipo ?? '').trim().toUpperCase()
   const filtroVendedor = String(params?.vendedor ?? '').trim()
+  const filtroBbooAsignado = String(params?.bboo_asignado ?? '').trim()
   const filtroResponsable = String(params?.responsable ?? '').trim()
   const filtroDni = String(params?.dni ?? '').trim()
   const filtroTelefono = String(params?.telefono ?? '').trim()
@@ -428,6 +430,7 @@ export default async function GestionVentasPage({
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
         p_dni: filtroDni, p_telefono: filtroTelefono, p_filtros: filtrosAvanzados,
+        p_bboo_asignado: filtroBbooAsignado,
         p_pagina: paginaSolicitada, p_por_pagina: porPagina, p_q: q,
         p_estado_baf: filtroEstadoBaf, p_estado_vendedor: filtroEstadoPortaLn,
         p_estado_bboo: filtroEstadoBboo,
@@ -1856,6 +1859,7 @@ export default async function GestionVentasPage({
     filtroTipo ||
     filtroVendedor ||
     filtroResponsable ||
+    filtroBbooAsignado ||
     filtroEstado ||
     filtroEstadoBaf ||
     filtroEstadoPortaLn ||
@@ -1872,6 +1876,7 @@ export default async function GestionVentasPage({
     tipo: filtroTipo,
     vendedor: filtroVendedor,
     responsable: filtroResponsable,
+    bboo_asignado: filtroBbooAsignado,
     estado: filtroEstado,
     estado_baf: filtroEstadoBaf,
     estado_porta_ln: filtroEstadoPortaLn,
@@ -1887,6 +1892,7 @@ export default async function GestionVentasPage({
     filtroTipo ||
     filtroVendedor ||
     filtroResponsable ||
+    filtroBbooAsignado ||
     filtroEstado ||
     filtroEstadoBaf ||
     filtroEstadoPortaLn ||
@@ -2487,6 +2493,8 @@ export default async function GestionVentasPage({
       if (String(registro.vendedor ?? '') !== filtroVendedor) return false
     }
 
+    if (filtroBbooAsignado && (esConsulta || !nombresBboo(registro).includes(filtroBbooAsignado))) return false
+
     if (filtroResponsable) {
       if (esConsulta) {
         if (String(registro.responsable ?? '') !== filtroResponsable) return false
@@ -2794,6 +2802,14 @@ export default async function GestionVentasPage({
                   {r}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col justify-end">
+            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">BBOO Asignado</label>
+            <select name="bboo_asignado" defaultValue={filtroBbooAsignado} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
+              <option value="">Todos</option>
+              {bbooAsignados.filter(v => v !== '-').map(v => <option key={v} value={v}>{v}</option>)}
             </select>
           </div>
 
