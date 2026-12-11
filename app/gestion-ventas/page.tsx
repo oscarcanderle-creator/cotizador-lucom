@@ -2867,7 +2867,7 @@ export default async function GestionVentasPage({
             vendedores={vendedores}
             responsables={responsables}
             bbooAsignados={bbooAsignados}
-            nombresPresentacion={nombresPresentacion}
+            nombresPresentacion={{ ...nombresPresentacion }}
             mediosDespacho={mediosDespacho.map((m: any) => String(m.nombre ?? '')).filter(Boolean)}
             companias={companias}
             tiposConsulta={(tiposConsultaResultado.data ?? [])
