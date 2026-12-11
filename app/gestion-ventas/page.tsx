@@ -1627,6 +1627,13 @@ export default async function GestionVentasPage({
   }
 
   const perfiles = perfilesResultado.data ?? []
+  const nombresPresentacion: Record<string,string> = Object.create(null)
+  for (const p of perfiles) {
+    if (p.vendedor && p.nombre) nombresPresentacion[String(p.vendedor)] = String(p.nombre)
+  }
+  const mostrarNombre = (valor: string) => nombresPresentacion[valor] || valor
+  const mostrarNombres = (valor: string) => valor.split(' | ').map(mostrarNombre).join(' | ')
+
 
   const mediosDespacho = mediosDespachoResultado.data ?? []
   const medioDespachoPorId = new Map(
@@ -2269,9 +2276,9 @@ export default async function GestionVentasPage({
         case 'servicios':
           return operacion.tipo || 'Consulta'
         case 'vendedor':
-          return operacion.vendedor || '-'
+          return mostrarNombre(operacion.vendedor || '-')
         case 'responsable':
-          return operacion.responsable || 'Sin asignar'
+          return mostrarNombre(operacion.responsable || 'Sin asignar')
         case 'cliente':
           return operacion.cliente || '-'
         case 'dni':
@@ -2318,7 +2325,7 @@ export default async function GestionVentasPage({
       switch (campo) {
         case 'tipo': return tipoVisible(operacion)
         case 'servicios': return tipoVisible(operacion)
-        case 'responsable': return nombreResponsable(operacion)
+        case 'responsable': return mostrarNombres(nombreResponsable(operacion))
         case 'numero_linea': return valoresMoviles((p) => p.detalle?.numero_linea)
         case 'compania_actual': return valoresMoviles((p) => p.detalle?.compania_actual)
         case 'tipo_sim': return valoresMoviles((p) => p.detalle?.tipo_sim === 'ESIM' ? 'eSIM' : p.detalle?.tipo_sim)
@@ -2327,7 +2334,7 @@ export default async function GestionVentasPage({
         case 'estado_vendedor': return valoresMoviles((p) => p.gestion?.estado_vendedor_nombre || 'Sin gestión')
         case 'estado_bboo': return valoresMoviles((p) => p.gestion?.estado_bboo_nombre || 'Sin gestión')
         case 'estado_baf': return estadosBafVisibles(operacion) || '-'
-        case 'bboo': return valoresMoviles((p) => nombrePerfilPorId(p.gestion?.bboo_id))
+        case 'bboo': return valoresMoviles((p) => mostrarNombre(nombrePerfilPorId(p.gestion?.bboo_id)))
         case 'fecha_carga_stl': return movilesNuevos.find((p: any) => p.gestion?.fecha_carga_stl)?.gestion?.fecha_carga_stl || null
         case 'fecha_porta': return movilesNuevos.find((p: any) => p.gestion?.fecha_porta)?.gestion?.fecha_porta || null
         case 'medio_despacho_chip': return valoresMoviles((p) => p.gestion?.medio_despacho_chip_id ? medioDespachoPorId.get(p.gestion.medio_despacho_chip_id) : '')
@@ -2351,9 +2358,9 @@ export default async function GestionVentasPage({
       case 'estado':
         return estadoVisible(operacion)
       case 'vendedor':
-        return operacion.vendedor || '-'
+        return mostrarNombre(operacion.vendedor || '-')
       case 'responsable':
-        return nombreResponsable(operacion)
+        return mostrarNombres(nombreResponsable(operacion))
       case 'cliente':
         return nombreCliente(cliente)
       case 'dni':
@@ -2781,7 +2788,7 @@ export default async function GestionVentasPage({
               <option value="">Todos</option>
               {vendedores.map((v) => (
                 <option key={v} value={v}>
-                  {v}
+                  {mostrarNombre(v)}
                 </option>
               ))}
             </select>
@@ -2799,7 +2806,7 @@ export default async function GestionVentasPage({
               <option value="">Todos</option>
               {responsables.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {mostrarNombre(r)}
                 </option>
               ))}
             </select>
@@ -2809,7 +2816,7 @@ export default async function GestionVentasPage({
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">BBOO Asignado</label>
             <select name="bboo_asignado" defaultValue={filtroBbooAsignado} className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100">
               <option value="">Todos</option>
-              {bbooAsignados.filter(v => v !== '-').map(v => <option key={v} value={v}>{v}</option>)}
+              {bbooAsignados.filter(v => v !== '-').map(v => <option key={v} value={v}>{mostrarNombre(v)}</option>)}
             </select>
           </div>
 
@@ -2860,6 +2867,7 @@ export default async function GestionVentasPage({
             vendedores={vendedores}
             responsables={responsables}
             bbooAsignados={bbooAsignados}
+            nombresPresentacion={nombresPresentacion}
             mediosDespacho={mediosDespacho.map((m: any) => String(m.nombre ?? '')).filter(Boolean)}
             companias={companias}
             tiposConsulta={(tiposConsultaResultado.data ?? [])
