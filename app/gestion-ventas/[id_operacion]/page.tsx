@@ -860,7 +860,7 @@ export default async function DetalleVentaPage({
       .select('nombre,vendedor')
       .eq('id', bloqueo.usuario_id)
       .maybeSingle()
-    usuarioBloqueo = perfilBloqueo?.vendedor || perfilBloqueo?.nombre || null
+    usuarioBloqueo = perfilBloqueo?.nombre || perfilBloqueo?.vendedor || null
   }
 
   const { data: gestionEntregaActual, error: gestionEntregaError } = await admin
@@ -1162,13 +1162,13 @@ export default async function DetalleVentaPage({
       .filter((responsable: any) => responsable.rol === 'VENDEDOR')
       .map((responsable: any) => ({
         id: String(responsable.id),
-        nombre: String(responsable.vendedor || responsable.nombre || 'Vendedor gestor'),
+        nombre: String(responsable.nombre || responsable.vendedor || 'Vendedor gestor'),
       }))
 
     const nombreResponsableProducto = (idResponsable: string | null | undefined) => {
       if (!idResponsable) return 'Sin asignar'
       const r = (perfilesVisualizacion ?? []).find((x: any) => x.id === idResponsable)
-      return r?.vendedor || r?.nombre || 'Usuario no disponible'
+      return r?.nombre || r?.vendedor || 'Usuario no disponible'
     }
 
     const nombreBbooProducto = (idBboo: string | null | undefined) => {
@@ -1177,7 +1177,7 @@ export default async function DetalleVentaPage({
         return profile.nombre?.trim() || user.email || 'Usuario BBOO'
       }
       const r = (perfilesVisualizacion ?? []).find((x: any) => x.id === idBboo)
-      return r?.vendedor || r?.nombre || 'Usuario BBOO no disponible'
+      return r?.nombre || r?.vendedor || 'Usuario BBOO no disponible'
     }
 
     return (
