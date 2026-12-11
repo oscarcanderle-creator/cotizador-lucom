@@ -473,8 +473,10 @@ export async function POST(request: Request) {
           ? anteriorProducto?.estado_bboo_id ?? null
           : body.estado_bboo_id ?? null
 
-      const bbooIdEfectivo =
-        rolActor === 'BBOO' ? user.id : anteriorProducto?.bboo_id ?? null
+      if (rolActor === 'BBOO' && anteriorProducto?.bboo_id && anteriorProducto.bboo_id !== user.id) {
+        return NextResponse.json({ error: 'La gestión está asignada a otro BBOO. Solicitá una reasignación.' }, { status: 403 })
+      }
+      const bbooIdEfectivo = anteriorProducto?.bboo_id ?? (rolActor === 'BBOO' ? user.id : null)
 
       // Permisos finos de logística móvil.
       // PIN y Medio: Vendedor gestor o BBOO (ADMIN/SUPERVISOR conservan acceso general).
@@ -1448,8 +1450,10 @@ export async function POST(request: Request) {
 
     // La identificación BBOO es automática: BBOO se registra a sí mismo.
     // Los demás roles conservan la asignación BBOO ya existente.
-    const bbooIdEfectivo =
-      rolActor === 'BBOO' ? user.id : anterior?.bboo_id ?? null
+    if (rolActor === 'BBOO' && anterior?.bboo_id && anterior.bboo_id !== user.id) {
+      return NextResponse.json({ error: 'La gestión está asignada a otro BBOO. Solicitá una reasignación.' }, { status: 403 })
+    }
+    const bbooIdEfectivo = anterior?.bboo_id ?? (rolActor === 'BBOO' ? user.id : null)
 
     // SPN ya no se edita desde la interfaz, pero aún existe en la base.
     // Se conserva sin cambios hasta decidir su eliminación definitiva.
