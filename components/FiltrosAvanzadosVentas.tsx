@@ -19,6 +19,7 @@ type Props = {
   vendedores: string[]
   responsables: string[]
   bbooAsignados?: string[]
+  nombresPresentacion?: Record<string,string>
   mediosDespacho: string[]
   companias: string[]
   tiposConsulta?: string[]
@@ -158,6 +159,7 @@ export default function FiltrosAvanzadosVentas({
   vendedores,
   responsables,
   bbooAsignados = [],
+  nombresPresentacion = {},
   mediosDespacho,
   companias,
   tiposConsulta = [],
@@ -350,7 +352,7 @@ export default function FiltrosAvanzadosVentas({
                     >
                       <option value="">Valor...</option>
                       {opciones.map((opcion) => (
-                        <option key={opcion} value={opcion}>{opcion}</option>
+                        <option key={opcion} value={opcion}>{['vendedor','responsable','bboo'].includes(filtro.campo) ? nombresPresentacion[opcion] || opcion : opcion}</option>
                       ))}
                     </select>
                   )

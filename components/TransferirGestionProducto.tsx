@@ -15,6 +15,7 @@ type Props = {
   sesionToken: string | null
   responsableActualId: string
   gestores: Gestor[]
+  circuito?: 'VENDEDOR' | 'BBOO'
 }
 
 export default function TransferirGestionProducto({
@@ -24,6 +25,7 @@ export default function TransferirGestionProducto({
   sesionToken,
   responsableActualId,
   gestores,
+  circuito = 'VENDEDOR',
 }: Props) {
   const router = useRouter()
   const disponibles = gestores.filter((gestor) => gestor.id !== responsableActualId)
@@ -40,12 +42,12 @@ export default function TransferirGestionProducto({
 
     const razon = motivo.trim()
     if (!destino || !razon) {
-      setMensaje('Seleccioná un vendedor gestor e indicá el motivo.')
+      setMensaje('Seleccioná un destinatario e indicá el motivo.')
       return
     }
 
     const nombreDestino = disponibles.find((gestor) => gestor.id === destino)?.nombre || 'el nuevo gestor'
-    if (!window.confirm(`¿Transferir la gestión de este producto a ${nombreDestino}? El Responsable actual perderá acceso de edición a este producto.`)) {
+    if (!window.confirm(`¿Transferir la gestión de este producto a ${nombreDestino}? El gestor actual perderá acceso de edición a su circuito.`)) {
       return
     }
 
@@ -57,6 +59,7 @@ export default function TransferirGestionProducto({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          circuito,
           producto_operacion_id: productoOperacionId,
           responsable_nuevo_id: destino,
           motivo: razon,
@@ -92,13 +95,13 @@ export default function TransferirGestionProducto({
         aria-expanded={abierto}
         className="rounded-lg border border-blue-300 dark:border-blue-700 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50"
       >
-        Transferir gestión
+        {circuito === 'BBOO' ? 'Reasignar BBOO' : 'Reasignar Responsable'}
       </button>
 
       {abierto && (
         <div className="mt-2 w-full min-w-64 max-w-sm rounded-xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 shadow-sm">
           <label className="block text-xs font-semibold text-gray-700 dark:text-slate-200">
-            Nuevo vendedor gestor
+            {circuito === 'BBOO' ? 'Nuevo BBOO' : 'Nuevo vendedor gestor'}
             <select
               value={destino}
               onChange={(evento) => setDestino(evento.target.value)}

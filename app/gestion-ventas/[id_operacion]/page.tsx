@@ -860,7 +860,7 @@ export default async function DetalleVentaPage({
       .select('nombre,vendedor')
       .eq('id', bloqueo.usuario_id)
       .maybeSingle()
-    usuarioBloqueo = perfilBloqueo?.vendedor || perfilBloqueo?.nombre || null
+    usuarioBloqueo = perfilBloqueo?.nombre || perfilBloqueo?.vendedor || null
   }
 
   const { data: gestionEntregaActual, error: gestionEntregaError } = await admin
@@ -1151,17 +1151,24 @@ export default async function DetalleVentaPage({
       puedeCorregirCargaOriginal && puedeEditar &&
       (!esVendedorGestor || !cargaOriginalBloqueadaPorValidacion)
 
+    const [transferenciasComerciales, transferenciasBboo, destinosBboo] = await Promise.all([
+      admin.from('transferencias_gestion_producto').select('producto_operacion_id,responsable_anterior_id,responsable_nuevo_id').in('producto_operacion_id', productos.map((p: any) => p.id)).order('id'),
+      admin.from('transferencias_bboo_producto').select('producto_operacion_id,bboo_anterior_id,bboo_nuevo_id').in('producto_operacion_id', productos.map((p: any) => p.id)).order('id'),
+      admin.from('profiles').select('id,nombre,vendedor').eq('rol','BBOO').eq('activo',true),
+    ])
+    if (transferenciasComerciales.error || transferenciasBboo.error || destinosBboo.error) throw new Error('No se pudieron cargar las reasignaciones')
+    const gestoresBboo = (destinosBboo.data ?? []).map(p => ({id: String(p.id), nombre: String(p.nombre || p.vendedor || 'BBOO')}))
     const gestoresTransferencia = (responsables ?? [])
       .filter((responsable: any) => responsable.rol === 'VENDEDOR')
       .map((responsable: any) => ({
         id: String(responsable.id),
-        nombre: String(responsable.vendedor || responsable.nombre || 'Vendedor gestor'),
+        nombre: String(responsable.nombre || responsable.vendedor || 'Vendedor gestor'),
       }))
 
     const nombreResponsableProducto = (idResponsable: string | null | undefined) => {
       if (!idResponsable) return 'Sin asignar'
       const r = (perfilesVisualizacion ?? []).find((x: any) => x.id === idResponsable)
-      return r?.vendedor || r?.nombre || 'Usuario no disponible'
+      return r?.nombre || r?.vendedor || 'Usuario no disponible'
     }
 
     const nombreBbooProducto = (idBboo: string | null | undefined) => {
@@ -1170,7 +1177,7 @@ export default async function DetalleVentaPage({
         return profile.nombre?.trim() || user.email || 'Usuario BBOO'
       }
       const r = (perfilesVisualizacion ?? []).find((x: any) => x.id === idBboo)
-      return r?.vendedor || r?.nombre || 'Usuario BBOO no disponible'
+      return r?.nombre || r?.vendedor || 'Usuario BBOO no disponible'
     }
 
     return (
@@ -1396,10 +1403,15 @@ export default async function DetalleVentaPage({
                     !productoVentaValidada
 
                   const responsableActual = producto.responsable_id ?? gestion?.responsable_id ?? null
+                  const historialComercial = (transferenciasComerciales.data ?? []).filter(t => Number(t.producto_operacion_id) === productoId)
+                  const historialBboo = (transferenciasBboo.data ?? []).filter(t => Number(t.producto_operacion_id) === productoId)
+                  const bbooActual = gestion?.bboo_id ?? null
+                  const puedeTransferirBboo = !esBaf && !bloqueoImpideTransferencia && Boolean(bbooActual) && (profile.rol === 'SUPERVISOR' || (profile.rol === 'BBOO' && bbooActual === user.id)) && ![1,5,19,21].includes(Number(gestion?.estado_bboo_id))
                   const puedeEditarProducto =
                     puedeEditar &&
                     habilitado &&
                     !bbooBloqueadoPorValidacion &&
+                    (profile.rol !== 'BBOO' || !bbooActual || bbooActual === user.id) &&
                     (
                       profile.rol !== 'VENDEDOR' ||
                       !responsableActual ||
@@ -1443,7 +1455,8 @@ export default async function DetalleVentaPage({
                           </div>
                           <div className="text-right text-xs text-gray-500 dark:text-slate-400">
                             <div>Producto #{productoId}</div>
-                            <div className="mt-1">Responsable: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreResponsableProducto(responsableActual)}</span></div>
+                            <div className="mt-1">Responsable Origen: <span className="font-semibold">{nombreResponsableProducto(historialComercial[0]?.responsable_anterior_id ?? responsableActual)}</span></div>
+                            <div>Responsable Reasignado: <span className="font-semibold">{historialComercial.length ? nombreResponsableProducto(historialComercial[historialComercial.length - 1].responsable_nuevo_id) : "Sin reasignación"}</span></div>
                             {puedeEditarProducto && (
                               (esVendedorGestor && responsableActual === user.id) ||
                               (profile.rol === 'BBOO' && !esBaf && gestion?.bboo_id === user.id)
@@ -1460,7 +1473,9 @@ export default async function DetalleVentaPage({
                             )}
                             {!esBaf && (
                               <div className="mt-1">
-                                BBOO: <span className="font-semibold text-gray-700 dark:text-slate-300">{nombreBbooProducto(gestion?.bboo_id)}</span>
+                                BBOO Origen: <span className="font-semibold">{nombreBbooProducto(historialBboo[0]?.bboo_anterior_id ?? bbooActual)}</span>
+                                <div>BBOO Reasignado: <span className="font-semibold">{historialBboo.length ? nombreBbooProducto(historialBboo[historialBboo.length - 1].bboo_nuevo_id) : "Sin reasignación"}</span></div>
+                                {puedeTransferirBboo && <TransferirGestionProducto circuito="BBOO" productoOperacionId={productoId} idOperacion={String(op.id_operacion)} recursoClave={String(op.id_operacion)} sesionToken={puedeEditar ? sesionTokenSolicitado : null} responsableActualId={String(bbooActual)} gestores={gestoresBboo} />}
                               </div>
                             )}
                           </div>

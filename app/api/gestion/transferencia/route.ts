@@ -4,6 +4,7 @@ import { createClient } from '../../../../utils/supabase/server'
 export const runtime = 'nodejs'
 
 type SolicitudTransferencia = {
+  circuito?: 'VENDEDOR' | 'BBOO'
   producto_operacion_id?: number
   responsable_nuevo_id?: string
   motivo?: string
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
 
   // La RPC verifica de forma transaccional quién transfiere, el nuevo gestor,
   // el estado final del producto, la asignación y la auditoría.
-  const { data, error } = await supabase.rpc('transferir_gestion_producto', {
+  const { data, error } = await supabase.rpc(body.circuito === 'BBOO' ? 'transferir_bboo_producto' : 'transferir_gestion_producto', {
     p_producto_operacion_id: productoOperacionId,
     p_responsable_nuevo_id: responsableNuevoId,
     p_motivo: motivo,
