@@ -1062,6 +1062,14 @@ if (
         ...lote,
         medio: medioPorId.get(Number(lote.medio_despacho_chip_id)),
         gestiones,
+        incidencias: relaciones.map((relacion: any) => {
+          const ge = gestionesCompletasPorId.get(Number(relacion.gestion_entrega_id))
+          return {
+            id: relacion.gestion_entrega_id,
+            codigo: ge?.codigo_gestion ?? ('GE ID ' + relacion.gestion_entrega_id),
+            faltantes: datosFaltantes(ge?.operacion),
+          }
+        }).filter((incidencia: any) => incidencia.faltantes.length > 0),
       }
     })
     .filter((lote: any) =>
@@ -1524,6 +1532,15 @@ if (
                               </span>
                             ))}
                           </div>
+                          {lote.incidencias.length > 0 && (
+                            <div className="mt-3 rounded-lg border border-amber-500 bg-amber-50 dark:bg-amber-950/70 p-3 text-xs text-amber-900 dark:text-amber-200">
+                              <p className="font-semibold">Datos de entrega incompletos</p>
+                              {lote.incidencias.map((incidencia: any) => (
+                                <p key={incidencia.id}>{incidencia.codigo}: {incidencia.faltantes.join(' · ')}</p>
+                              ))}
+                              <p>Complete los datos en Gestión de Ventas antes de entregar el lote.</p>
+                            </div>
+                          )}
                         </div>
 
                         <div className="min-w-[260px] text-sm text-gray-500 dark:text-slate-400">
@@ -1603,7 +1620,8 @@ if (
 
                                 <button
                                   type="submit"
-                                  className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                                  disabled={lote.incidencias.length > 0}
+                                  className="w-full rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                   Entregar al transportista
                                 </button>
