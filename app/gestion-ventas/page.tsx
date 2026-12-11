@@ -2781,7 +2781,7 @@ export default async function GestionVentasPage({
 
           <div className="flex flex-col justify-end">
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
-              {esBboo ? 'BBOO asignado' : 'Responsable'}
+              Responsable Asignado
             </label>
             <select
               name="responsable"
