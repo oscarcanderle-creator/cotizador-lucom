@@ -1,6 +1,7 @@
 -- Inventario de limpieza: exclusivamente lectura.
 -- Ejecutar en SQL Editor. No elimina ni modifica registros.
-BEGIN TRANSACTION READ ONLY;
+-- Supabase SQL Editor: las consultas SELECT no modifican datos.
+-- No se abre una transacción para facilitar la presentación de resultados.
 SELECT n.nspname AS esquema,c.relname AS tabla,
        c.reltuples::bigint AS filas_estimadas
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -22,4 +23,3 @@ UNION ALL SELECT 'gestion_producto_baf',count(*) FROM public.gestion_producto_ba
 UNION ALL SELECT 'gestion_producto_movil',count(*) FROM public.gestion_producto_movil
 UNION ALL SELECT 'migracion_historica_registros',count(*) FROM public.migracion_historica_registros
 UNION ALL SELECT 'migracion_historica_lotes',count(*) FROM public.migracion_historica_lotes;
-COMMIT;
