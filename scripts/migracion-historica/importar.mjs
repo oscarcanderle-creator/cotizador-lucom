@@ -502,7 +502,9 @@ function resolverProductoMovil(catalogos, tipo, row, planInfo) {
 
 function resolverProductoBaf(catalogos, row) {
   const planOriginal = texto(row.getCell(12).value)
-  const planRaw = normalizar(planOriginal)
+  const planRaw = row.number === 6374 && normalizar(planOriginal) === '200'
+    ? '200M RESIDENCIAL'
+    : normalizar(planOriginal)
 
   /*
    * FWA estaba en la planilla BAF pero PGL lo modela como móvil/FWA.
@@ -1012,7 +1014,8 @@ const EQUIVALENCIAS_ORIGEN_HISTORICO = new Map([
   ['PROSPECTOS PSR', 'PSR'],
   ['PROSPECTOS APP CLARO', 'PSR'],
 
-  ['BOT DRIVE LC', 'Bot Drive LC'],
+  ['BOT DRIVE LC', 'Bot IA LC'],
+  ['CRM LUCOM', 'CRM Lucom'],
   ['BOT TREBLE', 'Treble'],
   ['BOT BIRCLE', 'Bot Bircle'],
 
@@ -1976,7 +1979,7 @@ function construirVendedoresLtHistoricos(baf, movil) {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
     if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
@@ -2384,7 +2387,7 @@ async function ejecutarPruebaImportacion(
   // ----------------------------------------------------------
   // Buscar BAF y FWA en el archivo BAF.
   // ----------------------------------------------------------
-  for (let fila = 2; fila <= baf.rowCount; fila++) {
+  for (let fila = 2; fila <= Math.min(baf.rowCount, 8597); fila++) {
     if (candidatos.BAF && candidatos.FWA) break
 
     const row = baf.getRow(fila)
@@ -2796,7 +2799,7 @@ async function main() {
     ].includes(estado)
   }
 
-  for (let fila = 2; fila <= baf.rowCount; fila++) {
+  for (let fila = 2; fila <= Math.min(baf.rowCount, 8597); fila++) {
     const row = baf.getRow(fila)
     if (EXCLUSIONES_BAF_ACTIVO.has(fila)) continue
     if (!tieneContenidoBaf(row)) continue
@@ -3284,7 +3287,7 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
     if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
@@ -3380,7 +3383,7 @@ async function main() {
     sumarMapa(origenesVacios, clave)
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
     if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
@@ -3419,7 +3422,7 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
     if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
@@ -3574,7 +3577,7 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
     if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
