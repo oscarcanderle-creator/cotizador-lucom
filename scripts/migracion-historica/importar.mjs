@@ -107,7 +107,7 @@ function fechaReal(v) {
   if (!s) return null
   if (/^\d+(\.\d+)?$/.test(s)) return excelSerialAFecha(Number(s))
 
-  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2})[:.](\d{2})(?::(\d{2}))?)?\s*(?:hs\.?)?$/i)
+  const m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[ T](\d{1,2})[:.](\d{2})(?::(\d{2}))?)?\s*(?:hs\.?)?$/i)
   const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/)
   if (!m && !iso) return null
   const [y, mo, d, h, mi, sec] = m
@@ -1110,8 +1110,11 @@ function resolverOrigenHistorico(origen, row) {
 
 function fechaIso(v) {
   const d = fechaReal(v)
-  // Historical commercial timestamps use Argentina's UTC-03:00.
-  return d ? new Date(d.getTime() + 3 * 3600000).toISOString() : null
+  // Convert only naive text/serial dates from Argentina local time to UTC.
+  if (!d) return null
+  // ExcelJS entrega los objetos Date como instantes absolutos (ya en UTC).
+  // Las fechas textuales o seriales de Excel representan horario local argentino.
+  return v instanceof Date ? d.toISOString() : new Date(d.getTime() + 3 * 3600000).toISOString()
 }
 
 function fechaSolo(v) {
