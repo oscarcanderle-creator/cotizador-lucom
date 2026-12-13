@@ -1934,6 +1934,7 @@ function construirVendedoresLtHistoricos(baf, movil) {
 
   for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
 
     registrarLtHistorico(row.getCell(3).value)
@@ -2343,6 +2344,7 @@ async function ejecutarPruebaImportacion(
     if (candidatos.BAF && candidatos.FWA) break
 
     const row = baf.getRow(fila)
+    if (EXCLUSIONES_BAF_ACTIVO.has(fila)) continue
     if (!tieneContenidoBaf(row)) continue
 
     try {
@@ -2354,6 +2356,7 @@ async function ejecutarPruebaImportacion(
       )
 
       if (
+        erroresComercialesHistoricos(payload).length === 0 &&
         payload.producto_id &&
         payload.fecha_hora &&
         payload.vendedor
@@ -2403,6 +2406,7 @@ async function ejecutarPruebaImportacion(
       )
 
       if (
+        erroresComercialesHistoricos(payload).length === 0 &&
         payload.producto_id &&
         payload.fecha_hora &&
         payload.vendedor
@@ -2546,6 +2550,44 @@ async function ejecutarPruebaImportacion(
   console.log('')
 }
 
+// Approved exclusions apply only to the active BAF source.
+const EXCLUSIONES_BAF_ACTIVO = new Map([
+  [2370, '11051772'], [4075, '40245470'],
+  [7442, '47249901'], [4474, '21393045'],
+])
+
+function validarExclusionesBaf(baf) {
+  for (const [fila, documento] of EXCLUSIONES_BAF_ACTIVO) {
+    const row = baf.getRow(fila)
+    if (documentoHistorico(row.getCell(4).value) !== documento ||
+        String(texto(row.getCell(24).value)).trim() ||
+        (fila !== 4474 && String(texto(row.getCell(25).value)).trim())) {
+      throw new Error('EXCLUSION NO VERIFICADA: BAF fila ' + fila)
+    }
+  }
+}
+
+function erroresComercialesHistoricos(p) {
+  const estado = normalizar(p.estado_original)
+  const errores = []
+  const exigir = (campo) => {
+    if (!p[campo]) errores.push('CAMPO_FINAL_FALTANTE:' + campo)
+  }
+  if (p.tipo_producto === 'BAF' && estado === 'CARGADO') {
+    exigir('sds'); exigir('orden_trabajo'); exigir('fecha_gestion')
+  }
+  if (p.tipo_producto === 'FWA' && ['CARGADO', 'FWA CARGADO'].includes(estado)) {
+    exigir('sds'); exigir('fecha_carga_stl'); exigir('estado_bboo_id')
+  }
+  if (p.tipo_producto === 'PORTA' && estado === 'ACTIVA NRO PORTADO') {
+    exigir('sds'); exigir('fecha_carga_stl'); exigir('fecha_porta'); exigir('estado_bboo_id')
+  }
+  if (p.tipo_producto === 'LINEA_NUEVA' && /^LINEA NUEVA ACTIVA(?:$| S[ /]| SIN )/.test(estado)) {
+    exigir('sds'); exigir('fecha_carga_stl'); exigir('estado_bboo_id')
+  }
+  return errores
+}
+
 async function main() {
   const esPrueba = process.argv.includes('--prueba-importacion')
   const esImportacion = process.argv.includes('--importar')
@@ -2571,6 +2613,9 @@ async function main() {
     cargarExcel(ARCHIVO_MOVIL),
     cargarCatalogos(),
   ])
+
+  validarExclusionesBaf(baf)
+  console.table([...EXCLUSIONES_BAF_ACTIVO].map(([fila, documento]) => ({fila, documento, motivo: 'EXCLUSION_APROBADA'})))
 
   const vendedoresLtHistoricos =
     construirVendedoresLtHistoricos(baf, movil)
@@ -2661,6 +2706,7 @@ async function main() {
 
   for (let fila = 2; fila <= baf.rowCount; fila++) {
     const row = baf.getRow(fila)
+    if (EXCLUSIONES_BAF_ACTIVO.has(fila)) continue
     if (!tieneContenidoBaf(row)) continue
 
     resumen.baf.leidas++
@@ -3148,6 +3194,7 @@ async function main() {
 
   for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
 
     registrarVendedor(row.getCell(3).value)
@@ -3243,6 +3290,7 @@ async function main() {
 
   for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
     registrarOrigenVacio('BAF', row)
   }
@@ -3281,6 +3329,7 @@ async function main() {
 
   for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
     validarOrigenPgl('BAF', row)
   }
@@ -3367,7 +3416,7 @@ async function main() {
       auditoriaPayload.lineaNueva++
     }
 
-    const errores = []
+    const errores = erroresComercialesHistoricos(payload)
 
     if (!payload.producto_id) {
       errores.push('PRODUCTO_ID_VACIO')
@@ -3435,6 +3484,7 @@ async function main() {
 
   for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
 
     try {
