@@ -125,8 +125,10 @@ function fechaReal(v) {
 function documentoHistorico(v) {
   const original = String(texto(v)).trim()
   if (!original) return null
-  return /^[\d.\s-]+$/.test(original)
-    ? original.replace(/[.\s-]/g, '')
+  const identificado = original.match(/^(?:CUIT|CUIL|DNI|LE|LC)\s*[:.]?\s*([\d.\s-]+)$/i)
+  const numero = identificado ? identificado[1] : original
+  return /^[\d.\s-]+$/.test(numero)
+    ? numero.replace(/[.\s-]/g, '')
     : original
 }
 
