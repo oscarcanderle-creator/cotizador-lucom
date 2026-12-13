@@ -37,6 +37,9 @@ for(const p of datos.operacion_productos){
 const actual={version:1,proyecto:url,fecha:new Date().toISOString(),registros}
 if(modo==='capturar'){
  if(registros.some(r=>!r.traza))throw Error('La referencia debe capturarse antes de habilitar ventas nuevas')
+ if(registros.length!==18157)throw Error('Referencia definitiva incompleta: '+registros.length+' de 18157')
+ const claves=new Set(registros.map(r=>r.origen+':'+r.fila))
+ if(claves.size!==registros.length)throw Error('Filas de origen duplicadas en referencia')
  await writeFile(archivo,JSON.stringify(actual,null,2),{flag:'wx',mode:0o600})
  console.log('Referencia capturada:',registros.length)
 }else{
