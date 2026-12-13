@@ -46,10 +46,13 @@ if(modo==='capturar'){
  const base=JSON.parse(await readFile(archivo,'utf8'))
  if(base.version!==1||base.proyecto!==url)throw Error('Referencia incompatible')
  const anterior=mapa(base.registros,'id'),presente=mapa(registros,'id')
+ if(anterior.size!==base.registros.length)throw Error('Referencia con IDs duplicados')
+ if(presente.size!==registros.length)throw Error('Productos actuales con IDs duplicados')
  const cambios=[],faltantes=[]
  for(const r of registros){
  const a=anterior.get(r.id)
  if(!a&&r.traza)throw Error('Histórico activo fuera de referencia: '+r.id)
+ if(!a&&!r.traza&&!r.datos?.operacion?.fecha_hora)throw Error('Nueva operación sin fecha: '+r.id)
  if(!a||JSON.stringify(a.datos)!==JSON.stringify(r.datos))cambios.push({...r,accion:a?'ACTUALIZAR':'INSERTAR',anterior:a?.datos??null})
  }
  for(const a of base.registros)if(!presente.has(a.id))faltantes.push(a.id)
