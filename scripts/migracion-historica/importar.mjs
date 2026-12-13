@@ -2673,6 +2673,10 @@ async function main() {
   const esImportacion = process.argv.includes('--importar')
   const esReanudacion = process.argv.includes('--reanudar-lote')
 
+  if (process.argv.includes('--auditoria-definitiva') && (esPrueba || esImportacion || esReanudacion)) {
+    throw new Error('--auditoria-definitiva es exclusivamente de lectura')
+  }
+
   const modo =
     esPrueba ? 'PRUEBA DE IMPORTACION' :
     esReanudacion ? 'REANUDACION DE LOTE' :
@@ -2713,11 +2717,16 @@ async function main() {
     return
   }
 
+  const ignorarPruebas = process.argv.includes('--auditoria-definitiva')
+  if (ignorarPruebas && (esPrueba || esImportacion || esReanudacion)) {
+    throw new Error('--auditoria-definitiva es exclusivamente de lectura')
+  }
   const yaImportadas = new Set(
-    catalogos.migracion_historica_registros.map(
+    ignorarPruebas ? [] : catalogos.migracion_historica_registros.map(
       r => `${r.origen}:${r.fila_origen}`
     )
   )
+  if (ignorarPruebas) console.log('AUDITORIA DEFINITIVA: no se descuentan importaciones de prueba')
 
   const resumen = {
     baf: {
