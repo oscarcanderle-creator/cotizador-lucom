@@ -89,82 +89,34 @@ function normalizar(v) {
     .toUpperCase()
 }
 
+// Excel stores local calendar values without a timezone.
 function excelSerialAFecha(n) {
-  if (!Number.isFinite(n) || n < 1 || n > 100000) return null
-  const ms = Math.round((n - 25569) * 86400 * 1000)
-  const d = new Date(ms)
+  if (!Number.isFinite(n) || n < 61 || n > 100000) return null
+  const d = new Date(Math.round((n - 25569) * 86400000))
   return Number.isNaN(d.getTime()) ? null : d
 }
 
 function fechaReal(v) {
-  if (v instanceof Date && !Number.isNaN(v.getTime())) return v
-
-  if (typeof v === 'number') {
-    return excelSerialAFecha(v)
+  const valor = texto(v)
+  if (valor instanceof Date) {
+    return Number.isNaN(valor.getTime()) ? null : valor
   }
-
-  const s = String(texto(v)).trim()
+  const s = String(valor).trim()
   if (!s) return null
+  if (/^\d+(\.\d+)?$/.test(s)) return excelSerialAFecha(Number(s))
 
-  if (/^\d+(\.\d+)?$/.test(s)) {
-    const d = excelSerialAFecha(Number(s))
-    if (d) return d
-  }
-
-  const limpioHistorico = s
-    .toLowerCase()
-    .replace('hs', '')
-    .trim()
-
-  const partesHistoricas = limpioHistorico.split(' ')
-
-  if (partesHistoricas.length >= 1) {
-    const fechaPartes = partesHistoricas[0].split('/')
-
-    if (fechaPartes.length === 3) {
-      const dd = Number(fechaPartes[0])
-      const mm = Number(fechaPartes[1])
-      const yyyy = Number(fechaPartes[2])
-
-      let hh = 0
-      let min = 0
-
-      if (partesHistoricas[1]) {
-        const horaPartes = partesHistoricas[1]
-          .replace('.', ':')
-          .split(':')
-
-        hh = Number(horaPartes[0] || 0)
-        min = Number(horaPartes[1] || 0)
-      }
-
-      if (
-        Number.isInteger(dd) &&
-        Number.isInteger(mm) &&
-        Number.isInteger(yyyy) &&
-        dd >= 1 && dd <= 31 &&
-        mm >= 1 && mm <= 12 &&
-        yyyy >= 1900 && yyyy <= 2100 &&
-        hh >= 0 && hh <= 23 &&
-        min >= 0 && min <= 59
-      ) {
-        const historica = new Date(
-          yyyy,
-          mm - 1,
-          dd,
-          hh,
-          min
-        )
-
-        if (!Number.isNaN(historica.getTime())) {
-          return historica
-        }
-      }
-    }
-  }
-
-  const d = new Date(s)
-  return Number.isNaN(d.getTime()) ? null : d
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2})[:.](\d{2})(?::(\d{2}))?)?\s*(?:hs\.?)?$/i)
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/)
+  if (!m && !iso) return null
+  const [y, mo, d, h, mi, sec] = m
+    ? [m[3], m[2], m[1], m[4], m[5], m[6]].map(x => Number(x || 0))
+    : iso.slice(1).map(x => Number(x || 0))
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 ||
+      d < 1 || d > 31 || h > 23 || mi > 59 || sec > 59) return null
+  const fecha = new Date(Date.UTC(y, mo - 1, d, h, mi, sec))
+  if (fecha.getUTCFullYear() !== y || fecha.getUTCMonth() !== mo - 1 ||
+      fecha.getUTCDate() !== d) return null
+  return fecha
 }
 
 function digitos(v) {
@@ -1128,18 +1080,13 @@ function resolverOrigenHistorico(origen, row) {
 
 function fechaIso(v) {
   const d = fechaReal(v)
-  return d ? d.toISOString() : null
+  // Historical commercial timestamps use Argentina's UTC-03:00.
+  return d ? new Date(d.getTime() + 3 * 3600000).toISOString() : null
 }
 
 function fechaSolo(v) {
   const d = fechaReal(v)
-  if (!d) return null
-
-  const yyyy = d.getFullYear()
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-
-  return `${yyyy}-${mm}-${dd}`
+  return d ? d.toISOString().slice(0, 10) : null
 }
 
 function numeroEntero(v) {
@@ -1161,33 +1108,7 @@ function booleanoHistorico(v) {
 
 function nombreApellidoHistorico(v) {
   const completo = String(texto(v)).trim()
-
-  if (!completo) {
-    return {
-      nombre: 'Sin dato',
-      apellido: null,
-    }
-  }
-
-  /*
-   * No intentamos reinterpretar agresivamente el nombre histórico.
-   * Si viene "Apellido, Nombre" aprovechamos esa separación.
-   * En cualquier otro caso preservamos el texto completo en nombre.
-   */
-  if (completo.includes(',')) {
-    const [apellido, ...resto] = completo.split(',')
-    const nombre = resto.join(',').trim()
-
-    return {
-      nombre: nombre || completo,
-      apellido: apellido.trim() || null,
-    }
-  }
-
-  return {
-    nombre: completo,
-    apellido: null,
-  }
+  return { nombre: completo || 'Sin dato', apellido: null }
 }
 
 function filaOrigenJson(row, maxColumna) {
