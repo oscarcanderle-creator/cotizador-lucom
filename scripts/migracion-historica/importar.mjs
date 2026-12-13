@@ -1226,6 +1226,23 @@ function resolverEstadoMovil(catalogos, valor) {
   }
 }
 
+// Only recover genuinely empty cells; invalid nonempty dates remain visible.
+function fechaGestionHistorica(valor, marca, recuperar, campo, advertencias) {
+  const fecha = fechaIso(valor)
+  if (String(texto(valor)).trim()) {
+    if (!fecha) advertencias.push('FECHA_INVALIDA:' + campo)
+    return fecha
+  }
+  if (!recuperar) return null
+  const dia = fechaSolo(marca)
+  if (!dia) {
+    advertencias.push('MARCA_TEMPORAL_INVALIDA:' + campo)
+    return null
+  }
+  advertencias.push('FECHA_RECUPERADA_MARCA_TEMPORAL:' + campo)
+  return fechaIso(dia)
+}
+
 function resolverZona(catalogos, valor) {
   return (
     buscarCatalogoPorNombre(
@@ -1426,7 +1443,11 @@ function construirRegistroBaf(
     fecha_gestion:
       esFwa
         ? null
-        : fechaIso(row.getCell(16).value),
+        : fechaGestionHistorica(
+            row.getCell(16).value, row.getCell(2).value,
+            normalizar(estadoOriginal) === 'CARGADO',
+            'fecha_gestion', advertencias
+          ),
 
     prospector:
       esFwa
@@ -1762,7 +1783,13 @@ function construirRegistroMovil(
     bboo_id: bboo.perfil?.id ?? null,
 
     fecha_carga_stl:
-      fechaIso(row.getCell(16).value),
+      fechaGestionHistorica(
+        row.getCell(16).value, row.getCell(3).value,
+        ['ACTIVA NRO PORTADO', 'LINEA NUEVA ACTIVA',
+         'LINEA NUEVA ACTIVA S/LEGAJO', 'LINEA NUEVA ACTIVA S LEGAJO',
+         'LINEA NUEVA ACTIVA SIN LEGAJO'].includes(normalizar(row.getCell(29).value)),
+        'fecha_carga_stl', advertencias
+      ),
 
     sim: texto(row.getCell(17).value) || null,
 
