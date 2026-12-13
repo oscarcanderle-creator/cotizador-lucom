@@ -4,6 +4,8 @@ import { createClient } from '@supabase/supabase-js'
 import { createInterface } from 'node:readline/promises'
 import { stdin as input, stdout as output } from 'node:process'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 
 dotenv.config({ path: '.env.local' })
 
@@ -1129,6 +1131,38 @@ function nombreApellidoHistorico(v) {
   return { nombre: completo || 'Sin dato', apellido: null }
 }
 
+// Source identity is independent of the downloaded filename.
+const fuentesHistoricas = new Map()
+
+async function identificarFuentesActivas() {
+  for (const [origen, archivo] of [['BAF', ARCHIVO_BAF], ['MOVIL', ARCHIVO_MOVIL]]) {
+    const sha256 = createHash('sha256').update(await readFile(archivo)).digest('hex')
+    fuentesHistoricas.set(origen, {
+      clase: 'SHEET_ACTIVO',
+      origen,
+      archivo: path.basename(archivo),
+      hoja: 'Respuestas de formulario 1',
+      sha256,
+    })
+  }
+}
+
+function datosOrigenConTrazabilidad(row, columnas, origen, fila) {
+  const datos = filaOrigenJson(row, columnas)
+  const fuente = fuentesHistoricas.get(origen)
+  if (!fuente) throw new Error('Fuente no identificada: ' + origen)
+  return {
+    ...datos,
+    _migracion: {
+      version: 1,
+      ...fuente,
+      fila,
+      clave: fuente.clase + ':' + origen + ':' + fila,
+      hash_fila: createHash('sha256').update(JSON.stringify(datos)).digest('hex'),
+    },
+  }
+}
+
 function filaOrigenJson(row, maxColumna) {
   const datos = {}
 
@@ -1557,7 +1591,7 @@ function construirRegistroBaf(
 
     advertencias,
 
-    datos_origen: filaOrigenJson(row, 39),
+    datos_origen: datosOrigenConTrazabilidad(row, 39, 'BAF', fila),
 
     _diagnostico: {
       origen: 'BAF',
@@ -1867,7 +1901,7 @@ function construirRegistroMovil(
 
     advertencias,
 
-    datos_origen: filaOrigenJson(row, 40),
+    datos_origen: datosOrigenConTrazabilidad(row, 40, 'MOVIL', fila),
 
     _diagnostico: {
       origen: 'MOVIL',
@@ -2614,6 +2648,8 @@ async function main() {
     cargarCatalogos(),
   ])
 
+  await identificarFuentesActivas()
+  console.table([...fuentesHistoricas.values()])
   validarExclusionesBaf(baf)
   console.table([...EXCLUSIONES_BAF_ACTIVO].map(([fila, documento]) => ({fila, documento, motivo: 'EXCLUSION_APROBADA'})))
 
