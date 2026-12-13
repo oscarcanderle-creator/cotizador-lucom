@@ -1154,6 +1154,8 @@ async function identificarFuentesActivas(baf, movil) {
 
 function datosOrigenConTrazabilidad(row, columnas, origen, fila) {
   const datos = filaOrigenJson(row, columnas)
+  const correcciones = origen === 'BAF' ? (correccionesAplicadas.get(fila) || []) : []
+  for (const cambio of correcciones) datos[String(cambio.columna)] = cambio.anterior
   const fuente = fuentesHistoricas.get(origen)
   if (!fuente) throw new Error('Fuente no identificada: ' + origen)
   return {
@@ -1163,6 +1165,7 @@ function datosOrigenConTrazabilidad(row, columnas, origen, fila) {
       ...fuente,
       fila,
       clave: fuente.clase + ':' + origen + ':' + fila,
+      correcciones,
       hash_fila: createHash('sha256').update(JSON.stringify(datos)).digest('hex'),
     },
   }
@@ -2595,6 +2598,42 @@ const EXCLUSIONES_BAF_ACTIVO = new Map([
   [7442, '47249901'], [4474, '21393045'],
 ])
 
+const CORRECCIONES_BAF_ACTIVO = [
+  [539, '31520270', '02403838FAE', '52630714'],
+  [1305, '36146169', '02421855FAE', '53597975'],
+  [2133, '43996641', '02437806FAE', '54416749'],
+  [3034, '27324065496', '02462239FAE', '55998347'],
+  [3310, '38987322', '02469392FAE', '56390889'],
+  [3533, '24368872', '02475514FAE', '56524861'],
+  [5056, '33699352', '02522315FAE', '58571516'],
+  [5057, '36146001', '02522356FAE', '58572551'],
+]
+
+const correccionesAplicadas = new Map()
+
+function aplicarCorreccionesBaf(baf) {
+  const cambios = []
+  for (const [fila, documento, sds, ot] of CORRECCIONES_BAF_ACTIVO) {
+    const row = baf.getRow(fila)
+    if (documentoHistorico(row.getCell(4).value) !== documento) {
+      throw new Error('DOCUMENTO NO COINCIDE EN CORRECCION BAF: ' + fila)
+    }
+    for (const [columna, campo, nuevo] of [[24, 'SDS', sds], [25, 'OT', ot]]) {
+      const anterior = String(texto(row.getCell(columna).value)).trim()
+      if (anterior && anterior !== nuevo) {
+        throw new Error('CONFLICTO CORRECCION BAF: ' + fila + ' ' + campo)
+      }
+      if (!anterior) cambios.push({ fila, columna, campo, anterior, nuevo })
+    }
+  }
+  for (const cambio of cambios) {
+    baf.getRow(cambio.fila).getCell(cambio.columna).value = cambio.nuevo
+    if (!correccionesAplicadas.has(cambio.fila)) correccionesAplicadas.set(cambio.fila, [])
+    correccionesAplicadas.get(cambio.fila).push(cambio)
+  }
+  console.table(cambios)
+}
+
 function validarExclusionesBaf(baf) {
   for (const [fila, documento] of EXCLUSIONES_BAF_ACTIVO) {
     const row = baf.getRow(fila)
@@ -2656,6 +2695,7 @@ async function main() {
   await identificarFuentesActivas(baf, movil)
   console.table([...fuentesHistoricas.values()])
   validarExclusionesBaf(baf)
+  aplicarCorreccionesBaf(baf)
   console.table([...EXCLUSIONES_BAF_ACTIVO].map(([fila, documento]) => ({fila, documento, motivo: 'EXCLUSION_APROBADA'})))
 
   const vendedoresLtHistoricos =
