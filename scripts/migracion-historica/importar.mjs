@@ -173,7 +173,8 @@ function clasificarMovil(row) {
     compania.includes('LINEA NUEVA') ||
     estado === 'LINEA NUEVA ACTIVA' ||
     estado === 'LINEA NUEVA ACTIVA S/LEGAJO' ||
-    estado === 'LINEA NUEVA ACTIVA S LEGAJO'
+    estado === 'LINEA NUEVA ACTIVA S LEGAJO' ||
+    estado === 'LINEA NUEVA ACTIVA SIN LEGAJO'
   ) {
     return 'LINEA_NUEVA'
   }
@@ -1167,8 +1168,8 @@ function resolverEstadoBboo(catalogos, valor) {
    * Equivalencias históricas conocidas.
    * El valor original siempre se conserva en la trazabilidad.
    */
-  if (buscado === 'LINEA NUEVA ACTIVA S LEGAJO') {
-    buscado = 'LINEA NUEVA ACTIVA S/LEGAJO'
+  if (['LINEA NUEVA ACTIVA S LEGAJO', 'LINEA NUEVA ACTIVA S/LEGAJO', 'LINEA NUEVA ACTIVA SIN LEGAJO'].includes(buscado)) {
+    buscado = 'LINEA NUEVA ACTIVA'
   }
 
   if (buscado === 'RECHAZADO') {
@@ -1354,15 +1355,17 @@ function construirRegistroBaf(
     )
   }
 
-  /*
-   * FWA proviene históricamente del archivo BAF pero actualmente
-   * se representa como producto FWA dentro de la rama móvil.
-   * No trasladamos artificialmente el estado BAF a un estado móvil.
-   */
-  if (esFwa && estadoOriginal) {
-    advertencias.push(
-      `ESTADO_FWA_ORIGEN_BAF:${estadoOriginal}`
-    )
+  const estadoFwaOriginal = normalizar(estadoOriginal)
+  const estadoFwaDestino = ({
+    'CARGADO': 'FWA CARGADO',
+    'VUELVE VT': 'VUELVE PROSPECTOR',
+    'RECHAZADO': 'CANCELADO',
+  })[estadoFwaOriginal] || estadoFwaOriginal
+  const estadoFwaId = esFwa
+    ? resolverEstadoBboo(catalogos, estadoFwaDestino)
+    : null
+  if (esFwa && estadoOriginal && !estadoFwaId) {
+    advertencias.push('ESTADO_FWA_NO_RESUELTO:' + estadoOriginal)
   }
 
   const payload = {
@@ -1513,7 +1516,10 @@ function construirRegistroBaf(
     linea_titular: false,
 
     bboo_id: null,
-    fecha_carga_stl: null,
+    fecha_carga_stl: esFwa && estadoFwaDestino === 'FWA CARGADO'
+      ? fechaGestionHistorica(row.getCell(16).value, row.getCell(2).value,
+          false, 'fecha_carga_stl', advertencias)
+      : null,
     sim: null,
     plan_cargado: esFwa ? planOriginal || null : null,
     spn: null,
@@ -1523,7 +1529,7 @@ function construirRegistroBaf(
     fecha_porta: null,
     observaciones_gestion: null,
     estado_porta_id: null,
-    estado_bboo_id: null,
+    estado_bboo_id: estadoFwaId,
     numero_seguimiento: null,
     id_envio: null,
     legajo_enviado: false,
