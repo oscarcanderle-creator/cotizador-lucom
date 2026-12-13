@@ -214,9 +214,14 @@ function planMovil(row) {
 async function cargarExcel(path) {
   const wb = new ExcelJS.Workbook()
   await wb.xlsx.readFile(path)
-  const ws = wb.getWorksheet('Respuestas de formulario 1')
-  if (!ws) throw new Error(`No se encontró la hoja esperada en ${path}`)
-  return ws
+  const candidatas = wb.worksheets.filter(ws =>
+    ws.name.trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase() ===
+    'respuestas de formulario 1'
+  )
+  if (candidatas.length !== 1) {
+    throw new Error(`Se esperaba una única hoja de respuestas en ${path}; encontradas: ${candidatas.length}`)
+  }
+  return candidatas[0]
 }
 
 async function cargarRegistrosHistoricosImportados() {
@@ -1134,14 +1139,14 @@ function nombreApellidoHistorico(v) {
 // Source identity is independent of the downloaded filename.
 const fuentesHistoricas = new Map()
 
-async function identificarFuentesActivas() {
+async function identificarFuentesActivas(baf, movil) {
   for (const [origen, archivo] of [['BAF', ARCHIVO_BAF], ['MOVIL', ARCHIVO_MOVIL]]) {
     const sha256 = createHash('sha256').update(await readFile(archivo)).digest('hex')
     fuentesHistoricas.set(origen, {
       clase: 'SHEET_ACTIVO',
       origen,
       archivo: path.basename(archivo),
-      hoja: 'Respuestas de formulario 1',
+      hoja: (origen === 'BAF' ? baf : movil).name,
       sha256,
     })
   }
@@ -2648,7 +2653,7 @@ async function main() {
     cargarCatalogos(),
   ])
 
-  await identificarFuentesActivas()
+  await identificarFuentesActivas(baf, movil)
   console.table([...fuentesHistoricas.values()])
   validarExclusionesBaf(baf)
   console.table([...EXCLUSIONES_BAF_ACTIVO].map(([fila, documento]) => ({fila, documento, motivo: 'EXCLUSION_APROBADA'})))
