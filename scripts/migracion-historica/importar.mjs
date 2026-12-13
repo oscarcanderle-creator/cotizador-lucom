@@ -119,6 +119,23 @@ function fechaReal(v) {
   return fecha
 }
 
+// Preserve unexpected values for review rather than silently deleting letters.
+function documentoHistorico(v) {
+  const original = String(texto(v)).trim()
+  if (!original) return null
+  return /^[\d.\s-]+$/.test(original)
+    ? original.replace(/[.\s-]/g, '')
+    : original
+}
+
+function telefonoHistorico(v) {
+  const original = String(texto(v)).trim()
+  if (!original) return null
+  return /^\+?[\d\s().-]+$/.test(original)
+    ? original.replace(/[\s().-]/g, '')
+    : original
+}
+
 function digitos(v) {
   return String(texto(v)).replace(/\D/g, '')
 }
@@ -1337,7 +1354,7 @@ function construirRegistroBaf(
     producto_id: producto?.id ?? null,
     tipo_producto: tipoProducto,
 
-    dni: texto(row.getCell(4).value) || null,
+    dni: documentoHistorico(row.getCell(4).value),
     tipo_documento: tipoDocumento(row.getCell(4).value),
 
     nombre: nombres.nombre,
@@ -1345,9 +1362,9 @@ function construirRegistroBaf(
     fecha_nacimiento: fechaSolo(row.getCell(6).value),
 
     email: texto(row.getCell(11).value) || null,
-    telefono: texto(row.getCell(9).value) || null,
+    telefono: telefonoHistorico(row.getCell(9).value),
     telefono_alternativo:
-      texto(row.getCell(10).value) || null,
+      telefonoHistorico(row.getCell(10).value),
 
     domicilio: texto(row.getCell(7).value) || null,
     entre_calles: texto(row.getCell(8).value) || null,
@@ -1682,7 +1699,7 @@ function construirRegistroMovil(
     producto_id: producto?.id ?? null,
     tipo_producto: tipo,
 
-    dni: texto(row.getCell(6).value) || null,
+    dni: documentoHistorico(row.getCell(6).value),
     tipo_documento: tipoDocumento(row.getCell(6).value),
 
     nombre: nombres.nombre,
@@ -1697,7 +1714,7 @@ function construirRegistroMovil(
      */
     telefono: null,
     telefono_alternativo:
-      texto(row.getCell(12).value) || null,
+      telefonoHistorico(row.getCell(12).value),
 
     domicilio: texto(row.getCell(13).value) || null,
     entre_calles: null,
