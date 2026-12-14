@@ -1,13 +1,8 @@
-CREATE OR REPLACE FUNCTION public.importar_operacion_historica(
-  p_lote_id bigint,
-  p_origen text,
-  p_fila_origen integer,
-  p_datos jsonb
-)
-RETURNS jsonb
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
+CREATE OR REPLACE FUNCTION public.importar_operacion_historica(p_lote_id bigint, p_origen text, p_fila_origen integer, p_datos jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
 AS $function$
 DECLARE
   v_operacion_id text;
@@ -20,6 +15,10 @@ DECLARE
   v_fecha_gestion timestamptz;
   v_fecha_cargado timestamptz;
   v_fecha_guardada timestamptz;
+  v_tipo_documento text;
+  v_documento_normalizado text;
+  v_documento_valido boolean;
+  v_coincidencias integer;
 BEGIN
   IF p_lote_id IS NULL THEN
     RAISE EXCEPTION 'Lote requerido.';
@@ -105,30 +104,68 @@ BEGIN
     END IF;
   END IF;
 
-  INSERT INTO public.clientes (
-    dni,
-    nombre,
-    apellido,
-    fecha_nacimiento,
-    email,
-    telefono,
-    telefono_alternativo,
-    tipo_documento
-  )
-  VALUES (
-    COALESCE(
-      NULLIF(trim(p_datos->>'dni'), ''),
-      'SIN-DATO-' || p_origen || '-' || p_fila_origen
-    ),
-    COALESCE(NULLIF(trim(p_datos->>'nombre'), ''), 'Sin dato'),
-    NULLIF(trim(p_datos->>'apellido'), ''),
-    NULLIF(p_datos->>'fecha_nacimiento', '')::date,
-    NULLIF(trim(p_datos->>'email'), ''),
-    NULLIF(trim(p_datos->>'telefono'), ''),
-    NULLIF(trim(p_datos->>'telefono_alternativo'), ''),
-    COALESCE(NULLIF(trim(p_datos->>'tipo_documento'), ''), 'DNI')
-  )
-  RETURNING id INTO v_cliente_id;
+  -- Identificar clientes solo cuando el documento tiene formato plausible.
+  -- Los documentos invalidos no se usan para vincular personas.
+  v_tipo_documento := COALESCE(NULLIF(trim(p_datos->>'tipo_documento'), ''), 'DNI');
+  v_documento_normalizado := regexp_replace(
+    COALESCE(p_datos->>'dni', ''), '[^0-9]', '', 'g'
+  );
+  v_documento_valido := (
+    (v_tipo_documento IN ('DNI', 'LC', 'LE')
+      AND length(v_documento_normalizado) BETWEEN 7 AND 8
+      AND v_documento_normalizado !~ '^([0-9])\1+$')
+    OR
+    (v_tipo_documento = 'CUIT'
+      AND length(v_documento_normalizado) = 11
+      AND v_documento_normalizado !~ '^([0-9])\1+$')
+  );
+
+  IF v_documento_valido THEN
+    -- Serializar importaciones concurrentes del mismo documento.
+    PERFORM pg_advisory_xact_lock(
+      hashtextextended(v_tipo_documento || ':' || v_documento_normalizado, 0)
+    );
+
+    SELECT MIN(id), COUNT(*)
+      INTO v_cliente_id, v_coincidencias
+    FROM public.clientes
+    WHERE tipo_documento = v_tipo_documento
+      AND regexp_replace(COALESCE(dni, ''), '[^0-9]', '', 'g')
+          = v_documento_normalizado;
+
+    IF v_coincidencias > 1 THEN
+      RAISE EXCEPTION
+        'Existen % clientes con documento % %. Revisar duplicados antes de importar.',
+        v_coincidencias, v_tipo_documento, v_documento_normalizado;
+    END IF;
+  END IF;
+
+  IF v_cliente_id IS NULL THEN
+    INSERT INTO public.clientes (
+      dni,
+      nombre,
+      apellido,
+      fecha_nacimiento,
+      email,
+      telefono,
+      telefono_alternativo,
+      tipo_documento
+    )
+    VALUES (
+      COALESCE(
+        NULLIF(trim(p_datos->>'dni'), ''),
+        'SIN-DATO-' || p_origen || '-' || p_fila_origen
+      ),
+      COALESCE(NULLIF(trim(p_datos->>'nombre'), ''), 'Sin dato'),
+      NULLIF(trim(p_datos->>'apellido'), ''),
+      NULLIF(p_datos->>'fecha_nacimiento', '')::date,
+      NULLIF(trim(p_datos->>'email'), ''),
+      NULLIF(trim(p_datos->>'telefono'), ''),
+      NULLIF(trim(p_datos->>'telefono_alternativo'), ''),
+      v_tipo_documento
+    )
+    RETURNING id INTO v_cliente_id;
+  END IF;
 
   INSERT INTO public.domicilios (
     cliente_id,
