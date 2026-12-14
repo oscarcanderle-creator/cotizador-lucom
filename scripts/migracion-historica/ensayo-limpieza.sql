@@ -16,7 +16,6 @@ CREATE TEMP TABLE auditoria_preservacion (
 ) ON COMMIT DROP;
 
 DO $$
-<<auditoria>>
 DECLARE
  tablas text[] := ARRAY['agenda_gestion_historial',
 'agenda_gestion',
@@ -62,13 +61,12 @@ DECLARE
 'domicilios',
 'clientes'];
  t text;
- n bigint;
+ v_conteo bigint;
  dependencia record;
  fila record;
  fase integer;
  filtro text;
- esperados bigint;
- huella bytea;
+ v_huella bytea;
 BEGIN
  -- Registrar los destinos en el orden aprobado. El primer conteo exige que existan.
  FOREACH t IN ARRAY tablas LOOP
@@ -109,18 +107,18 @@ BEGIN
       DELETE FROM public.notificaciones WHERE operacion_id IN (SELECT id_operacion FROM public.operaciones);
       FOREACH t IN ARRAY tablas LOOP
         EXECUTE format('DELETE FROM public.%I',t);
-        GET DIAGNOSTICS n = ROW_COUNT;
-        RAISE NOTICE '%: % eliminados en ensayo',t,n;
+        GET DIAGNOSTICS v_conteo = ROW_COUNT;
+        RAISE NOTICE '%: % eliminados en ensayo',t,v_conteo;
       END LOOP;
      SET CONSTRAINTS ALL IMMEDIATE;
    END IF;
 
    FOR fila IN SELECT * FROM pg_temp.auditoria_preservacion ORDER BY tabla LOOP
      IF fila.eliminar THEN
-       EXECUTE format('SELECT count(*) FROM %s', fila.tabla) INTO n;
-       esperados := 0;
-       huella := NULL;
+       EXECUTE format('SELECT count(*) FROM %s', fila.tabla) INTO v_conteo;
+       v_huella := NULL;
      ELSE
+       -- En notificaciones, ambos conteos informan sólo las filas protegidas.
        -- NOT EXISTS preserva también las notificaciones con operacion_id nulo.
        filtro := CASE WHEN fase = 1 AND fila.tabla = 'public.notificaciones'
          THEN 'NOT EXISTS (SELECT FROM public.operaciones o WHERE o.id_operacion = r.operacion_id)'
@@ -128,29 +126,31 @@ BEGIN
        -- SHA-256 sobre hashes binarios de longitud fija, ordenados y con duplicados.
        -- La representación de registro conserva NULL y el texto original de columnas JSON.
        EXECUTE format($sql$
-         SELECT count(*), count(h), sha256(coalesce(string_agg(h, ''::bytea ORDER BY h), ''::bytea))
+         SELECT count(*), sha256(coalesce(string_agg(h, ''::bytea ORDER BY h), ''::bytea))
          FROM (
-           SELECT CASE WHEN %s THEN sha256(convert_to((r.*)::text, 'UTF8')) END AS h
-           FROM %s AS r
+           SELECT sha256(convert_to((r.*)::text, 'UTF8')) AS h
+           FROM %s AS r WHERE %s
          ) AS hashes
-       $sql$, filtro, fila.tabla) INTO n, esperados, huella;
+       $sql$, fila.tabla, filtro) INTO v_conteo, v_huella;
      END IF;
 
      IF fase = 1 THEN
-       UPDATE pg_temp.auditoria_preservacion
-       SET registros_anteriores = n, esperados = auditoria.esperados, huella_esperada = huella
-       WHERE tabla = fila.tabla;
+       UPDATE pg_temp.auditoria_preservacion AS a
+       SET registros_anteriores = v_conteo,
+           esperados = CASE WHEN fila.eliminar THEN 0 ELSE v_conteo END,
+           huella_esperada = v_huella
+       WHERE a.tabla = fila.tabla;
      ELSE
-       IF n <> fila.esperados OR huella IS DISTINCT FROM fila.huella_esperada THEN
+       IF v_conteo <> fila.esperados OR v_huella IS DISTINCT FROM fila.huella_esperada THEN
          RAISE EXCEPTION 'Diferencia no autorizada en % (esperados %, posteriores %, huella distinta %)',
-           fila.tabla, fila.esperados, n, huella IS DISTINCT FROM fila.huella_esperada;
+           fila.tabla, fila.esperados, v_conteo, v_huella IS DISTINCT FROM fila.huella_esperada;
        END IF;
-       UPDATE pg_temp.auditoria_preservacion
-       SET registros_posteriores = n, resultado = CASE
-         WHEN huella IS NULL THEN 'OK - vacía'
+       UPDATE pg_temp.auditoria_preservacion AS a
+       SET registros_posteriores = v_conteo, resultado = CASE
+         WHEN v_huella IS NULL THEN 'OK - vacía'
          WHEN fila.tabla = 'public.notificaciones' THEN 'OK - restantes preservadas'
          ELSE 'OK - preservada' END
-       WHERE tabla = fila.tabla;
+       WHERE a.tabla = fila.tabla;
      END IF;
    END LOOP;
  END LOOP;
