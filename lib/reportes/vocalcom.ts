@@ -1,31 +1,73 @@
 import { parse } from 'csv-parse/sync'
 import { DateTime } from 'luxon'
 
-const columnas = ['fecha', 'customerid', 'entidadnombre', 'campania', 'telefono',
-  'clicktowhatsapp', 'ventachatbot', 'ventavendedores']
+export type TipoVocalcom = 'chatbot' | 'ventas' | 'prospectos'
+
+const columnas = {
+  chatbot: ['fecha', 'customerid', 'entidadnombre', 'campania', 'telefono',
+    'clicktowhatsapp', 'ventachatbot', 'ventavendedores'],
+  ventas: [
+    'idventa1', 'fechaventa', 'indice', 'tiponegocio', 'id_estado', 'tipo_estado',
+    'tipificacion', 'detalle_estado', 'subdetalle_estado', 'nombre1', 'apellido1',
+    'tipodoc', 'documento', 'email', 'fechanac', 'cp', 'provincia1', 'localidad1',
+    'domicilio', 'numero', 'piso', 'departamento', 'empresaactual', 'nim', 'telporta',
+    'idvendedor', 'nombrevendedor', 'codigopromocion', 'codigoplan', 'descripcionplan',
+    'provinciaentrega', 'localidadentrega', 'entregadomicilio', 'campania1', 'obs',
+    'fecha_stealth', 'fecha_inicio_stealth', 'agrupamiento_stealth', 'estado_stealth',
+  ],
+  prospectos: [
+    'fecha_ingreso', 'indice', 'telefonokiosco', 'razon_social', 'telefono', 'nombre',
+    'apellido', 'mail', 'dni_prospecto_customer', 'obs', 'ult_estado', 'ult_actualizacion',
+    'venta_realizada', 'vendedor', 'ult_estado_stealth', 'negocio_text', 'fecha_llamada',
+    'campania', 'tiempo_de_conversacion', 'agente', 'calificacion',
+  ],
+}
+
+const fechas = new Set(['fecha', 'fechaventa', 'fecha_stealth', 'fecha_inicio_stealth',
+  'fecha_ingreso', 'ult_actualizacion', 'fecha_llamada'])
+const telefonos = new Set(['telefono', 'telefonokiosco', 'nim', 'telporta'])
+type Fila = Record<string, string | null>
+
+function encabezado(valor: string) {
+  return valor.trim().toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f _.-]/g, '').replace(/^campana/, 'campania')
+}
 
 export function normalizarTelefono(original: string) {
   const digitos = original.replace(/\D/g, '')
   return digitos.replace(/^(?:00)?549?(?=\d{10}$)|^0(?=\d{10}$)/, '')
 }
 
-function leerFila(fila: string[]) {
-  const [texto, customerid, entidad, campania, , click, bot, vendedores] = fila.map(v => v.trim())
-  const telefono = fila[4]
-  const telefono_normalizado = normalizarTelefono(telefono)
-  if (!customerid || !campania || !telefono_normalizado || fila.some(v => v.includes('\0'))) return null
-
-  const formato = 'dd/MM/yyyy HH:mm:ss'
+function convertirFecha(texto: string, tipo: TipoVocalcom) {
+  const formato = tipo === 'chatbot' || texto.length === 19 ? 'dd/MM/yyyy HH:mm:ss'
+    : texto.length === 16 ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy'
   const fecha = DateTime.fromFormat(texto, formato, { zone: 'America/Argentina/Buenos_Aires', locale: 'en' })
-  if (!fecha.isValid || fecha.toFormat(formato) !== texto) return null
-  return {
-    fecha: fecha.toJSDate().toISOString(), customerid, campania, telefono, telefono_normalizado,
-    entidadnombre: entidad || null, clicktowhatsapp: click || null,
-    ventachatbot: bot || null, ventavendedores: vendedores || null,
-  }
+  return fecha.isValid && fecha.toFormat(formato) === texto ? fecha.toJSDate().toISOString() : null
 }
 
-export function validarVocalcom(bytes: ArrayBuffer) {
+function leerFila(tipo: TipoVocalcom, registro: string[], orden: number[]) {
+  const fila: Fila = {}
+  for (const [i, campo] of columnas[tipo].entries()) {
+    const original = registro[orden[i]]
+    if (original.includes('\0')) return null
+    const valor = original.trim()
+    fila[campo] = valor || null
+    if (telefonos.has(campo)) {
+      fila[campo] = valor ? original : null
+      fila[campo + '_normalizado'] = normalizarTelefono(original) || null
+    } else if (valor && fechas.has(campo)) {
+      fila[campo] = convertirFecha(valor, tipo)
+      if (!fila[campo]) return null
+    }
+  }
+  // fechanac es texto en el esquema, al igual que los identificadores y documentos.
+  if (tipo === 'chatbot' && (!fila.customerid || !fila.campania || !fila.telefono_normalizado || !fila.fecha)) return null
+  const clave = tipo === 'ventas' ? fila.idventa1 : tipo === 'prospectos' ? fila.indice
+    : JSON.stringify([fila.customerid, fila.campania, fila.telefono, fila.fecha])
+  return clave ? { clave, fila } : null
+}
+
+export function validarVocalcom(bytes: ArrayBuffer, tipo: TipoVocalcom = 'chatbot') {
   let registros: string[][]
   try {
     const texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
@@ -33,21 +75,22 @@ export function validarVocalcom(bytes: ArrayBuffer) {
   } catch {
     throw new Error('CSV inválido. Revisá la codificación UTF-8 y las comillas.')
   }
-  const nombres = registros.shift()?.map(v => v.trim().toLowerCase().normalize('NFD')
-    .replace(/[\u0300-\u036f _]/g, '').replace('campana', 'campania')) ?? []
-  const orden = columnas.map(c => nombres.indexOf(c))
-  if (nombres.length !== columnas.length || orden.includes(-1)) {
-    throw new Error('Se esperan estos ocho encabezados separados por punto y coma: ' + columnas.join(';'))
+  const nombres = registros.shift()?.map(encabezado) ?? []
+  const campos = columnas[tipo]
+  const orden = campos.map(c => nombres.indexOf(encabezado(c)))
+  const invalidos = campos.filter((c, i) => orden[i] < 0 || nombres.lastIndexOf(encabezado(c)) !== orden[i])
+  if (invalidos.length || (tipo === 'chatbot' && nombres.length !== campos.length)) {
+    throw new Error('Revisá los encabezados requeridos (sin repetir): ' + (invalidos.length ? invalidos : campos).join(';'))
   }
   if (!registros.length) throw new Error('El archivo no contiene datos.')
 
-  const unicos = new Map<string, NonNullable<ReturnType<typeof leerFila>>>()
+  const unicos = new Map<string, Fila>()
   const errores: number[] = []
   let duplicados = 0
   registros.forEach((registro, i) => {
-    const fila = registro.length === columnas.length && leerFila(orden.map(j => registro[j]))
-    if (!fila) return errores.push(i + 2)
-    const clave = JSON.stringify([fila.customerid, fila.campania, fila.telefono, fila.fecha])
+    const datos = registro.length === nombres.length && leerFila(tipo, registro, orden)
+    if (!datos) return errores.push(i + 2)
+    const { clave, fila } = datos
     if (unicos.has(clave)) duplicados++
     unicos.set(clave, fila)
   })

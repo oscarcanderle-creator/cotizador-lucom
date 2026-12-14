@@ -7,7 +7,7 @@ import { exclusionesConfirmadas, normalizarTelefono, validarVocalcom } from '../
 
 const encabezado = 'Fecha;CustomerID;EntidadNombre;Campaña;Teléfono;ClickToWhatsapp;VentaChatbot;VentaVendedores'
 const registro = '29/02/2024 23:59:59;001;"Nombre; prueba";A;+54 9 11-1234-5678;Sí;;No'
-const leer = s => validarVocalcom(new TextEncoder().encode(s).buffer)
+const leer = (s, tipo) => validarVocalcom(new TextEncoder().encode(s).buffer, tipo)
 
 test('BOM opcional, comillas, fecha argentina y teléfono original', () => {
   for (const bom of ['', '\uFEFF']) {
@@ -38,15 +38,20 @@ test('descarta fechas imposibles, claves vacías y filas cortas. Última válida
   assert.equal(filas[0].clicktowhatsapp, 'No')
 })
 
-test('PostgreSQL aislado: lotes, incremental, historial y reversión con auditoría', async t => {
+async function baseLocal(t) {
   const db = new PGlite()
   t.after(() => db.close())
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls;')
   for (const nombre of ['20261214180000_vocalcom_estructura', '20261214190000_importar_vocalcom_chatbot',
-    '20261214200000_diagnostico_vocalcom_chatbot']) {
+    '20261214200000_diagnostico_vocalcom_chatbot', '20261215100000_importar_vocalcom_ventas_prospectos']) {
     await db.exec(await readFile('supabase/migrations/' + nombre + '.sql', 'utf8'))
   }
   await db.exec('set role service_role')
+  return db
+}
+
+test('Chatbot: lotes, incremental, historial y reversión con auditoría', async t => {
+  const db = await baseLocal(t)
   const importar = async filas => (await db.query(
     "select importar_vocalcom_chatbot('00000000-0000-0000-0000-000000000001','test.csv',$1,1,2) as resultado",
     [JSON.stringify(filas)])).rows[0].resultado
@@ -55,6 +60,7 @@ test('PostgreSQL aislado: lotes, incremental, historial y reversión con auditor
   const inicial = await importar(lote)
   assert.equal(inicial.nuevos, 501)
   assert.equal(inicial.leidos, 504)
+  assert.equal((await importar(lote)).sin_cambios, 501)
   const cambio = {...lote[0], ventachatbot: 'Sí'}
   const segunda = await importar([cambio, lote[1], base])
   assert.deepEqual([segunda.nuevos, segunda.actualizados, segunda.sin_cambios], [1,1,1])
@@ -87,17 +93,88 @@ test('la confirmación debe coincidir con el total de rechazos recalculado', () 
   assert.equal(exclusionesConfirmadas(3, '3'), true)
 })
 
-// VOCALCOM_CSV=/ruta/externa/chatbot.csv npm run test:vocalcom
-const ruta = process.env.VOCALCOM_CSV
-test('CSV local opcional: solo validación, sin imprimir datos de clientes', {
-  skip: ruta ? false : 'No se configuró VOCALCOM_CSV',
-}, async () => {
-  const archivo = await realpath(ruta).catch(() => null)
-  assert.ok(archivo && !archivo.startsWith(await realpath('.') + sep),
-    'Configurá VOCALCOM_CSV con un archivo existente fuera del repositorio.')
-  const bytes = await readFile(archivo).catch(() => null)
-  assert.ok(bytes && bytes.length <= 4 * 1024 * 1024, 'Se requiere un CSV legible de hasta 4 MB.')
-  const { resumen } = validarVocalcom(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length))
-  assert.ok(resumen.validos > 0, 'No hay filas válidas.')
-  assert.equal(resumen.leidos, resumen.validos + resumen.duplicados + resumen.rechazados)
-})
+for (const [tipo, clave, fecha, telefono, secundario] of [
+  ['ventas', 'idventa1', 'fechaventa', 'nim', 'telporta'],
+  ['prospectos', 'indice', 'fecha_ingreso', 'telefono', 'telefonokiosco'],
+]) {
+  test(tipo + ': CSV, importación incremental y auditoría en PostgreSQL aislado', async t => {
+    const db = await baseLocal(t)
+    const tabla = 'vocalcom_' + tipo
+    // Construir el CSV de prueba desde el esquema para detectar desvíos en la lista permitida.
+    const { rows } = await db.query(
+      "select column_name from information_schema.columns where table_schema='public' and table_name=$1 order by ordinal_position",
+      [tabla])
+    const campos = rows.map(r => r.column_name).filter(c =>
+      !['id', 'creado_en', 'actualizado_en', 'importacion_id'].includes(c))
+    const origen = campos.filter(c => !c.endsWith('_normalizado')).reverse()
+    const cabecera = [...origen, 'Extra', 'importacion_id', telefono + '_normalizado'].join(';').toUpperCase()
+    const linea = cambios => {
+      const fila = {
+        [clave]: '0001', [fecha]: '29/02/2024 23:59:59', [telefono]: '+54 9 11-1234-5678',
+        [secundario]: '011 1234 5678', ...cambios,
+      }
+      return [...origen.map(c => fila[c] ?? ''), 'ignorar', '999', 'ignorar'].join(';')
+    }
+    assert.throws(() => leer(cabecera.replace(clave.toUpperCase(), 'otra'), tipo), /encabezados/)
+    assert.throws(() => leer(cabecera + ';' + clave, tipo), /encabezados/)
+    const { filas, resumen } = leer([cabecera, linea({obs: 'anterior'}), linea({}),
+      linea({[clave]: ''}), linea({[fecha]: '31/02/2024'}), 'corta',
+      linea({[clave]: '0002', [fecha]: ''}), linea({[clave]: '0003', [fecha]: '01/03/2024'}),
+    ].join('\n'), tipo)
+    assert.deepEqual(resumen, {leidos: 7, validos: 3, duplicados: 1, rechazados: 3, errores: [4,5,6]})
+    const [base, segunda] = filas
+    assert.deepEqual(Object.keys(base).sort(), campos.sort())
+    assert.equal(base[clave], '0001')
+    assert.equal(base.obs, null)
+    assert.equal(base[fecha], '2024-03-01T02:59:59.000Z')
+    assert.equal(segunda[fecha], null)
+    assert.equal(filas[2][fecha], '2024-03-01T03:00:00.000Z')
+    assert.equal(base[telefono], '+54 9 11-1234-5678')
+    assert.equal(base[secundario], '011 1234 5678')
+    assert.equal(base[telefono + '_normalizado'], '1112345678')
+    assert.equal(base[secundario + '_normalizado'], '1112345678')
+
+    const importar = async (datos, duplicados = 0, rechazados = 0) => (await db.query(
+      "select importar_vocalcom_comercial($1,'00000000-0000-0000-0000-000000000001','test.csv',$2,$3,$4) as resultado",
+      [tipo, JSON.stringify(datos), duplicados, rechazados])).rows[0].resultado
+    const inicial = await importar(filas, resumen.duplicados, resumen.rechazados)
+    assert.equal(inicial.estado, 'completado')
+    assert.deepEqual([inicial.tipo, inicial.nuevos, inicial.leidos, inicial.duplicados, inicial.rechazados],
+      [tipo, 3, 7, 1, 3])
+    assert.equal((await importar(filas)).sin_cambios, 3)
+    const cambio = {...base, obs: 'actualizada'}
+    const incremental = await importar([cambio, segunda, {...base, [clave]: '0004'}])
+    assert.deepEqual([incremental.nuevos, incremental.actualizados, incremental.sin_cambios], [1,1,1])
+    const lote = Array.from({length: 499}, (_, i) => ({...base, [clave]: 'nuevo' + i}))
+    const fallo = await importar([base, ...lote, {...base, [clave]: ''}])
+    assert.equal(fallo.estado, 'error')
+    assert.equal('diagnostico' in fallo, false)
+    const auditoria = (await db.query('select * from vocalcom_importaciones where id=$1', [fallo.id])).rows[0]
+    assert.deepEqual([auditoria.nuevos, auditoria.actualizados, auditoria.diagnostico.lote,
+      auditoria.diagnostico.sqlstate, auditoria.diagnostico.etapa], [0,0,2,'23514','insertar'])
+    const guardados = (await db.query('select * from ' + tabla + ' order by ' + clave)).rows
+    assert.deepEqual(guardados.map(r => Number(r.importacion_id)), [incremental.id, inicial.id, inicial.id, incremental.id])
+    assert.equal(guardados[0].obs, 'actualizada')
+    assert.equal(guardados[0][telefono + '_normalizado'], '1112345678')
+    for (const rol of ['anon', 'authenticated']) {
+      await db.exec('set role ' + rol)
+      await assert.rejects(importar(filas), /permission denied/)
+    }
+  })
+}
+
+// Solo validación. Usar rutas externas al repositorio, sin imprimir filas ni rutas.
+for (const tipo of ['chatbot', 'ventas', 'prospectos']) {
+  const variable = 'VOCALCOM_CSV_' + tipo.toUpperCase()
+  const ruta = process.env[variable] || (tipo === 'chatbot' && process.env.VOCALCOM_CSV)
+  test(tipo + ': CSV local opcional', { skip: ruta ? false : 'Sin ' + variable }, async () => {
+    const archivo = await realpath(ruta).catch(() => null)
+    assert.ok(archivo && !archivo.startsWith(await realpath('.') + sep),
+      'Configurá la variable con un archivo existente fuera del repositorio.')
+    const bytes = await readFile(archivo).catch(() => null)
+    assert.ok(bytes && bytes.length <= 4 * 1024 * 1024, 'Se requiere un CSV legible de hasta 4 MB.')
+    const { resumen } = validarVocalcom(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), tipo)
+    assert.ok(resumen.validos > 0, 'No hay filas válidas.')
+    assert.equal(resumen.leidos, resumen.validos + resumen.duplicados + resumen.rechazados)
+  })
+}

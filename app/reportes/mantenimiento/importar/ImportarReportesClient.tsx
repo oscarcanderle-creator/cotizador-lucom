@@ -1,9 +1,12 @@
 'use client'
 
+import ImportarVocalcom from './ImportarVocalcom'
+import type { TipoVocalcom } from '@/lib/reportes/vocalcom'
 import Link from 'next/link'
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react'
 
 type TipoReporte =
+  | TipoVocalcom
   | 'ITEC'
   | 'ITEC_FIJA'
   | 'FIJA'
@@ -113,6 +116,9 @@ const REPORTES: {
     label: 'Distribución R3',
     descripcion: 'Primera carga de SIM en locales Claro exclusivos.',
   },
+  { value: 'chatbot', label: 'VOCALCOM - Chatbot', descripcion: 'CSV UTF-8 separado por punto y coma, hasta 4 MB.' },
+  { value: 'ventas', label: 'VOCALCOM - Ventas', descripcion: 'CSV UTF-8 separado por punto y coma, hasta 4 MB. Clave: IdVenta1.' },
+  { value: 'prospectos', label: 'VOCALCOM - Prospectos', descripcion: 'CSV UTF-8 separado por punto y coma, hasta 4 MB. Clave: INDICE.' },
 ]
 
 function formatearTamano(bytes: number) {
@@ -442,6 +448,7 @@ export default function ImportarReportesClient() {
     URL.revokeObjectURL(url)
   }
 
+  const esVocalcom = tipoReporte === 'chatbot' || tipoReporte === 'ventas' || tipoReporte === 'prospectos'
   const puedeProcesar = Boolean(tipoReporte && archivo && !procesando)
   const puedeConfirmar = Boolean(
     resultado && !resultadoImportacion && !procesando &&
@@ -559,7 +566,7 @@ export default function ImportarReportesClient() {
               <input
                 ref={inputRef}
                 type="file"
-                accept=".xlsx,.xls,.csv"
+                accept={esVocalcom ? '.csv' : '.xlsx,.xls,.csv'}
                 onChange={cambiarArchivo}
                 className="hidden"
               />
@@ -898,6 +905,10 @@ export default function ImportarReportesClient() {
           </p>
         )}
 
+        {esVocalcom ? (
+          <ImportarVocalcom key={tipoReporte} tipo={tipoReporte} archivo={archivo}
+            ocupado={procesando} procesar={setProcesando} quitarArchivo={quitarArchivo} />
+        ) : (
         <div className="mt-6 flex justify-end border-t border-gray-100 pt-5">
           {!resultado ? (
             <button
@@ -936,6 +947,7 @@ export default function ImportarReportesClient() {
             </button>
           )}
         </div>
+        )}
       </div>
     </div>
   )
