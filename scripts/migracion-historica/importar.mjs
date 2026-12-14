@@ -4,6 +4,8 @@ import { createClient } from '@supabase/supabase-js'
 import { createInterface } from 'node:readline/promises'
 import { stdin as input, stdout as output } from 'node:process'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 
 dotenv.config({ path: '.env.local' })
 
@@ -89,82 +91,53 @@ function normalizar(v) {
     .toUpperCase()
 }
 
+// Excel stores local calendar values without a timezone.
 function excelSerialAFecha(n) {
-  if (!Number.isFinite(n) || n < 1 || n > 100000) return null
-  const ms = Math.round((n - 25569) * 86400 * 1000)
-  const d = new Date(ms)
+  if (!Number.isFinite(n) || n < 61 || n > 100000) return null
+  const d = new Date(Math.round((n - 25569) * 86400000))
   return Number.isNaN(d.getTime()) ? null : d
 }
 
 function fechaReal(v) {
-  if (v instanceof Date && !Number.isNaN(v.getTime())) return v
-
-  if (typeof v === 'number') {
-    return excelSerialAFecha(v)
+  const valor = texto(v)
+  if (valor instanceof Date) {
+    return Number.isNaN(valor.getTime()) ? null : valor
   }
-
-  const s = String(texto(v)).trim()
+  const s = String(valor).trim()
   if (!s) return null
+  if (/^\d+(\.\d+)?$/.test(s)) return excelSerialAFecha(Number(s))
 
-  if (/^\d+(\.\d+)?$/.test(s)) {
-    const d = excelSerialAFecha(Number(s))
-    if (d) return d
-  }
+  const m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[ T](\d{1,2})[:.](\d{2})(?::(\d{2}))?)?\s*(?:hs\.?)?$/i)
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/)
+  if (!m && !iso) return null
+  const [y, mo, d, h, mi, sec] = m
+    ? [m[3], m[2], m[1], m[4], m[5], m[6]].map(x => Number(x || 0))
+    : iso.slice(1).map(x => Number(x || 0))
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 ||
+      d < 1 || d > 31 || h > 23 || mi > 59 || sec > 59) return null
+  const fecha = new Date(Date.UTC(y, mo - 1, d, h, mi, sec))
+  if (fecha.getUTCFullYear() !== y || fecha.getUTCMonth() !== mo - 1 ||
+      fecha.getUTCDate() !== d) return null
+  return fecha
+}
 
-  const limpioHistorico = s
-    .toLowerCase()
-    .replace('hs', '')
-    .trim()
+// Preserve unexpected values for review rather than silently deleting letters.
+function documentoHistorico(v) {
+  const original = String(texto(v)).trim()
+  if (!original) return null
+  const identificado = original.match(/^(?:CUIT|CUIL|DNI|LE|LC)\s*[:.]?\s*([\d.\s-]+)$/i)
+  const numero = identificado ? identificado[1] : original
+  return /^[\d.\s-]+$/.test(numero)
+    ? numero.replace(/[.\s-]/g, '')
+    : original
+}
 
-  const partesHistoricas = limpioHistorico.split(' ')
-
-  if (partesHistoricas.length >= 1) {
-    const fechaPartes = partesHistoricas[0].split('/')
-
-    if (fechaPartes.length === 3) {
-      const dd = Number(fechaPartes[0])
-      const mm = Number(fechaPartes[1])
-      const yyyy = Number(fechaPartes[2])
-
-      let hh = 0
-      let min = 0
-
-      if (partesHistoricas[1]) {
-        const horaPartes = partesHistoricas[1]
-          .replace('.', ':')
-          .split(':')
-
-        hh = Number(horaPartes[0] || 0)
-        min = Number(horaPartes[1] || 0)
-      }
-
-      if (
-        Number.isInteger(dd) &&
-        Number.isInteger(mm) &&
-        Number.isInteger(yyyy) &&
-        dd >= 1 && dd <= 31 &&
-        mm >= 1 && mm <= 12 &&
-        yyyy >= 1900 && yyyy <= 2100 &&
-        hh >= 0 && hh <= 23 &&
-        min >= 0 && min <= 59
-      ) {
-        const historica = new Date(
-          yyyy,
-          mm - 1,
-          dd,
-          hh,
-          min
-        )
-
-        if (!Number.isNaN(historica.getTime())) {
-          return historica
-        }
-      }
-    }
-  }
-
-  const d = new Date(s)
-  return Number.isNaN(d.getTime()) ? null : d
+function telefonoHistorico(v) {
+  const original = String(texto(v)).trim()
+  if (!original) return null
+  return /^\+?[\d\s().-]+$/.test(original)
+    ? original.replace(/[\s().-]/g, '')
+    : original
 }
 
 function digitos(v) {
@@ -204,7 +177,8 @@ function clasificarMovil(row) {
     compania.includes('LINEA NUEVA') ||
     estado === 'LINEA NUEVA ACTIVA' ||
     estado === 'LINEA NUEVA ACTIVA S/LEGAJO' ||
-    estado === 'LINEA NUEVA ACTIVA S LEGAJO'
+    estado === 'LINEA NUEVA ACTIVA S LEGAJO' ||
+    estado === 'LINEA NUEVA ACTIVA SIN LEGAJO'
   ) {
     return 'LINEA_NUEVA'
   }
@@ -242,9 +216,14 @@ function planMovil(row) {
 async function cargarExcel(path) {
   const wb = new ExcelJS.Workbook()
   await wb.xlsx.readFile(path)
-  const ws = wb.getWorksheet('Respuestas de formulario 1')
-  if (!ws) throw new Error(`No se encontró la hoja esperada en ${path}`)
-  return ws
+  const candidatas = wb.worksheets.filter(ws =>
+    ws.name.trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase() ===
+    'respuestas de formulario 1'
+  )
+  if (candidatas.length !== 1) {
+    throw new Error(`Se esperaba una única hoja de respuestas en ${path}; encontradas: ${candidatas.length}`)
+  }
+  return candidatas[0]
 }
 
 async function cargarRegistrosHistoricosImportados() {
@@ -523,7 +502,9 @@ function resolverProductoMovil(catalogos, tipo, row, planInfo) {
 
 function resolverProductoBaf(catalogos, row) {
   const planOriginal = texto(row.getCell(12).value)
-  const planRaw = normalizar(planOriginal)
+  const planRaw = row.number === 6374 && normalizar(planOriginal) === '200'
+    ? '200M RESIDENCIAL'
+    : normalizar(planOriginal)
 
   /*
    * FWA estaba en la planilla BAF pero PGL lo modela como móvil/FWA.
@@ -1033,7 +1014,8 @@ const EQUIVALENCIAS_ORIGEN_HISTORICO = new Map([
   ['PROSPECTOS PSR', 'PSR'],
   ['PROSPECTOS APP CLARO', 'PSR'],
 
-  ['BOT DRIVE LC', 'Bot Drive LC'],
+  ['BOT DRIVE LC', 'Bot IA LC'],
+  ['CRM LUCOM', 'CRM Lucom'],
   ['BOT TREBLE', 'Treble'],
   ['BOT BIRCLE', 'Bot Bircle'],
 
@@ -1128,18 +1110,16 @@ function resolverOrigenHistorico(origen, row) {
 
 function fechaIso(v) {
   const d = fechaReal(v)
-  return d ? d.toISOString() : null
+  // Convert only naive text/serial dates from Argentina local time to UTC.
+  if (!d) return null
+  // ExcelJS entrega los objetos Date como instantes absolutos (ya en UTC).
+  // Las fechas textuales o seriales de Excel representan horario local argentino.
+  return v instanceof Date ? d.toISOString() : new Date(d.getTime() + 3 * 3600000).toISOString()
 }
 
 function fechaSolo(v) {
   const d = fechaReal(v)
-  if (!d) return null
-
-  const yyyy = d.getFullYear()
-  const mm = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-
-  return `${yyyy}-${mm}-${dd}`
+  return d ? d.toISOString().slice(0, 10) : null
 }
 
 function numeroEntero(v) {
@@ -1161,32 +1141,41 @@ function booleanoHistorico(v) {
 
 function nombreApellidoHistorico(v) {
   const completo = String(texto(v)).trim()
+  return { nombre: completo || 'Sin dato', apellido: null }
+}
 
-  if (!completo) {
-    return {
-      nombre: 'Sin dato',
-      apellido: null,
-    }
+// Source identity is independent of the downloaded filename.
+const fuentesHistoricas = new Map()
+
+async function identificarFuentesActivas(baf, movil) {
+  for (const [origen, archivo] of [['BAF', ARCHIVO_BAF], ['MOVIL', ARCHIVO_MOVIL]]) {
+    const sha256 = createHash('sha256').update(await readFile(archivo)).digest('hex')
+    fuentesHistoricas.set(origen, {
+      clase: 'SHEET_ACTIVO',
+      origen,
+      archivo: path.basename(archivo),
+      hoja: (origen === 'BAF' ? baf : movil).name,
+      sha256,
+    })
   }
+}
 
-  /*
-   * No intentamos reinterpretar agresivamente el nombre histórico.
-   * Si viene "Apellido, Nombre" aprovechamos esa separación.
-   * En cualquier otro caso preservamos el texto completo en nombre.
-   */
-  if (completo.includes(',')) {
-    const [apellido, ...resto] = completo.split(',')
-    const nombre = resto.join(',').trim()
-
-    return {
-      nombre: nombre || completo,
-      apellido: apellido.trim() || null,
-    }
-  }
-
+function datosOrigenConTrazabilidad(row, columnas, origen, fila) {
+  const datos = filaOrigenJson(row, columnas)
+  const correcciones = origen === 'BAF' ? (correccionesAplicadas.get(fila) || []) : []
+  for (const cambio of correcciones) datos[String(cambio.columna)] = cambio.anterior
+  const fuente = fuentesHistoricas.get(origen)
+  if (!fuente) throw new Error('Fuente no identificada: ' + origen)
   return {
-    nombre: completo,
-    apellido: null,
+    ...datos,
+    _migracion: {
+      version: 1,
+      ...fuente,
+      fila,
+      clave: fuente.clase + ':' + origen + ':' + fila,
+      correcciones,
+      hash_fila: createHash('sha256').update(JSON.stringify(datos)).digest('hex'),
+    },
   }
 }
 
@@ -1229,8 +1218,8 @@ function resolverEstadoBboo(catalogos, valor) {
    * Equivalencias históricas conocidas.
    * El valor original siempre se conserva en la trazabilidad.
    */
-  if (buscado === 'LINEA NUEVA ACTIVA S LEGAJO') {
-    buscado = 'LINEA NUEVA ACTIVA S/LEGAJO'
+  if (['LINEA NUEVA ACTIVA S LEGAJO', 'LINEA NUEVA ACTIVA S/LEGAJO', 'LINEA NUEVA ACTIVA SIN LEGAJO'].includes(buscado)) {
+    buscado = 'LINEA NUEVA ACTIVA'
   }
 
   if (buscado === 'RECHAZADO') {
@@ -1286,6 +1275,24 @@ function resolverEstadoMovil(catalogos, valor) {
     estadoOriginal: original || null,
     metodo: original ? 'SOLO_HISTORICO' : 'VACIO',
   }
+}
+
+// Only recover genuinely empty cells; invalid nonempty dates remain visible.
+function fechaGestionHistorica(valor, marca, recuperar, campo, advertencias) {
+  const fecha = fechaIso(valor)
+  if (String(texto(valor)).trim()) {
+    if (!fecha) advertencias.push('FECHA_INVALIDA:' + campo)
+    return fecha
+  }
+  if (!recuperar) return null
+  // BAF conserva también la hora de la marca. Los productos móviles usan el día.
+  const recuperada = campo === 'fecha_gestion' ? fechaIso(marca) : fechaIso(fechaSolo(marca))
+  if (!recuperada) {
+    advertencias.push('MARCA_TEMPORAL_INVALIDA:' + campo)
+    return null
+  }
+  advertencias.push('FECHA_RECUPERADA_MARCA_TEMPORAL:' + campo)
+  return recuperada
 }
 
 function resolverZona(catalogos, valor) {
@@ -1399,15 +1406,17 @@ function construirRegistroBaf(
     )
   }
 
-  /*
-   * FWA proviene históricamente del archivo BAF pero actualmente
-   * se representa como producto FWA dentro de la rama móvil.
-   * No trasladamos artificialmente el estado BAF a un estado móvil.
-   */
-  if (esFwa && estadoOriginal) {
-    advertencias.push(
-      `ESTADO_FWA_ORIGEN_BAF:${estadoOriginal}`
-    )
+  const estadoFwaOriginal = normalizar(estadoOriginal)
+  const estadoFwaDestino = ({
+    'CARGADO': 'FWA CARGADO',
+    'VUELVE VT': 'VUELVE PROSPECTOR',
+    'RECHAZADO': 'CANCELADO',
+  })[estadoFwaOriginal] || estadoFwaOriginal
+  const estadoFwaId = esFwa
+    ? resolverEstadoBboo(catalogos, estadoFwaDestino)
+    : null
+  if (esFwa && estadoOriginal && !estadoFwaId) {
+    advertencias.push('ESTADO_FWA_NO_RESUELTO:' + estadoOriginal)
   }
 
   const payload = {
@@ -1416,7 +1425,7 @@ function construirRegistroBaf(
     producto_id: producto?.id ?? null,
     tipo_producto: tipoProducto,
 
-    dni: texto(row.getCell(4).value) || null,
+    dni: documentoHistorico(row.getCell(4).value),
     tipo_documento: tipoDocumento(row.getCell(4).value),
 
     nombre: nombres.nombre,
@@ -1424,9 +1433,9 @@ function construirRegistroBaf(
     fecha_nacimiento: fechaSolo(row.getCell(6).value),
 
     email: texto(row.getCell(11).value) || null,
-    telefono: texto(row.getCell(9).value) || null,
+    telefono: telefonoHistorico(row.getCell(9).value),
     telefono_alternativo:
-      texto(row.getCell(10).value) || null,
+      telefonoHistorico(row.getCell(10).value),
 
     domicilio: texto(row.getCell(7).value) || null,
     entre_calles: texto(row.getCell(8).value) || null,
@@ -1488,7 +1497,11 @@ function construirRegistroBaf(
     fecha_gestion:
       esFwa
         ? null
-        : fechaIso(row.getCell(16).value),
+        : fechaGestionHistorica(
+            row.getCell(16).value, row.getCell(2).value,
+            normalizar(estadoOriginal) === 'CARGADO',
+            'fecha_gestion', advertencias
+          ),
 
     prospector:
       esFwa
@@ -1554,7 +1567,10 @@ function construirRegistroBaf(
     linea_titular: false,
 
     bboo_id: null,
-    fecha_carga_stl: null,
+    fecha_carga_stl: esFwa && estadoFwaDestino === 'FWA CARGADO'
+      ? fechaGestionHistorica(row.getCell(16).value, row.getCell(2).value,
+          false, 'fecha_carga_stl', advertencias)
+      : null,
     sim: null,
     plan_cargado: esFwa ? planOriginal || null : null,
     spn: null,
@@ -1564,7 +1580,7 @@ function construirRegistroBaf(
     fecha_porta: null,
     observaciones_gestion: null,
     estado_porta_id: null,
-    estado_bboo_id: null,
+    estado_bboo_id: estadoFwaId,
     numero_seguimiento: null,
     id_envio: null,
     legajo_enviado: false,
@@ -1592,7 +1608,7 @@ function construirRegistroBaf(
 
     advertencias,
 
-    datos_origen: filaOrigenJson(row, 39),
+    datos_origen: datosOrigenConTrazabilidad(row, 39, 'BAF', fila),
 
     _diagnostico: {
       origen: 'BAF',
@@ -1761,7 +1777,7 @@ function construirRegistroMovil(
     producto_id: producto?.id ?? null,
     tipo_producto: tipo,
 
-    dni: texto(row.getCell(6).value) || null,
+    dni: documentoHistorico(row.getCell(6).value),
     tipo_documento: tipoDocumento(row.getCell(6).value),
 
     nombre: nombres.nombre,
@@ -1776,7 +1792,7 @@ function construirRegistroMovil(
      */
     telefono: null,
     telefono_alternativo:
-      texto(row.getCell(12).value) || null,
+      telefonoHistorico(row.getCell(12).value),
 
     domicilio: texto(row.getCell(13).value) || null,
     entre_calles: null,
@@ -1824,7 +1840,13 @@ function construirRegistroMovil(
     bboo_id: bboo.perfil?.id ?? null,
 
     fecha_carga_stl:
-      fechaIso(row.getCell(16).value),
+      fechaGestionHistorica(
+        row.getCell(16).value, row.getCell(3).value,
+        ['ACTIVA NRO PORTADO', 'LINEA NUEVA ACTIVA',
+         'LINEA NUEVA ACTIVA S/LEGAJO', 'LINEA NUEVA ACTIVA S LEGAJO',
+         'LINEA NUEVA ACTIVA SIN LEGAJO'].includes(normalizar(row.getCell(29).value)),
+        'fecha_carga_stl', advertencias
+      ),
 
     sim: texto(row.getCell(17).value) || null,
 
@@ -1896,7 +1918,7 @@ function construirRegistroMovil(
 
     advertencias,
 
-    datos_origen: filaOrigenJson(row, 40),
+    datos_origen: datosOrigenConTrazabilidad(row, 40, 'MOVIL', fila),
 
     _diagnostico: {
       origen: 'MOVIL',
@@ -1961,8 +1983,9 @@ function construirVendedoresLtHistoricos(baf, movil) {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
 
     registrarLtHistorico(row.getCell(3).value)
@@ -2368,10 +2391,11 @@ async function ejecutarPruebaImportacion(
   // ----------------------------------------------------------
   // Buscar BAF y FWA en el archivo BAF.
   // ----------------------------------------------------------
-  for (let fila = 2; fila <= baf.rowCount; fila++) {
+  for (let fila = 2; fila <= Math.min(baf.rowCount, 8597); fila++) {
     if (candidatos.BAF && candidatos.FWA) break
 
     const row = baf.getRow(fila)
+    if (EXCLUSIONES_BAF_ACTIVO.has(fila)) continue
     if (!tieneContenidoBaf(row)) continue
 
     try {
@@ -2383,6 +2407,7 @@ async function ejecutarPruebaImportacion(
       )
 
       if (
+        erroresComercialesHistoricos(payload).length === 0 &&
         payload.producto_id &&
         payload.fecha_hora &&
         payload.vendedor
@@ -2432,6 +2457,7 @@ async function ejecutarPruebaImportacion(
       )
 
       if (
+        erroresComercialesHistoricos(payload).length === 0 &&
         payload.producto_id &&
         payload.fecha_hora &&
         payload.vendedor
@@ -2575,10 +2601,95 @@ async function ejecutarPruebaImportacion(
   console.log('')
 }
 
+// Approved exclusions apply only to the active BAF source.
+const EXCLUSIONES_BAF_ACTIVO = new Map([
+  [2370, '11051772'], [4075, '40245470'],
+  [7442, '47249901'], [4474, '21393045'],
+])
+
+const CORRECCIONES_BAF_ACTIVO = [
+  [539, '31520270', '02403838FAE', '52630714'],
+  [1305, '36146169', '02421855FAE', '53597975'],
+  [2133, '43996641', '02437806FAE', '54416749'],
+  [3034, '27324065496', '02462239FAE', '55998347'],
+  [3310, '38987322', '02469392FAE', '56390889'],
+  [3533, '24368872', '02475514FAE', '56524861'],
+  [5056, '33699352', '02522315FAE', '58571516'],
+  [5057, '36146001', '02522356FAE', '58572551'],
+]
+
+const correccionesAplicadas = new Map()
+
+function aplicarCorreccionesBaf(baf) {
+  const cambios = []
+  for (const [fila, documento, sds, ot] of CORRECCIONES_BAF_ACTIVO) {
+    const row = baf.getRow(fila)
+    if (documentoHistorico(row.getCell(4).value) !== documento) {
+      throw new Error('DOCUMENTO NO COINCIDE EN CORRECCION BAF: ' + fila)
+    }
+    for (const [columna, campo, nuevo] of [[24, 'SDS', sds], [25, 'OT', ot]]) {
+      const anterior = String(texto(row.getCell(columna).value)).trim()
+      if (anterior && anterior !== nuevo) {
+        throw new Error('CONFLICTO CORRECCION BAF: ' + fila + ' ' + campo)
+      }
+      if (!anterior) cambios.push({ fila, columna, campo, anterior, nuevo })
+    }
+  }
+  for (const cambio of cambios) {
+    baf.getRow(cambio.fila).getCell(cambio.columna).value = cambio.nuevo
+    if (!correccionesAplicadas.has(cambio.fila)) correccionesAplicadas.set(cambio.fila, [])
+    correccionesAplicadas.get(cambio.fila).push(cambio)
+  }
+  console.table(cambios)
+}
+
+function validarExclusionesBaf(baf) {
+  for (const [fila, documento] of EXCLUSIONES_BAF_ACTIVO) {
+    const row = baf.getRow(fila)
+    if (documentoHistorico(row.getCell(4).value) !== documento ||
+        String(texto(row.getCell(24).value)).trim() ||
+        (fila !== 4474 && String(texto(row.getCell(25).value)).trim())) {
+      throw new Error('EXCLUSION NO VERIFICADA: BAF fila ' + fila)
+    }
+  }
+}
+
+function erroresComercialesHistoricos(p) {
+  const estado = normalizar(p.estado_original)
+  const errores = []
+  const exigir = (campo) => {
+    if (!p[campo]) errores.push('CAMPO_FINAL_FALTANTE:' + campo)
+  }
+  if (p.tipo_producto === 'BAF' && estado === 'CARGADO') {
+    exigir('sds'); exigir('orden_trabajo'); exigir('fecha_gestion')
+    // fechaIso genera UTC canónico. El viaje de ida y vuelta detecta días imposibles.
+    if (p.fecha_gestion) {
+      const fecha = new Date(p.fecha_gestion)
+      if (!Number.isFinite(fecha.getTime()) || fecha.toISOString() !== p.fecha_gestion) {
+        errores.push('FECHA_HISTORICA_INVALIDA:fecha_gestion')
+      }
+    }
+  }
+  if (p.tipo_producto === 'FWA' && ['CARGADO', 'FWA CARGADO'].includes(estado)) {
+    exigir('sds'); exigir('fecha_carga_stl'); exigir('estado_bboo_id')
+  }
+  if (p.tipo_producto === 'PORTA' && estado === 'ACTIVA NRO PORTADO') {
+    exigir('sds'); exigir('fecha_carga_stl'); exigir('fecha_porta'); exigir('estado_bboo_id')
+  }
+  if (p.tipo_producto === 'LINEA_NUEVA' && /^LINEA NUEVA ACTIVA(?:$| S[ /]| SIN )/.test(estado)) {
+    exigir('sds'); exigir('fecha_carga_stl'); exigir('estado_bboo_id')
+  }
+  return errores
+}
+
 async function main() {
   const esPrueba = process.argv.includes('--prueba-importacion')
   const esImportacion = process.argv.includes('--importar')
   const esReanudacion = process.argv.includes('--reanudar-lote')
+
+  if (process.argv.includes('--auditoria-definitiva') && (esPrueba || esImportacion || esReanudacion)) {
+    throw new Error('--auditoria-definitiva es exclusivamente de lectura')
+  }
 
   const modo =
     esPrueba ? 'PRUEBA DE IMPORTACION' :
@@ -2601,6 +2712,12 @@ async function main() {
     cargarCatalogos(),
   ])
 
+  await identificarFuentesActivas(baf, movil)
+  console.table([...fuentesHistoricas.values()])
+  validarExclusionesBaf(baf)
+  aplicarCorreccionesBaf(baf)
+  console.table([...EXCLUSIONES_BAF_ACTIVO].map(([fila, documento]) => ({fila, documento, motivo: 'EXCLUSION_APROBADA'})))
+
   const vendedoresLtHistoricos =
     construirVendedoresLtHistoricos(baf, movil)
 
@@ -2614,11 +2731,16 @@ async function main() {
     return
   }
 
+  const ignorarPruebas = process.argv.includes('--auditoria-definitiva')
+  if (ignorarPruebas && (esPrueba || esImportacion || esReanudacion)) {
+    throw new Error('--auditoria-definitiva es exclusivamente de lectura')
+  }
   const yaImportadas = new Set(
-    catalogos.migracion_historica_registros.map(
+    ignorarPruebas ? [] : catalogos.migracion_historica_registros.map(
       r => `${r.origen}:${r.fila_origen}`
     )
   )
+  if (ignorarPruebas) console.log('AUDITORIA DEFINITIVA: no se descuentan importaciones de prueba')
 
   const resumen = {
     baf: {
@@ -2688,8 +2810,9 @@ async function main() {
     ].includes(estado)
   }
 
-  for (let fila = 2; fila <= baf.rowCount; fila++) {
+  for (let fila = 2; fila <= Math.min(baf.rowCount, 8597); fila++) {
     const row = baf.getRow(fila)
+    if (EXCLUSIONES_BAF_ACTIVO.has(fila)) continue
     if (!tieneContenidoBaf(row)) continue
 
     resumen.baf.leidas++
@@ -3175,8 +3298,9 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
 
     registrarVendedor(row.getCell(3).value)
@@ -3270,8 +3394,9 @@ async function main() {
     sumarMapa(origenesVacios, clave)
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
     registrarOrigenVacio('BAF', row)
   }
@@ -3308,8 +3433,9 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
     validarOrigenPgl('BAF', row)
   }
@@ -3396,7 +3522,7 @@ async function main() {
       auditoriaPayload.lineaNueva++
     }
 
-    const errores = []
+    const errores = erroresComercialesHistoricos(payload)
 
     if (!payload.producto_id) {
       errores.push('PRODUCTO_ID_VACIO')
@@ -3462,8 +3588,9 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= baf.rowCount; f++) {
+  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
     const row = baf.getRow(f)
+    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
     if (!tieneContenidoBaf(row)) continue
 
     try {
