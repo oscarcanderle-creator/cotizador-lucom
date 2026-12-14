@@ -148,6 +148,8 @@ export default function ImportarReportesClient() {
 
   const [tipoReporte, setTipoReporte] = useState<TipoReporte | ''>('')
   const [archivo, setArchivo] = useState<File | null>(null)
+  const [versionArchivo, setVersionArchivo] = useState(0)
+  const validacionVigente = useRef(0)
   const [arrastrando, setArrastrando] = useState(false)
   const [procesando, setProcesando] = useState(false)
   const [error, setError] = useState('')
@@ -250,48 +252,59 @@ export default function ImportarReportesClient() {
   const reporteSeleccionado =
     REPORTES.find((reporte) => reporte.value === tipoReporte) ?? null
 
-  function limpiarResultado() {
+  const bloqueado = procesando || actualizandoDatos
+
+  function reemplazarArchivo(nuevo: File | null) {
+    if (bloqueado) return
+
+    // Cada selección es independiente, incluso si se vuelve a elegir el mismo archivo.
+    validacionVigente.current++
+    setVersionArchivo(version => version + 1)
+    setArchivo(nuevo)
+    setArrastrando(false)
     setError('')
     setResultado(null)
     setResultadoImportacion(null)
-  }
-
-  function seleccionarArchivo(nuevoArchivo?: File) {
-    if (!nuevoArchivo) return
-
-    limpiarResultado()
-    setArchivo(nuevoArchivo)
+    setActualizacionCompletada(false)
+    setResultadoActualizacion(null)
+    setProcesadosActualizacion(0)
+    if (inputRef.current) inputRef.current.value = ''
   }
 
   function cambiarArchivo(event: ChangeEvent<HTMLInputElement>) {
-    seleccionarArchivo(event.target.files?.[0])
+    const nuevo = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (nuevo) reemplazarArchivo(nuevo)
+  }
+
+  function arrastrarArchivo(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault()
+    if (!bloqueado) setArrastrando(true)
   }
 
   function soltarArchivo(event: DragEvent<HTMLDivElement>) {
     event.preventDefault()
     setArrastrando(false)
-    seleccionarArchivo(event.dataTransfer.files?.[0])
+    const nuevo = event.dataTransfer.files?.[0]
+    if (nuevo) reemplazarArchivo(nuevo)
   }
 
   function quitarArchivo() {
-    setArchivo(null)
-    limpiarResultado()
-
-    if (inputRef.current) {
-      inputRef.current.value = ''
-    }
+    reemplazarArchivo(null)
   }
 
   function cambiarTipoReporte(valor: TipoReporte | '') {
+    if (bloqueado || valor === tipoReporte) return
+    quitarArchivo()
     setTipoReporte(valor)
-    setActualizacionCompletada(false)
-    setResultadoActualizacion(null)
-    setProcesadosActualizacion(0)
-    limpiarResultado()
+    setErrorActualizacion('')
+    setRegistrosFija(0)
   }
 
   async function procesarArchivo() {
-    if (!tipoReporte || !archivo || procesando) return
+    if (!tipoReporte || !archivo || bloqueado) return
+
+    const solicitud = ++validacionVigente.current
 
     setProcesando(true)
     setError('')
@@ -319,18 +332,19 @@ export default function ImportarReportesClient() {
         )
       }
 
-      setResultado(data as ResultadoValidacion)
+      if (solicitud === validacionVigente.current) setResultado(data as ResultadoValidacion)
     } catch (err: any) {
+      if (solicitud !== validacionVigente.current) return
       setError(
         err?.message || 'No se pudo validar el archivo seleccionado.',
       )
     } finally {
-      setProcesando(false)
+      if (solicitud === validacionVigente.current) setProcesando(false)
     }
   }
 
   async function confirmarImportacion() {
-    if (!tipoReporte || !archivo || !resultado || procesando) return
+    if (!tipoReporte || !archivo || !resultado || bloqueado) return
 
     setProcesando(true)
     setError('')
@@ -449,9 +463,9 @@ export default function ImportarReportesClient() {
   }
 
   const esVocalcom = tipoReporte === 'chatbot' || tipoReporte === 'ventas' || tipoReporte === 'prospectos'
-  const puedeProcesar = Boolean(tipoReporte && archivo && !procesando)
+  const puedeProcesar = Boolean(tipoReporte && archivo && !bloqueado)
   const puedeConfirmar = Boolean(
-    resultado && !resultadoImportacion && !procesando &&
+    resultado && !resultadoImportacion && !bloqueado &&
     (tipoReporte !== 'DISTRIBUCION_R3' ||
       (resultado.ok &&
         !(resultado.series_duplicadas?.length) &&
@@ -492,7 +506,7 @@ export default function ImportarReportesClient() {
             onChange={(event) =>
               cambiarTipoReporte(event.target.value as TipoReporte | '')
             }
-            disabled={procesando || actualizandoDatos}
+            disabled={bloqueado}
             className="mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100 disabled:bg-gray-100"
           >
             <option value="">Seleccionar reporte...</option>
@@ -516,83 +530,89 @@ export default function ImportarReportesClient() {
             Archivo
           </div>
 
-          {!archivo ? (
-            <div
-              onDragEnter={(event) => {
-                event.preventDefault()
-                setArrastrando(true)
-              }}
-              onDragOver={(event) => {
-                event.preventDefault()
-                setArrastrando(true)
-              }}
-              onDragLeave={() => setArrastrando(false)}
-              onDrop={soltarArchivo}
-              className={
-                arrastrando
-                  ? 'rounded-xl border-2 border-dashed border-red-500 bg-red-50 px-5 py-10 text-center transition'
-                  : 'rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-5 py-10 text-center transition hover:border-gray-400'
-              }
-            >
-              <svg
-                className="mx-auto h-10 w-10 text-gray-400"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
+          <input
+            ref={inputRef}
+            type="file"
+            accept={esVocalcom ? '.csv' : '.xlsx,.xls,.csv'}
+            onChange={cambiarArchivo}
+            disabled={bloqueado}
+            className="hidden"
+          />
+          <div
+            onDragEnter={arrastrarArchivo}
+            onDragOver={arrastrarArchivo}
+            onDragLeave={() => setArrastrando(false)}
+            onDrop={soltarArchivo}
+          >
+            {!archivo ? (
+              <div
+                className={
+                  arrastrando
+                    ? 'rounded-xl border-2 border-dashed border-red-500 bg-red-50 px-5 py-10 text-center transition'
+                    : 'rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-5 py-10 text-center transition hover:border-gray-400'
+                }
               >
-                <path d="M12 16V4" />
-                <path d="m7 9 5-5 5 5" />
-                <path d="M5 14v5h14v-5" />
-              </svg>
+                <svg
+                  className="mx-auto h-10 w-10 text-gray-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <path d="M12 16V4" />
+                  <path d="m7 9 5-5 5 5" />
+                  <path d="M5 14v5h14v-5" />
+                </svg>
 
-              <div className="mt-3 text-sm font-semibold text-gray-800">
-                Arrastrá el archivo hasta aquí
-              </div>
-
-              <div className="mt-1 text-sm text-gray-500">
-                o seleccioná un archivo desde tu equipo
-              </div>
-
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="mt-4 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
-              >
-                Seleccionar archivo
-              </button>
-
-              <input
-                ref={inputRef}
-                type="file"
-                accept={esVocalcom ? '.csv' : '.xlsx,.xls,.csv'}
-                onChange={cambiarArchivo}
-                className="hidden"
-              />
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-gray-900">
-                  {archivo.name}
+                <div className="mt-3 text-sm font-semibold text-gray-800">
+                  Arrastrá el archivo hasta aquí
                 </div>
 
-                <div className="mt-1 text-xs text-gray-500">
-                  {formatearTamano(archivo.size)}
+                <div className="mt-1 text-sm text-gray-500">
+                  o seleccioná un archivo desde tu equipo
                 </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={quitarArchivo}
-                disabled={procesando}
-                className="shrink-0 text-sm font-semibold text-red-600 hover:text-red-700 disabled:text-gray-400"
-              >
-                Quitar archivo
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  disabled={bloqueado}
+                  onClick={() => inputRef.current?.click()}
+                  className="mt-4 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
+                >
+                  Seleccionar archivo
+                </button>
+              </div>
+            ) : (
+              <div className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${arrastrando ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50'}`}>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-gray-900">
+                    {archivo.name}
+                  </div>
+
+                  <div className="mt-1 text-xs text-gray-500">
+                    {formatearTamano(archivo.size)} · Arrastrá otro archivo para reemplazarlo
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={bloqueado}
+                  onClick={() => inputRef.current?.click()}
+                  className="shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 disabled:text-gray-400"
+                >
+                  Reemplazar archivo
+                </button>
+                <button
+                  type="button"
+                  onClick={quitarArchivo}
+                  disabled={bloqueado}
+                  className="shrink-0 text-sm font-semibold text-red-600 hover:text-red-700 disabled:text-gray-400"
+                >
+                  Quitar archivo
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {error && (
@@ -906,8 +926,8 @@ export default function ImportarReportesClient() {
         )}
 
         {esVocalcom ? (
-          <ImportarVocalcom key={tipoReporte} tipo={tipoReporte} archivo={archivo}
-            ocupado={procesando} procesar={setProcesando} quitarArchivo={quitarArchivo} />
+          <ImportarVocalcom key={versionArchivo} tipo={tipoReporte} archivo={archivo}
+            ocupado={bloqueado} procesar={setProcesando} quitarArchivo={quitarArchivo} />
         ) : (
         <div className="mt-6 flex justify-end border-t border-gray-100 pt-5">
           {!resultado ? (
@@ -940,7 +960,7 @@ export default function ImportarReportesClient() {
             <button
               type="button"
               onClick={quitarArchivo}
-              disabled={procesando}
+              disabled={bloqueado}
               className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-bold text-gray-700 transition hover:bg-gray-100"
             >
               Importar otro archivo
