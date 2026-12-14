@@ -2,6 +2,8 @@
 -- Elimina los datos de las 43 tablas operativas y las notificaciones vinculadas.
 -- Verificar destino y respaldo recuperable. Mantener suspendidas las escrituras
 -- de la aplicación y los procesos automáticos, incluso al liberar los bloqueos.
+-- Cerrar sesiones de edición (renuevan bloqueos cada minuto) y revisar tareas
+-- programadas, importadores y escrituras en espera que podrían continuar tras el COMMIT.
 -- Ejecutar el archivo completo una sola vez en una sesión sin transacción abierta.
 -- Para simular la operación usar ensayo-limpieza.sql.
 BEGIN ISOLATION LEVEL REPEATABLE READ;
@@ -107,6 +109,54 @@ DECLARE
 'domicilios',
 'clientes'];
  t text;
+ -- Conteos del informe aprobado. NULL indica un dato pendiente y bloquea la limpieza.
+ -- Nunca sustituir un faltante por cero ni por el conteo de la propia ejecución.
+ aprobados CONSTANT jsonb := '{
+   "public.agenda_gestion_historial": null,
+   "public.agenda_gestion": null,
+   "public.evidencias_entrega": null,
+   "public.gestion_entrega_impresiones": null,
+   "public.gestion_entrega_items": null,
+   "public.historial_reasignaciones_entrega": null,
+   "public.lote_despacho_gestiones": null,
+   "public.lotes_despacho": null,
+   "public.gestiones_entrega": null,
+   "public.historial_consultas": null,
+   "public.historial_estados_consultas": null,
+   "public.historial_pedidos": null,
+   "public.historial_estados_pedidos": null,
+   "public.historial_correcciones_venta": null,
+   "public.solicitudes_correccion_venta": null,
+   "public.historial_estados_producto": null,
+   "public.historial_producto": null,
+   "public.transferencias_bboo_producto": null,
+   "public.transferencias_gestion_producto": null,
+   "public.documentos_producto_movil": null,
+   "public.historial_estados_operacion": null,
+   "public.historial_operacion": null,
+   "public.historial_bloqueos_gestion": null,
+   "public.bloqueos_gestion": null,
+   "public.operacion_contexto_comercial": null,
+   "public.gestion_producto_baf": 6240,
+   "public.gestion_producto_movil": 6139,
+   "public.operacion_producto_baf": null,
+   "public.operacion_producto_movil": null,
+   "public.gestion_baf": null,
+   "public.gestion_porta": null,
+   "public.operaciones_baf": null,
+   "public.operaciones_porta": null,
+   "public.operaciones_factibilidad": null,
+   "public.consultas": null,
+   "public.pedidos": null,
+   "public.migracion_historica_registros": 12045,
+   "public.migracion_historica_lotes": null,
+   "public.operacion_productos": 12379,
+   "public.operaciones": 12369,
+   "public.cliente_servicios": null,
+   "public.domicilios": null,
+   "public.clientes": 8984
+ }'::jsonb;
+ diferencias text;
  v_conteo bigint;
  dependencia record;
  fila record;
@@ -161,6 +211,20 @@ BEGIN
 
  FOR fase IN 1..2 LOOP
    IF fase = 2 THEN
+      -- Los bloqueos siguen activos. Comparar los 43 conteos exactos de la fase 1
+      -- contra el informe independiente antes de borrar incluso las notificaciones.
+      SELECT string_agg(format('%s (aprobado %s, encontrado %s)', a.tabla,
+                               coalesce(aprobados ->> a.tabla, 'FALTANTE'),
+                               a.registros_anteriores), ', ' ORDER BY a.tabla)
+      INTO diferencias
+      FROM pg_temp.auditoria_preservacion AS a
+      WHERE a.eliminar
+        AND (aprobados -> a.tabla) IS DISTINCT FROM to_jsonb(a.registros_anteriores);
+
+      IF diferencias IS NOT NULL THEN
+        RAISE EXCEPTION 'Limpieza cancelada por conteos iniciales: %', diferencias;
+      END IF;
+
       DELETE FROM public.notificaciones WHERE operacion_id IN (SELECT id_operacion FROM public.operaciones);
       FOREACH t IN ARRAY tablas LOOP
         EXECUTE format('DELETE FROM public.%I',t);
