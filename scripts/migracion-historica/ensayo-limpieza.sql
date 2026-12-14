@@ -5,15 +5,7 @@ SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
 -- Fallar si RLS ocultaría filas al rol que ejecuta el ensayo.
 SET LOCAL row_security = off;
-CREATE TEMP TABLE auditoria_preservacion (
- tabla text PRIMARY KEY,
- eliminar boolean NOT NULL DEFAULT false,
- registros_anteriores bigint NOT NULL,
- esperados bigint NOT NULL,
- huella_esperada bytea,
- registros_posteriores bigint,
- resultado text
-) ON COMMIT DROP;
+SET LOCAL client_min_messages = notice;
 
 DO $$
 DECLARE
@@ -68,6 +60,17 @@ DECLARE
  filtro text;
  v_huella bytea;
 BEGIN
+ -- Crear y consumir la tabla temporal dentro del mismo bloque.
+ CREATE TEMP TABLE auditoria_preservacion (
+  tabla text PRIMARY KEY,
+  eliminar boolean NOT NULL DEFAULT false,
+  registros_anteriores bigint NOT NULL,
+  esperados bigint NOT NULL,
+  huella_esperada bytea,
+  registros_posteriores bigint,
+  resultado text
+ ) ON COMMIT DROP;
+
  -- Registrar los destinos en el orden aprobado. El primer conteo exige que existan.
  FOREACH t IN ARRAY tablas LOOP
    INSERT INTO pg_temp.auditoria_preservacion (tabla, registros_anteriores, esperados, eliminar)
@@ -154,10 +157,28 @@ BEGIN
      END IF;
    END LOOP;
  END LOOP;
+
+ -- Publicar sólo tras validar todas las tablas. Los avisos dependen del cliente.
+ FOR fila IN SELECT tabla, registros_anteriores, registros_posteriores, resultado
+             FROM pg_temp.auditoria_preservacion ORDER BY tabla LOOP
+   RAISE NOTICE 'AUDITORÍA | % | antes % | después % | %',
+     fila.tabla, fila.registros_anteriores, fila.registros_posteriores, fila.resultado;
+ END LOOP;
+
+ -- Pasar únicamente el informe al SELECT del editor, con alcance transaccional.
+ PERFORM set_config('pgl.informe_ensayo', (
+   SELECT jsonb_agg(to_jsonb(informe))::text
+   FROM (
+     SELECT tabla, registros_anteriores, registros_posteriores, resultado
+     FROM pg_temp.auditoria_preservacion
+   ) AS informe
+ ), true);
 END $$;
 
-SELECT tabla, registros_anteriores, registros_posteriores, resultado
-FROM pg_temp.auditoria_preservacion
+-- Último resultado con filas en SQL Editor. Ejecutar siempre el script completo.
+SELECT *
+FROM jsonb_to_recordset(current_setting('pgl.informe_ensayo')::jsonb)
+  AS informe(tabla text, registros_anteriores bigint, registros_posteriores bigint, resultado text)
 ORDER BY tabla;
 
 ROLLBACK;
