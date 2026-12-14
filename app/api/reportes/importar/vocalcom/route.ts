@@ -1,6 +1,6 @@
 import { createClient } from '@/utils/supabase/server'
 import { createAdminClient } from '@/utils/supabase/admin'
-import { validarVocalcom } from '@/lib/reportes/vocalcom'
+import { exclusionesConfirmadas, validarVocalcom } from '@/lib/reportes/vocalcom'
 
 function error(mensaje: string, status = 400) {
   return Response.json({ error: mensaje }, { status })
@@ -33,6 +33,10 @@ export async function POST(request: Request) {
   if (accion === 'validar') return Response.json(resumen)
   if (!filas.length) return error('No hay filas válidas.')
 
+  if (!exclusionesConfirmadas(resumen.rechazados, form?.get('excluir') ?? null)) {
+    return error('Confirmá la exclusión de filas rechazadas antes de importar. Total: ' + resumen.rechazados, 422)
+  }
+
   const { data, error: fallo } = await createAdminClient().rpc('importar_vocalcom_chatbot', {
     p_usuario: user.id, p_archivo: archivo.name, p_filas: filas,
     p_duplicados: resumen.duplicados, p_rechazados: resumen.rechazados,
@@ -40,5 +44,6 @@ export async function POST(request: Request) {
   if (fallo || !data) return error('No se pudo verificar el resultado de la importación.', 500)
   if (data.estado === 'ocupado') return error('Ya hay una importación de Vocalcom Chatbot en curso.', 409)
   if (data.estado !== 'completado') return error('Falló la importación #' + data.id + '. Se revirtieron los cambios.', 500)
-  return Response.json({ ...resumen, ...data })
+  const { id, nuevos, actualizados, sin_cambios } = data
+  return Response.json({ ...resumen, id, nuevos, actualizados, sin_cambios })
 }

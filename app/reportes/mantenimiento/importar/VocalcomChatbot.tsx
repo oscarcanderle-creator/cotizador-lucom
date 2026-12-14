@@ -20,14 +20,21 @@ export default function VocalcomChatbot() {
   const [ocupado, procesar] = useState(false)
   const [error, informar] = useState('')
 
+  const [aceptaExcluir, aceptarExclusion] = useState(false)
+  const requiereExclusion = (resultado?.rechazados ?? 0) > 0
+  const faltaConfirmar = requiereExclusion && !aceptaExcluir
+
   async function enviar(accion: 'validar' | 'confirmar') {
-    if (!archivo || ocupado) return
+    if (!archivo || ocupado || faltaConfirmar) return
     procesar(true)
     informar('')
     try {
       const form = new FormData()
       form.set('archivo', archivo)
       form.set('accion', accion)
+      if (accion === 'confirmar' && resultado && aceptaExcluir) {
+        form.set('excluir', String(resultado.rechazados))
+      }
       const respuesta = await fetch('/api/reportes/importar/vocalcom', { method: 'POST', body: form })
       const datos = await respuesta.json()
       if (!respuesta.ok) informar(datos.error)
@@ -48,6 +55,7 @@ export default function VocalcomChatbot() {
           className="block w-full text-sm file:mr-3 file:rounded-lg file:bg-gray-100 file:p-3"
           onChange={e => {
             seleccionar(e.target.files?.[0])
+            aceptarExclusion(false)
             mostrar(undefined)
             informar('')
           }} />
@@ -55,12 +63,19 @@ export default function VocalcomChatbot() {
           {resultado && <>
             <p>Leídos {resultado.leidos} · Válidos únicos {resultado.validos} · Duplicados {resultado.duplicados} · Rechazados {resultado.rechazados}</p>
             {resultado.duplicados > 0 && <p>Se conserva la última fila válida de cada clave.</p>}
-            {resultado.rechazados > 0 && <p>Se omiten filas inválidas. Revisá fecha, clave y columnas en los registros {resultado.errores.join(', ')} (hasta 10).</p>}
+            {resultado.rechazados > 0 && <p>Filas excluidas por errores: <strong>{resultado.rechazados}</strong>. Revisá fecha, clave y columnas en los registros {resultado.errores.join(', ')} (hasta 10).</p>}
             {resultado.id && <p className="font-semibold text-green-800">Importación #{resultado.id} completada · Nuevos {resultado.nuevos} · Actualizados {resultado.actualizados} · Sin cambios {resultado.sin_cambios}</p>}
           </>}
           {error && <p role="alert" className="text-red-700">{error}</p>}
         </div>
-        {!resultado?.id && <button type="button" disabled={!archivo || ocupado || resultado?.validos === 0}
+        {resultado && !resultado.id && resultado.validos > 0 && requiereExclusion && (
+          <label className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+            <input type="checkbox" className="mt-1" checked={aceptaExcluir} disabled={ocupado}
+              onChange={e => aceptarExclusion(e.target.checked)} />
+            <span>Confirmo que se excluirán {resultado.rechazados} filas rechazadas y se importarán solo los {resultado.validos} registros válidos únicos.</span>
+          </label>
+        )}
+        {!resultado?.id && <button type="button" disabled={!archivo || ocupado || faltaConfirmar || resultado?.validos === 0}
           className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
           onClick={() => enviar(resultado ? 'confirmar' : 'validar')}>
           {ocupado ? 'Procesando…' : resultado ? 'Confirmar importación de filas válidas' : 'Validar archivo'}

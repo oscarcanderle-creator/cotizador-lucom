@@ -57,3 +57,7 @@ export function validarVocalcom(bytes: ArrayBuffer) {
       rechazados: errores.length, errores: errores.slice(0, 10) },
   }
 }
+
+export function exclusionesConfirmadas(rechazados: number, aceptados: FormDataEntryValue | null) {
+  return rechazados === 0 || aceptados === String(rechazados)
+}
