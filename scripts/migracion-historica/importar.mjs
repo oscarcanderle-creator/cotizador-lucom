@@ -1285,13 +1285,14 @@ function fechaGestionHistorica(valor, marca, recuperar, campo, advertencias) {
     return fecha
   }
   if (!recuperar) return null
-  const dia = fechaSolo(marca)
-  if (!dia) {
+  // BAF conserva también la hora de la marca. Los productos móviles usan el día.
+  const recuperada = campo === 'fecha_gestion' ? fechaIso(marca) : fechaIso(fechaSolo(marca))
+  if (!recuperada) {
     advertencias.push('MARCA_TEMPORAL_INVALIDA:' + campo)
     return null
   }
   advertencias.push('FECHA_RECUPERADA_MARCA_TEMPORAL:' + campo)
-  return fechaIso(dia)
+  return recuperada
 }
 
 function resolverZona(catalogos, valor) {
@@ -1497,8 +1498,8 @@ function construirRegistroBaf(
       esFwa
         ? null
         : fechaGestionHistorica(
-            // En BAF la marca temporal no acredita la carga en Claro.
-            row.getCell(16).value, null, false,
+            row.getCell(16).value, row.getCell(2).value,
+            normalizar(estadoOriginal) === 'CARGADO',
             'fecha_gestion', advertencias
           ),
 
@@ -2664,8 +2665,7 @@ function erroresComercialesHistoricos(p) {
     // fechaIso genera UTC canónico. El viaje de ida y vuelta detecta días imposibles.
     if (p.fecha_gestion) {
       const fecha = new Date(p.fecha_gestion)
-      if (!Number.isFinite(fecha.getTime()) || fecha.toISOString() !== p.fecha_gestion ||
-          p.advertencias?.includes('FECHA_RECUPERADA_MARCA_TEMPORAL:fecha_gestion')) {
+      if (!Number.isFinite(fecha.getTime()) || fecha.toISOString() !== p.fecha_gestion) {
         errores.push('FECHA_HISTORICA_INVALIDA:fecha_gestion')
       }
     }

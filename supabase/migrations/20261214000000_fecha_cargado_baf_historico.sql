@@ -86,11 +86,10 @@ BEGIN
   END IF;
 
   IF p_datos->>'tipo_producto' = 'BAF' THEN
-    -- FECHA GESTIÓN es la carga en Claro. No admitir fechas relativas de PostgreSQL
-    -- ni fechas reconstruidas por versiones anteriores del importador.
+    -- El importador resuelve FECHA GESTIÓN o Marca Temporal y registra su procedencia.
+    -- Validar la fecha resultante sin admitir fechas relativas de PostgreSQL.
     IF upper(trim(p_datos->>'estado_original')) = 'CARGADO' THEN
-      IF coalesce(p_datos->>'fecha_gestion', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2}))?$'
-         OR (p_datos->'advertencias') ? 'FECHA_RECUPERADA_MARCA_TEMPORAL:fecha_gestion' THEN
+      IF coalesce(p_datos->>'fecha_gestion', '') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2}))?$' THEN
         RAISE EXCEPTION 'BAF CARGADO fila %: fecha_gestion histórica ausente o inválida', p_fila_origen;
       END IF;
       BEGIN
