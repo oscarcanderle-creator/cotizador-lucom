@@ -319,17 +319,19 @@ export async function POST(request: Request) {
     const responsableAnterior = productoOperacion.responsable_id ?? null
     let responsableNuevo = responsableAnterior
 
-    // En Gestión de Ventas la asignación operativa no se elige desde el formulario:
-    // VENDEDOR gestor siempre se representa a sí mismo; BBOO conserva Responsable comercial.
-    // ADMIN/SUPERVISOR mantienen la reasignación explícita desde sus vistas.
-    if (rolActor === 'VENDEDOR' && actorProducto.puede_gestionar_ventas === true) {
-      if (responsableAnterior && responsableAnterior !== user.id) {
+    const esGestorComercial = rolActor === 'VENDEDOR' && actorProducto.puede_gestionar_ventas === true
+    const estadosFinales = esBafProducto ? [1, 2] : [23, 26]
+    const estadoAnterior = Number(esBafProducto ? anteriorProducto?.estado_baf_id : anteriorProducto?.estado_porta_id)
+    const gestionFinalizada = estadosFinales.includes(estadoAnterior)
+
+    if (esGestorComercial) {
+      if (gestionFinalizada && responsableAnterior !== user.id) {
         return NextResponse.json(
-          { error: 'Este producto está asignado a otro Responsable.' },
+          { error: 'La gestión finalizada pertenece a otro Responsable.' },
           { status: 409 }
         )
       }
-      responsableNuevo = user.id
+      responsableNuevo = responsableAnterior ?? user.id
     } else if (body.responsable_id && rolActor !== 'BBOO') {
       // La ficha de Gestión envía responsable_id null cuando no tiene selector.
       // Eso no implica desasignar al Responsable existente, especialmente
@@ -751,6 +753,15 @@ export async function POST(request: Request) {
         updated_at: ahora,
         updated_by: user.id,
       }
+    }
+
+    // El cierre comercial atribuye la gestión al actor que establece el estado final.
+    if (esGestorComercial) {
+      const estadoEfectivo = Number(esBafProducto ? payloadGestion.estado_baf_id : payloadGestion.estado_porta_id)
+      if (!gestionFinalizada && estadosFinales.includes(estadoEfectivo)) {
+        responsableNuevo = user.id
+      }
+      payloadGestion.responsable_id = responsableNuevo
     }
 
     // Guardado transaccional: valida bloqueo, Responsable y version de la gestión
