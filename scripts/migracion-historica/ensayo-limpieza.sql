@@ -3,7 +3,20 @@
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
+-- Fallar si RLS ocultaría filas al rol que ejecuta el ensayo.
+SET LOCAL row_security = off;
+CREATE TEMP TABLE auditoria_preservacion (
+ tabla text PRIMARY KEY,
+ eliminar boolean NOT NULL DEFAULT false,
+ registros_anteriores bigint NOT NULL,
+ esperados bigint NOT NULL,
+ huella_esperada bytea,
+ registros_posteriores bigint,
+ resultado text
+) ON COMMIT DROP;
+
 DO $$
+<<auditoria>>
 DECLARE
  tablas text[] := ARRAY['agenda_gestion_historial',
 'agenda_gestion',
@@ -50,25 +63,101 @@ DECLARE
 'clientes'];
  t text;
  n bigint;
+ dependencia record;
+ fila record;
+ fase integer;
+ filtro text;
+ esperados bigint;
+ huella bytea;
 BEGIN
- -- Impide efectos FK sobre tablas externas a la lista, salvo notificaciones
- -- vinculadas a operaciones, que se eliminan expresamente.
- IF EXISTS (
- SELECT 1 FROM pg_constraint c
- WHERE c.contype='f'
- AND c.confrelid IN (SELECT to_regclass('public.'||x) FROM unnest(tablas) x)
- AND c.conrelid NOT IN (SELECT to_regclass('public.'||x) FROM unnest(tablas||ARRAY['notificaciones']) x)
- ) THEN RAISE EXCEPTION 'Dependencia externa no prevista: revisar antes de limpiar'; END IF;
- DELETE FROM public.notificaciones WHERE operacion_id IN (SELECT id_operacion FROM public.operaciones);
+ -- Registrar los destinos en el orden aprobado. El primer conteo exige que existan.
  FOREACH t IN ARRAY tablas LOOP
- EXECUTE format('DELETE FROM public.%I',t);
- GET DIAGNOSTICS n = ROW_COUNT;
- RAISE NOTICE '%: % eliminados en ensayo',t,n;
+   INSERT INTO pg_temp.auditoria_preservacion (tabla, registros_anteriores, esperados, eliminar)
+   VALUES (format('public.%I', t), 0, 0, true);
  END LOOP;
- FOREACH t IN ARRAY tablas LOOP
- EXECUTE format('SELECT count(*) FROM public.%I',t) INTO n;
- IF n<>0 THEN RAISE EXCEPTION 'Tabla no vacia: %',t; END IF;
+
+ -- Sólo se admite la FK de notificaciones que corresponde al DELETE explícito.
+ SELECT c.conrelid::regclass AS origen, c.confrelid::regclass AS destino, c.conname
+ INTO dependencia
+ FROM pg_constraint c
+ WHERE c.contype = 'f'
+   AND c.confrelid IN (SELECT tabla::regclass FROM pg_temp.auditoria_preservacion)
+   AND c.conrelid NOT IN (SELECT tabla::regclass FROM pg_temp.auditoria_preservacion)
+   AND NOT (
+     c.conrelid = 'public.notificaciones'::regclass
+     AND c.confrelid = 'public.operaciones'::regclass
+     AND c.conkey = ARRAY[(SELECT attnum FROM pg_attribute
+                           WHERE attrelid = c.conrelid AND attname = 'operacion_id')]
+     AND c.confkey = ARRAY[(SELECT attnum FROM pg_attribute
+                            WHERE attrelid = c.confrelid AND attname = 'id_operacion')]
+   );
+ IF FOUND THEN
+   RAISE EXCEPTION 'Dependencia externa en % hacia % (FK %)',
+     dependencia.origen, dependencia.destino, dependencia.conname;
+ END IF;
+
+ -- Incluir particiones físicas y raíces particionadas, excluir vistas y tablas externas.
+ INSERT INTO pg_temp.auditoria_preservacion (tabla, registros_anteriores, esperados)
+ SELECT format('public.%I', relname), 0, 0
+ FROM pg_class
+ WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
+   AND relname::text <> ALL(tablas)
+ UNION ALL SELECT 'auth.users', 0, 0;
+
+ FOR fase IN 1..2 LOOP
+   IF fase = 2 THEN
+      DELETE FROM public.notificaciones WHERE operacion_id IN (SELECT id_operacion FROM public.operaciones);
+      FOREACH t IN ARRAY tablas LOOP
+        EXECUTE format('DELETE FROM public.%I',t);
+        GET DIAGNOSTICS n = ROW_COUNT;
+        RAISE NOTICE '%: % eliminados en ensayo',t,n;
+      END LOOP;
+     SET CONSTRAINTS ALL IMMEDIATE;
+   END IF;
+
+   FOR fila IN SELECT * FROM pg_temp.auditoria_preservacion ORDER BY tabla LOOP
+     IF fila.eliminar THEN
+       EXECUTE format('SELECT count(*) FROM %s', fila.tabla) INTO n;
+       esperados := 0;
+       huella := NULL;
+     ELSE
+       -- NOT EXISTS preserva también las notificaciones con operacion_id nulo.
+       filtro := CASE WHEN fase = 1 AND fila.tabla = 'public.notificaciones'
+         THEN 'NOT EXISTS (SELECT FROM public.operaciones o WHERE o.id_operacion = r.operacion_id)'
+         ELSE 'true' END;
+       -- SHA-256 sobre hashes binarios de longitud fija, ordenados y con duplicados.
+       -- La representación de registro conserva NULL y el texto original de columnas JSON.
+       EXECUTE format($sql$
+         SELECT count(*), count(h), sha256(coalesce(string_agg(h, ''::bytea ORDER BY h), ''::bytea))
+         FROM (
+           SELECT CASE WHEN %s THEN sha256(convert_to((r.*)::text, 'UTF8')) END AS h
+           FROM %s AS r
+         ) AS hashes
+       $sql$, filtro, fila.tabla) INTO n, esperados, huella;
+     END IF;
+
+     IF fase = 1 THEN
+       UPDATE pg_temp.auditoria_preservacion
+       SET registros_anteriores = n, esperados = auditoria.esperados, huella_esperada = huella
+       WHERE tabla = fila.tabla;
+     ELSE
+       IF n <> fila.esperados OR huella IS DISTINCT FROM fila.huella_esperada THEN
+         RAISE EXCEPTION 'Diferencia no autorizada en % (esperados %, posteriores %, huella distinta %)',
+           fila.tabla, fila.esperados, n, huella IS DISTINCT FROM fila.huella_esperada;
+       END IF;
+       UPDATE pg_temp.auditoria_preservacion
+       SET registros_posteriores = n, resultado = CASE
+         WHEN huella IS NULL THEN 'OK - vacía'
+         WHEN fila.tabla = 'public.notificaciones' THEN 'OK - restantes preservadas'
+         ELSE 'OK - preservada' END
+       WHERE tabla = fila.tabla;
+     END IF;
+   END LOOP;
  END LOOP;
- RAISE NOTICE 'ENSAYO COMPLETO: se revertiran todas las eliminaciones';
 END $$;
+
+SELECT tabla, registros_anteriores, registros_posteriores, resultado
+FROM pg_temp.auditoria_preservacion
+ORDER BY tabla;
+
 ROLLBACK;
