@@ -1,3 +1,4 @@
+import VocalcomChatbot from './VocalcomChatbot'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../../../utils/supabase/server'
 import AppHeader from '../../../../components/AppHeader'
@@ -44,6 +45,7 @@ export default async function ImportarReportesPage() {
       />
 
       <ImportarReportesClient />
+      <VocalcomChatbot />
     </main>
   )
 }
