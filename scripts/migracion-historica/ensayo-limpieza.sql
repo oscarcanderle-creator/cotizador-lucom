@@ -1,6 +1,6 @@
 -- ENSAYO exclusivamente: termina en ROLLBACK, no persiste eliminaciones.
 -- Ejecutar con operatoria suspendida. No ejecutar parcialmente.
-BEGIN;
+BEGIN ISOLATION LEVEL REPEATABLE READ;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
 -- Fallar si RLS ocultaría filas al rol que ejecuta el ensayo.
