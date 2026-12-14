@@ -1131,6 +1131,28 @@ export async function POST(request: Request) {
     }
   }
 
+  // Una operación multiproducto nunca debe guardarse mediante el circuito legacy.
+  const { data: productosActivos, error: productosActivosError } = await adminClient
+    .from('operacion_productos')
+    .select('id')
+    .eq('operacion_id', operacionId)
+    .eq('activo', true)
+    .limit(1)
+
+  if (productosActivosError) {
+    return NextResponse.json(
+      { error: 'No se pudo verificar la arquitectura de la Venta.' },
+      { status: 500 }
+    )
+  }
+
+  if (productosActivos?.length) {
+    return NextResponse.json(
+      { error: 'Esta Venta requiere gestionar un producto específico. Actualizá la ficha.' },
+      { status: 409 }
+    )
+  }
+
   if (operacion.tipo !== tipo) {
     return NextResponse.json(
       { error: 'El tipo de gestión no corresponde a la Venta.' },
