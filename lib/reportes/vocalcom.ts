@@ -23,8 +23,30 @@ const columnas = {
   ],
 }
 
-const fechas = new Set(['fecha', 'fechaventa', 'fecha_stealth', 'fecha_inicio_stealth',
-  'fecha_ingreso', 'ult_actualizacion', 'fecha_llamada'])
+type ReglaFecha = { tipo: 'date' | 'timestamptz', formatos: string[] }
+
+const formatosAnteriores = ['dd/MM/yyyy HH:mm:ss', 'dd/MM/yyyy HH:mm', 'dd/MM/yyyy']
+const fechaProspecto: ReglaFecha = {
+  tipo: 'timestamptz', formatos: [...formatosAnteriores, 'dd/MM/yyyy H:mm:ss'],
+}
+const fechaStealth: ReglaFecha = { tipo: 'date', formatos: ['yyyy-MM-dd', 'dd/MM/yyyy'] }
+const fechas: Record<TipoVocalcom, Record<string, ReglaFecha>> = {
+  chatbot: {
+    fecha: { tipo: 'timestamptz', formatos: ['dd/MM/yyyy HH:mm:ss'] },
+  },
+  ventas: {
+    fechaventa: { tipo: 'timestamptz', formatos: ['yyyy-MM-dd HH:mm', ...formatosAnteriores] },
+    fechanac: { tipo: 'date', formatos: ['dd/MM/yyyy', 'yyyy-MM-dd'] },
+    fecha_stealth: fechaStealth,
+    fecha_inicio_stealth: fechaStealth,
+  },
+  prospectos: {
+    fecha_ingreso: fechaProspecto,
+    ult_actualizacion: fechaProspecto,
+    fecha_llamada: fechaProspecto,
+  },
+}
+
 const telefonos = new Set(['telefono', 'telefonokiosco', 'nim', 'telporta'])
 type Fila = Record<string, string | null>
 
@@ -38,11 +60,16 @@ export function normalizarTelefono(original: string) {
   return digitos.replace(/^(?:00)?549?(?=\d{10}$)|^0(?=\d{10}$)/, '')
 }
 
-function convertirFecha(texto: string, tipo: TipoVocalcom) {
-  const formato = tipo === 'chatbot' || texto.length === 19 ? 'dd/MM/yyyy HH:mm:ss'
-    : texto.length === 16 ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy'
-  const fecha = DateTime.fromFormat(texto, formato, { zone: 'America/Argentina/Buenos_Aires', locale: 'en' })
-  return fecha.isValid && fecha.toFormat(formato) === texto ? fecha.toJSDate().toISOString() : null
+function convertirFecha(texto: string, regla: ReglaFecha) {
+  // Una fecha civil se valida sin aplicar el huso horario ni convertirla en un instante.
+  const zone = regla.tipo === 'date' ? 'UTC' : 'America/Argentina/Buenos_Aires'
+  for (const formato of regla.formatos) {
+    const fecha = DateTime.fromFormat(texto, formato, { zone, locale: 'en' })
+    // La comparación exacta descarta ajustes automáticos, por ejemplo 24:00 del día anterior.
+    if (!fecha.isValid || fecha.year < 1 || fecha.toFormat(formato) !== texto) continue
+    return regla.tipo === 'date' ? fecha.toISODate() : fecha.toJSDate().toISOString()
+  }
+  return null
 }
 
 function leerFila(tipo: TipoVocalcom, registro: string[], orden: number[]) {
@@ -55,12 +82,11 @@ function leerFila(tipo: TipoVocalcom, registro: string[], orden: number[]) {
     if (telefonos.has(campo)) {
       fila[campo] = valor ? original : null
       fila[campo + '_normalizado'] = normalizarTelefono(original) || null
-    } else if (valor && fechas.has(campo)) {
-      fila[campo] = convertirFecha(valor, tipo)
+    } else if (valor && fechas[tipo][campo]) {
+      fila[campo] = convertirFecha(valor, fechas[tipo][campo])
       if (!fila[campo]) return null
     }
   }
-  // fechanac es texto en el esquema, al igual que los identificadores y documentos.
   if (tipo === 'chatbot' && (!fila.customerid || !fila.campania || !fila.telefono_normalizado || !fila.fecha)) return null
   const clave = tipo === 'ventas' ? fila.idventa1 : tipo === 'prospectos' ? fila.indice
     : JSON.stringify([fila.customerid, fila.campania, fila.telefono, fila.fecha])

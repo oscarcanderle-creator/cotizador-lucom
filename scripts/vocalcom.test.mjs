@@ -22,6 +22,13 @@ test('BOM opcional, comillas, fecha argentina y teléfono original', () => {
   assert.equal(normalizarTelefono('5412345678'), '5412345678')
 })
 
+test('Chatbot mantiene el formato estricto y rechaza fechas y horas imposibles', () => {
+  for (const fecha of ['29/02/2023 12:00:00', '01/01/2024 24:00:00', '01/01/2024 1:00:00',
+    '2024-01-01 12:00', '01/01/2024 12:00', '01/01/2024']) {
+    assert.equal(leer(encabezado + '\n' + registro.replace('29/02/2024 23:59:59', fecha)).resumen.rechazados, 1)
+  }
+})
+
 test('rechaza codificación, encabezados, separador y comillas inválidos', () => {
   assert.throws(() => validarVocalcom(Uint8Array.of(255).buffer), /UTF-8/)
   for (const h of [encabezado + ';extra', encabezado.replace('Fecha', 'CustomerID'), encabezado.replaceAll(';', ',')]) {
@@ -117,6 +124,42 @@ for (const [tipo, clave, fecha, telefono, secundario] of [
     }
     assert.throws(() => leer(cabecera.replace(clave.toUpperCase(), 'otra'), tipo), /encabezados/)
     assert.throws(() => leer(cabecera + ';' + clave, tipo), /encabezados/)
+    const convertir = datos => leer([cabecera, linea(datos)].join('\n'), tipo).filas[0]
+    assert.equal(convertir({[fecha]: '29/02/2024 23:59'})[fecha], '2024-03-01T02:59:00.000Z')
+    const reales = tipo === 'ventas' ? {
+      fechaventa: '2024-02-29 23:59', fechanac: '29/02/2000',
+      fecha_stealth: '2024-02-29', fecha_inicio_stealth: '2024-03-01',
+    } : {
+      fecha_ingreso: '29/02/2024 9:01:02', ult_actualizacion: '29/02/2024 09:01:02',
+      fecha_llamada: '29/02/2024 23:59:59',
+    }
+    const convertida = convertir(reales)
+    if (tipo === 'ventas') {
+      assert.equal(convertida.fechaventa, '2024-03-01T02:59:00.000Z')
+      assert.equal(convertida.fechanac, '2000-02-29')
+      assert.equal(convertida.fecha_stealth, '2024-02-29')
+      assert.equal(convertida.fecha_inicio_stealth, '2024-03-01')
+      for (const campo of ['fechanac', 'fecha_stealth', 'fecha_inicio_stealth']) {
+        assert.equal(convertir({[campo]: '29/02/2024'})[campo], '2024-02-29')
+        assert.equal(convertir({[campo]: '2024-02-29'})[campo], '2024-02-29')
+        assert.equal(convertir({[campo]: ''})[campo], null)
+        for (const valor of ['2023-02-29', '31/04/2024', '2024-02-29 12:00', '0000-01-01']) {
+          assert.equal(convertir({[campo]: valor}), undefined)
+        }
+      }
+      for (const valor of ['2024-02-30 12:00', '2024-02-29 24:00', '2024-02-29', '2024-02-29 9:00']) {
+        assert.equal(convertir({fechaventa: valor}), undefined)
+      }
+    } else {
+      for (const campo of Object.keys(reales)) {
+        for (const hora of ['9', '09']) {
+          assert.equal(convertir({[campo]: '29/02/2024 ' + hora + ':01:02'})[campo], '2024-02-29T12:01:02.000Z')
+        }
+        for (const valor of ['29/02/2023 9:01:02', '01/03/2024 24:00:00', '2024-02-29 12:00']) {
+          assert.equal(convertir({[campo]: valor}), undefined)
+        }
+      }
+    }
     const { filas, resumen } = leer([cabecera, linea({obs: 'anterior'}), linea({}),
       linea({[clave]: ''}), linea({[fecha]: '31/02/2024'}), 'corta',
       linea({[clave]: '0002', [fecha]: ''}), linea({[clave]: '0003', [fecha]: '01/03/2024'}),
@@ -137,6 +180,11 @@ for (const [tipo, clave, fecha, telefono, secundario] of [
     const importar = async (datos, duplicados = 0, rechazados = 0) => (await db.query(
       "select importar_vocalcom_comercial($1,'00000000-0000-0000-0000-000000000001','test.csv',$2,$3,$4) as resultado",
       [tipo, JSON.stringify(datos), duplicados, rechazados])).rows[0].resultado
+    // Reprocesar el CSV con los formatos de producción en una clave independiente.
+    const formatoReal = () => convertir({...reales, [clave]: 'formato'})
+    assert.equal((await importar([formatoReal()])).nuevos, 1)
+    const repetida = await importar([formatoReal()])
+    assert.deepEqual([repetida.nuevos, repetida.actualizados, repetida.sin_cambios], [0, 0, 1])
     const inicial = await importar(filas, resumen.duplicados, resumen.rechazados)
     assert.equal(inicial.estado, 'completado')
     assert.deepEqual([inicial.tipo, inicial.nuevos, inicial.leidos, inicial.duplicados, inicial.rechazados],
@@ -152,7 +200,7 @@ for (const [tipo, clave, fecha, telefono, secundario] of [
     const auditoria = (await db.query('select * from vocalcom_importaciones where id=$1', [fallo.id])).rows[0]
     assert.deepEqual([auditoria.nuevos, auditoria.actualizados, auditoria.diagnostico.lote,
       auditoria.diagnostico.sqlstate, auditoria.diagnostico.etapa], [0,0,2,'23514','insertar'])
-    const guardados = (await db.query('select * from ' + tabla + ' order by ' + clave)).rows
+    const guardados = (await db.query('select * from ' + tabla + ' where ' + clave + ' <> $1 order by ' + clave, ['formato'])).rows
     assert.deepEqual(guardados.map(r => Number(r.importacion_id)), [incremental.id, inicial.id, inicial.id, incremental.id])
     assert.equal(guardados[0].obs, 'actualizada')
     assert.equal(guardados[0][telefono + '_normalizado'], '1112345678')
@@ -174,7 +222,9 @@ for (const tipo of ['chatbot', 'ventas', 'prospectos']) {
     const bytes = await readFile(archivo).catch(() => null)
     assert.ok(bytes && bytes.length <= 4 * 1024 * 1024, 'Se requiere un CSV legible de hasta 4 MB.')
     const { resumen } = validarVocalcom(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), tipo)
-    assert.ok(resumen.validos > 0, 'No hay filas válidas.')
-    assert.equal(resumen.leidos, resumen.validos + resumen.duplicados + resumen.rechazados)
+    const esperados = { chatbot: 195, ventas: 655, prospectos: 315 }[tipo]
+    assert.deepEqual(resumen, {
+      leidos: esperados, validos: esperados, duplicados: 0, rechazados: 0, errores: [],
+    })
   })
 }
