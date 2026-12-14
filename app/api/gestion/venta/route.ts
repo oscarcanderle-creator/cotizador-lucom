@@ -319,17 +319,19 @@ export async function POST(request: Request) {
     const responsableAnterior = productoOperacion.responsable_id ?? null
     let responsableNuevo = responsableAnterior
 
-    // En Gestión de Ventas la asignación operativa no se elige desde el formulario:
-    // VENDEDOR gestor siempre se representa a sí mismo; BBOO conserva Responsable comercial.
-    // ADMIN/SUPERVISOR mantienen la reasignación explícita desde sus vistas.
-    if (rolActor === 'VENDEDOR' && actorProducto.puede_gestionar_ventas === true) {
-      if (responsableAnterior && responsableAnterior !== user.id) {
+    const esGestorComercial = rolActor === 'VENDEDOR' && actorProducto.puede_gestionar_ventas === true
+    const estadosFinales = esBafProducto ? [1, 2] : [23, 26]
+    const estadoAnterior = Number(esBafProducto ? anteriorProducto?.estado_baf_id : anteriorProducto?.estado_porta_id)
+    const gestionFinalizada = estadosFinales.includes(estadoAnterior)
+
+    if (esGestorComercial) {
+      if (gestionFinalizada && responsableAnterior !== user.id) {
         return NextResponse.json(
-          { error: 'Este producto está asignado a otro Responsable.' },
+          { error: 'La gestión finalizada pertenece a otro Responsable.' },
           { status: 409 }
         )
       }
-      responsableNuevo = user.id
+      responsableNuevo = responsableAnterior ?? user.id
     } else if (body.responsable_id && rolActor !== 'BBOO') {
       // La ficha de Gestión envía responsable_id null cuando no tiene selector.
       // Eso no implica desasignar al Responsable existente, especialmente
@@ -753,6 +755,15 @@ export async function POST(request: Request) {
       }
     }
 
+    // El cierre comercial atribuye la gestión al actor que establece el estado final.
+    if (esGestorComercial) {
+      const estadoEfectivo = Number(esBafProducto ? payloadGestion.estado_baf_id : payloadGestion.estado_porta_id)
+      if (!gestionFinalizada && estadosFinales.includes(estadoEfectivo)) {
+        responsableNuevo = user.id
+      }
+      payloadGestion.responsable_id = responsableNuevo
+    }
+
     // Guardado transaccional: valida bloqueo, Responsable y version de la gestión
     // en la misma transacción que escribe el producto. No permite guardar
     // una ficha desactualizada después de una transferencia.
@@ -1118,6 +1129,28 @@ export async function POST(request: Request) {
         aviso: 'La gestión se guardó, pero no se pudo enviar el email.',
       })
     }
+  }
+
+  // Una operación multiproducto nunca debe guardarse mediante el circuito legacy.
+  const { data: productosActivos, error: productosActivosError } = await adminClient
+    .from('operacion_productos')
+    .select('id')
+    .eq('operacion_id', operacionId)
+    .eq('activo', true)
+    .limit(1)
+
+  if (productosActivosError) {
+    return NextResponse.json(
+      { error: 'No se pudo verificar la arquitectura de la Venta.' },
+      { status: 500 }
+    )
+  }
+
+  if (productosActivos?.length) {
+    return NextResponse.json(
+      { error: 'Esta Venta requiere gestionar un producto específico. Actualizá la ficha.' },
+      { status: 409 }
+    )
   }
 
   if (operacion.tipo !== tipo) {

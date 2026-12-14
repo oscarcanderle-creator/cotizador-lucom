@@ -101,21 +101,36 @@ export async function POST(request: Request) {
 
     if ((productos ?? []).length > 0) {
       if (profile.rol === 'VENDEDOR') {
-        const ajenos = (productos ?? []).filter(
-          (p: any) => p.responsable_id && p.responsable_id !== user.id
+        // El bloqueo sigue siendo exclusivo por operación; la elegibilidad es por producto.
+        const idsBaf = (productos ?? []).filter(p => p.tipo_producto === 'BAF').map(p => Number(p.id))
+        const idsMovil = (productos ?? []).filter(p => ['PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto)).map(p => Number(p.id))
+        const [baf, movil] = await Promise.all([
+          idsBaf.length ? admin.from('gestion_producto_baf').select('producto_operacion_id,estado_baf_id').in('producto_operacion_id', idsBaf) : Promise.resolve({ data: [], error: null }),
+          idsMovil.length ? admin.from('gestion_producto_movil').select('producto_operacion_id,estado_porta_id').in('producto_operacion_id', idsMovil) : Promise.resolve({ data: [], error: null }),
+        ])
+        if (baf.error || movil.error) {
+          await liberarPorError()
+          return NextResponse.json({ error: 'No se pudieron verificar los estados de gestión.' }, { status: 500 })
+        }
+
+        const finales = new Set<number>([
+          ...(baf.data ?? []).filter(g => [1, 2].includes(Number(g.estado_baf_id))).map(g => Number(g.producto_operacion_id)),
+          ...(movil.data ?? []).filter(g => [23, 26].includes(Number(g.estado_porta_id))).map(g => Number(g.producto_operacion_id)),
+        ])
+        const disponibles = (productos ?? []).filter(p =>
+          ['BAF', 'PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto) &&
+          (!finales.has(Number(p.id)) || p.responsable_id === user.id)
         )
-        // Distintos productos de la misma operación pueden tener Responsables
-        // diferentes. Solo impedir la toma si TODOS son ajenos.
-        // La ficha y el endpoint de guardado controlan cada producto por separado.
-        if (ajenos.length === (productos ?? []).length) {
+        if (!disponibles.length) {
           await liberarPorError()
           return NextResponse.json(
-            { error: 'No tenés productos asignados o disponibles para gestionar en esta venta.' },
+            { error: 'No tenés productos disponibles para gestionar en esta venta.' },
             { status: 409 }
           )
         }
 
-        const sinAsignar = (productos ?? []).filter((p: any) => !p.responsable_id)
+        // No reasignar productos ajenos ni productos finalizados sin Responsable.
+        const sinAsignar = disponibles.filter(p => !p.responsable_id && !finales.has(Number(p.id)))
         if (sinAsignar.length > 0) {
           const ids = sinAsignar.map((p: any) => Number(p.id))
           const ahora = new Date().toISOString()
