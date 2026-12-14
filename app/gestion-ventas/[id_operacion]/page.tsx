@@ -1407,6 +1407,9 @@ export default async function DetalleVentaPage({
                   const historialBboo = (transferenciasBboo.data ?? []).filter(t => Number(t.producto_operacion_id) === productoId)
                   const bbooActual = gestion?.bboo_id ?? null
                   const puedeTransferirBboo = !esBaf && !bloqueoImpideTransferencia && Boolean(bbooActual) && (['ADMIN','SUPERVISOR'].includes(String(profile.rol)) || (profile.rol === 'BBOO' && bbooActual === user.id)) && ![1,5,19,21].includes(Number(gestion?.estado_bboo_id))
+                  const estadoComercialFinal = esBaf
+                    ? [1, 2].includes(Number(gestion?.estado_baf_id))
+                    : [23, 26].includes(Number(gestion?.estado_porta_id))
                   const puedeEditarProducto =
                     puedeEditar &&
                     habilitado &&
@@ -1414,8 +1417,7 @@ export default async function DetalleVentaPage({
                     (profile.rol !== 'BBOO' || !bbooActual || bbooActual === user.id) &&
                     (
                       profile.rol !== 'VENDEDOR' ||
-                      !responsableActual ||
-                      responsableActual === user.id
+                      (esVendedorGestor && (!estadoComercialFinal || responsableActual === user.id))
                     )
 
                   const estadoBafProducto = esBaf
@@ -1435,7 +1437,7 @@ export default async function DetalleVentaPage({
                       ['ADMIN', 'SUPERVISOR'].includes(String(profile.rol)) ||
                       (esVendedorGestor && responsableActual === user.id)
                     ) &&
-                    !(esBaf ? estadoBafCerrado : productoVentaValidada)
+                    !(esBaf ? estadoBafCerrado : estadoComercialFinal)
 
                   return (
                     <div key={productoId} className="overflow-hidden rounded-2xl border border-gray-200 dark:border-slate-700 bg-gray-50/40 dark:bg-slate-900/60">
