@@ -1497,8 +1497,8 @@ function construirRegistroBaf(
       esFwa
         ? null
         : fechaGestionHistorica(
-            row.getCell(16).value, row.getCell(2).value,
-            normalizar(estadoOriginal) === 'CARGADO',
+            // En BAF la marca temporal no acredita la carga en Claro.
+            row.getCell(16).value, null, false,
             'fecha_gestion', advertencias
           ),
 
@@ -2661,6 +2661,14 @@ function erroresComercialesHistoricos(p) {
   }
   if (p.tipo_producto === 'BAF' && estado === 'CARGADO') {
     exigir('sds'); exigir('orden_trabajo'); exigir('fecha_gestion')
+    // fechaIso genera UTC canónico. El viaje de ida y vuelta detecta días imposibles.
+    if (p.fecha_gestion) {
+      const fecha = new Date(p.fecha_gestion)
+      if (!Number.isFinite(fecha.getTime()) || fecha.toISOString() !== p.fecha_gestion ||
+          p.advertencias?.includes('FECHA_RECUPERADA_MARCA_TEMPORAL:fecha_gestion')) {
+        errores.push('FECHA_HISTORICA_INVALIDA:fecha_gestion')
+      }
+    }
   }
   if (p.tipo_producto === 'FWA' && ['CARGADO', 'FWA CARGADO'].includes(estado)) {
     exigir('sds'); exigir('fecha_carga_stl'); exigir('estado_bboo_id')
