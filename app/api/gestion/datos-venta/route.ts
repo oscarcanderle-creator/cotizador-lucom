@@ -1,4 +1,4 @@
-import { validarEdicionMovil } from '@/lib/validarEdicionMovil'
+import { validarEdicionMovil, validarPlan, segmentoContratado, columnasPlan } from '@/lib/validarEdicionMovil'
 import { esCampoMovil } from '@/lib/camposMovil'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '../../../../utils/supabase/admin'
@@ -88,7 +88,28 @@ export async function GET(request: Request) {
     for (const r of [cliente, domicilio, productos, baf, movil, catalogo])
       if ((r as any).error) throw (r as any).error
 
+    // El contrato puede apuntar a una referencia técnica o inactiva.
+    const moviles = c.productos.filter((p: any) => ['PORTA','LINEA_NUEVA','FWA'].includes(norm(p.tipo_producto)))
+    const referencias = moviles.map((p: any) => p.producto_id).filter(Boolean)
+    const [originales, planes] = await Promise.all([
+      referencias.length ? c.admin.from('productos').select('id,negocio,origen').in('id', referencias) : { data: [], error: null },
+      moviles.length ? c.admin.from('catalogo_planes_porta').select(columnasPlan) : { data: [], error: null },
+    ])
+    if (originales.error) throw originales.error
+    if (planes.error) throw planes.error
+    const porPlan = new Map<number, any>(planes.data.map((p: any) => [Number(p.id), p]))
+    const opciones = moviles.map((contrato: any) => {
+      const original = originales.data.find((p: any) => Number(p.id) === Number(contrato.producto_id))
+      const segmento = segmentoContratado(original)
+      const detalle = movil.data.find((d: any) => Number(d.producto_operacion_id) === Number(contrato.id))
+      const ids = catalogo.data.filter((p: any) =>
+        !validarPlan(contrato, detalle?.es_fwa === true, segmento, p, porPlan.get(Number(p.catalogo_plan_id)))
+      ).map((p: any) => Number(p.id))
+      return [contrato.id, { segmento, origen: txt(contrato.origen_snapshot) || original?.origen, ids }]
+    })
+
     return NextResponse.json({
+      opciones: Object.fromEntries(opciones),
       cliente: cliente.data,
       domicilio: domicilio.data,
       productos: productos.data ?? [],
@@ -221,7 +242,7 @@ export async function POST(request: Request) {
         await actualizar('operacion_producto_baf', 'producto_operacion_id', pid,
           ['modalidad_plan','tv','cantidad_decos','horario_contacto'], x.detalle, pid)
 
-      if (tipo === 'PORTA' || tipo === 'LINEA_NUEVA') {
+      if (tipo === 'PORTA' || tipo === 'LINEA_NUEVA' || tipo === 'FWA') {
         await actualizar('operacion_producto_movil', 'producto_operacion_id', pid,
           ['numero_linea','nim','compania_actual','modalidad_actual','tipo_sim','linea_titular','forma_pago_modem','cuotas_modem'], x.detalle, pid)
       }

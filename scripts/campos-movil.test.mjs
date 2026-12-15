@@ -77,10 +77,14 @@ function entorno(tipo = 'PORTA', fwa = false) {
     origen: 'MOVISTAR', plan: fwa ? 'FWA 5G 400G' : '7GB',
   }
   const plan = { negocio: 'MASIVO', activo: true, disponible_porta: true, disponible_linea_nueva: true }
+  const original = { id: 2, origen: 'TUENTI', negocio: 'MASIVO', activo: false }
+  const catalogo = [original, elegido]
+  plan.id = 4
+  detalle.producto_operacion_id = 1
   const solicitud = { estado: 'PENDIENTE' }
   const filas = {
     profiles: { rol: 'ADMIN', activo: true }, operaciones: { cliente_id: 6, domicilio_id: 7 },
-    clientes: {}, domicilios: {}, operacion_productos: [contrato], operacion_producto_movil: detalle,
+    operacion_producto_baf: [], clientes: {}, domicilios: {}, operacion_productos: [contrato], operacion_producto_movil: detalle,
     solicitudes_correccion_venta: solicitud, catalogo_planes_porta: plan,
     catalogo_modems_fwa: { max_cuotas_factura: 12 },
   }
@@ -93,10 +97,14 @@ function entorno(tipo = 'PORTA', fwa = false) {
       return {
         select(valor) { columnas = valor; return this },
         eq(k, v) { filtros[k] = v; return this },
+        in(k, ids) { filtros.lista = ids; return this },
         order() { return this }, limit() { return this },
         get data() {
-          const fila = tabla !== 'productos' ? filas[tabla] : filtros.id === 2
-            ? { origen: 'TUENTI', negocio: 'MASIVO', activo: false } : elegido
+          let fila = filas[tabla]
+          if (tabla === 'productos') fila = filtros.id ? catalogo.find(p => p.id === filtros.id)
+            : catalogo.filter(p => filtros.lista ? filtros.lista.includes(p.id) : p.activo)
+          if (tabla === 'catalogo_planes_porta' && !filtros.id) fila = [plan, { ...plan, id:8, negocio:'PYME' }]
+          if (tabla === 'operacion_producto_movil' && filtros.lista) fila = [detalle]
           if (!fila || (filtros.activo && fila.activo === false)) return null
           const proyectar = f => columnas === '*' ? f :
             Object.fromEntries(columnas.split(',').map(k => [k.trim(), f[k.trim()]]))
@@ -117,7 +125,7 @@ function entorno(tipo = 'PORTA', fwa = false) {
     dependencias[prefijo + 'utils/supabase/admin'] = { createAdminClient: () => admin }
     dependencias[prefijo + 'utils/supabase/server'] = { createClient: () => admin }
   }
-  const { POST } = cargar('app/api/gestion/datos-venta/route.ts', dependencias)
+  const { GET, POST } = cargar('app/api/gestion/datos-venta/route.ts', dependencias)
   const { PATCH } = cargar('app/api/correcciones-venta/route.ts', dependencias)
   const req = body => ({ json: async () => ({ operacion_id: 'venta', sesion_token: 'token', ...body }) })
   const editar = (detalle, producto_id = 2, cliente = {}) =>
@@ -126,7 +134,12 @@ function entorno(tipo = 'PORTA', fwa = false) {
     solicitud.campo_referido = 'movil.1.' + campo
     return PATCH(req({ solicitud_id: 1, accion: 'RESOLVER', valor_nuevo }))
   }
-  return { editar, corregir, escrituras, contrato, detalle, elegido, plan, filas }
+  const leer = async () => {
+    const r = await GET({ url: 'http://localhost/api/gestion/datos-venta?operacion_id=venta&sesion_token=token' })
+    assert.equal(r.status, 200)
+    return r.json()
+  }
+  return { leer, original, catalogo, editar, corregir, escrituras, contrato, detalle, elegido, plan, filas }
 }
 
 test('Ambas APIs usan el origen del catálogo inactivo si falta el snapshot y auditan el cambio', async () => {
@@ -198,4 +211,69 @@ test('FWA exige SIMCARD y aplica los límites de pago del módem antes de escrib
   }
   assert.deepEqual(e.escrituras, [])
   assert.equal((await e.editar({ forma_pago_modem: 'CONTRA_FACTURA', cuotas_modem: 12 })).status, 200)
+})
+
+import { cambiosVenta, verificarGuardado } from '../lib/correccionVenta.ts'
+
+test('Histórica con producto inactivo y 7GB repetidos conserva la opción del segmento correcto', async () => {
+  const e = entorno()
+  e.original.negocio = ' masivo '
+  const pyme = { ...e.elegido, id: 8, negocio: 'PYME', catalogo_plan_id: 8 }
+  e.catalogo.unshift(pyme, { ...e.elegido, id: 9, catalogo_plan_id: null })
+  const ficha = await e.leer()
+  assert.equal(ficha.catalogo[0].plan, '7GB')
+  assert.equal(ficha.opciones[1].segmento, 'MASIVO')
+  assert.deepEqual(ficha.opciones[1].ids, [3])
+  e.plan.solo_linea_nueva = true
+  assert.deepEqual((await e.leer()).opciones[1].ids, [])
+  assert.equal((await e.editar({ compania_actual:'MOVISTAR' },3)).status,400)
+  assert.deepEqual(e.escrituras, [])
+})
+
+test('Distingue segmento incompatible, indeterminado y vinculación inválida antes de escribir', async () => {
+  const e = entorno()
+  const intentar = async patron => {
+    const r = await e.editar({ compania_actual: 'MOVISTAR' }, 3, { nombre:'Cambio' })
+    assert.equal(r.status,400)
+    assert.match((await r.json()).error,patron)
+    assert.deepEqual(e.escrituras,[])
+  }
+  e.original.negocio = 'PYME'
+  await intentar(/incompatible/)
+  e.elegido.catalogo_plan_id = null
+  await intentar(/vinculación/)
+  e.original.negocio = null
+  await intentar(/determinar/)
+  assert.equal((await e.editar({ modalidad_actual:'POS' })).status,200)
+})
+
+test('Borrador histórico, rechazo, relectura, auditoría y reapertura sin cambios pendientes', async () => {
+  const e = entorno()
+  e.elegido.precio_cliente = 400
+  e.filas.clientes.nombre = ' Original '
+  const base = await e.leer()
+  const edicion = structuredClone(base)
+  assert.equal(cambiosVenta(base, edicion), null)
+  edicion.movil[0].modalidad_actual = 'POS'
+  edicion.movil[0].compania_actual = 'MOVISTAR'
+  const intento = cambiosVenta(base, edicion)
+  assert.equal((await e.editar(intento.productos[0].detalle)).status,400)
+  assert.deepEqual(e.escrituras,[])
+  assert.equal(verificarGuardado(intento, await e.leer()),false)
+  edicion.productos[0].producto_id = 3
+  const cambios = cambiosVenta(base, edicion)
+  assert.deepEqual(cambios.cliente,{})
+  const x = cambios.productos[0]
+  assert.equal((await e.editar(x.detalle,x.producto_id)).status,200)
+  const auditados = []
+  for (const [tabla,datos] of e.escrituras) {
+    if (tabla === 'historial_correcciones_venta') auditados.push(datos.campo)
+    else Object.assign(tabla === 'operacion_productos' ? e.contrato : e.detalle, datos)
+  }
+  for (const campo of ['compania_actual','modalidad_actual','producto_id','plan_snapshot']) assert.ok(auditados.includes(campo))
+  const ficha = await e.leer()
+  assert.equal(verificarGuardado(cambios,ficha),true)
+  assert.equal(ficha.productos[0].precio_cliente_snapshot,400)
+  assert.equal(ficha.productos[0].plan_snapshot,'7GB')
+  assert.equal(cambiosVenta(ficha,await e.leer()),null)
 })
