@@ -1,5 +1,6 @@
 'use client'
 
+import { lineaNueva, opcionesPorta } from '@/lib/camposMovil'
 import { FormEvent, useMemo, useRef, useState, useTransition } from 'react'
 import AppHeader from '../../components/AppHeader'
 
@@ -13,7 +14,7 @@ type DomicilioBuscado = { id:number; calle_nro:string|null; piso:string|null; dp
 type OperacionBuscada = { domicilio_venta?:DomicilioBuscado|null; estado_historico?:string|null; id_operacion:string; fecha_hora:string|null; vendedor:string|null; origen_dato:string|null; operacion_productos?:Array<{id:number;tipo_producto:string|null;producto_snapshot:string|null;plan_snapshot:string|null;gestion_producto_baf?:({estado_claro:string|null;motivo_estado?:string|null;estados_baf?:{nombre:string|null}|null})|Array<{estado_claro:string|null;motivo_estado?:string|null;estados_baf?:{nombre:string|null}|null}>;gestion_producto_movil?:Array<{estados_porta?:{nombre:string|null}|null;estados_bboo?:{nombre:string|null}|null}>}> }
 
 
-const companias=['PERSONAL','MOVISTAR','TUENTI']
+const companias=opcionesPorta.compania_actual
 const tiposDocumento=['DNI','CUIT','LC','LE']
 const inputClass='w-full min-h-11 border border-gray-300 dark:border-slate-600 rounded-xl px-3 py-2.5 text-base sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100'
 
@@ -515,6 +516,10 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
       </div>
      )}
     </>:<><div className={`grid sm:grid-cols-2 ${s.tipo==='PORTA'?'lg:grid-cols-6':'lg:grid-cols-5'} gap-2.5`}>
+     {s.tipo==='LINEA_NUEVA' && <>
+      <label>Compañía actual<input className={inputClass} value={lineaNueva.compania_actual} readOnly /></label>
+      <label>PRE / POS<input className={inputClass} value={lineaNueva.modalidad_actual} readOnly /></label>
+     </>}
      {s.tipo==='PORTA'&&<Selector
       label="Compañía actual"
       name={`nuevo_compania_${i}`}
@@ -526,7 +531,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
      {s.tipo==='PORTA'&&<Selector
       label="PRE / POS"
       name={`nuevo_modalidad_actual_${i}`}
-      opciones={opts(['POS','PRE'])}
+      opciones={opts(opcionesPorta.modalidad_actual)}
       required
      />}
      {s.tipo==='PORTA'&&<div className="sm:col-span-2">

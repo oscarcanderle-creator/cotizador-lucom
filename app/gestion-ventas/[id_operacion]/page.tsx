@@ -1,3 +1,4 @@
+import { lineaNueva } from '@/lib/camposMovil'
 import GestionConsultaForm from '../consulta/[id]/GestionConsultaForm'
 import { notFound, redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -1528,8 +1529,8 @@ export default async function DetalleVentaPage({
                             <>
                               <Campo label="NIM / Línea" value={detalle?.nim || detalle?.numero_linea} />
                               {producto.tipo_producto==='PORTA' && <Campo label="Línea Titular" value={detalle?.linea_titular === true ? 'SI' : 'NO'} />}
-                              <Campo label="Compañía actual" value={detalle?.compania_actual} />
-                              <Campo label="PRE / POS" value={detalle?.modalidad_actual} />
+                              <Campo label="Compañía actual" value={producto.tipo_producto === 'LINEA_NUEVA' ? lineaNueva.compania_actual : detalle?.compania_actual} />
+                              <Campo label="PRE / POS" value={producto.tipo_producto === 'LINEA_NUEVA' ? lineaNueva.modalidad_actual : detalle?.modalidad_actual} />
                               <Campo label="Tipo SIM" value={detalle?.tipo_sim} />
                             </>
                           )}
@@ -2290,11 +2291,11 @@ export default async function DetalleVentaPage({
                 />
                 <Campo
                   label="Compañía actual"
-                  value={porta?.compania_actual}
+                  value={porta?.es_linea_nueva ? lineaNueva.compania_actual : porta?.compania_actual}
                 />
                 <Campo
                   label="PRE / POS"
-                  value={porta?.prepago_pospago}
+                  value={porta?.es_linea_nueva ? lineaNueva.modalidad_actual : porta?.prepago_pospago}
                 />
                 <Campo
                   label="Línea Nueva"

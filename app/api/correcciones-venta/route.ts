@@ -1,3 +1,4 @@
+import { esCampoMovil, validarCamposMovil } from '@/lib/camposMovil'
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "../../../utils/supabase/server"
 import { createAdminClient } from "../../../utils/supabase/admin"
@@ -204,8 +205,10 @@ export async function GET(req: NextRequest) {
         const m: any = Array.isArray(x.movil) ? x.movil[0] : x.movil
         agregar(`movil.${x.id}.numero_linea`, `${prefijo} — Número de línea`, m?.numero_linea)
         agregar(`movil.${x.id}.nim`, `${prefijo} — NIM`, m?.nim)
-        agregar(`movil.${x.id}.compania_actual`, `${prefijo} — Compañía actual`, m?.compania_actual)
-        agregar(`movil.${x.id}.modalidad_actual`, `${prefijo} — Modalidad actual`, m?.modalidad_actual)
+        if (tipo === "PORTA") {
+          agregar(`movil.${x.id}.compania_actual`, `${prefijo} — Compañía actual`, m?.compania_actual)
+          agregar(`movil.${x.id}.modalidad_actual`, `${prefijo} — PRE / POS`, m?.modalidad_actual)
+        }
         agregar(`movil.${x.id}.tipo_sim`, `${prefijo} — Tipo SIM`, m?.tipo_sim)
       }
     }
@@ -305,9 +308,13 @@ export async function PATCH(req: NextRequest) {
       const [grupo,idTxt,col]=partes; productoId=Number(idTxt)
       const permitidos:Record<string,string[]>={baf:["modalidad_plan","tv","cantidad_decos","horario_contacto"],movil:["numero_linea","nim","compania_actual","modalidad_actual","tipo_sim"]}
       if (!productoId || !permitidos[grupo]?.includes(col)) return NextResponse.json({ error:"Ese campo todavía no está habilitado para edición directa." },{status:400})
-      const { data: prod, error: prodError } = await ctx.admin.from("operacion_productos").select("id").eq("id",productoId).eq("operacion_id",operacionId).eq("activo",true).maybeSingle()
+      const { data: prod, error: prodError } = await ctx.admin.from("operacion_productos").select("id,tipo_producto,origen_snapshot").eq("id",productoId).eq("operacion_id",operacionId).eq("activo",true).maybeSingle()
       if (prodError) throw prodError
       if (!prod) return NextResponse.json({ error:"El producto no pertenece a esta venta." },{status:403})
+      if (grupo === "movil" && esCampoMovil(col)) {
+        const mensaje = validarCamposMovil(prod.tipo_producto, {}, { [col]: valorNuevo }, prod.origen_snapshot)
+        if (mensaje) return NextResponse.json({ error: mensaje }, { status: 400 })
+      }
       tabla=grupo === "baf" ? "operacion_producto_baf" : "operacion_producto_movil"; columna=col; filtroColumna="producto_operacion_id"; filtroValor=productoId
     }
 
