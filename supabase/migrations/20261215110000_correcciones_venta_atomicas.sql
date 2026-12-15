@@ -22,6 +22,8 @@ declare
   campo text;
   cantidad integer := 0;
   producto bigint;
+  afectadas text[] := array[venta];
+  registradas bigint;
 begin
   if cambios = '{}' then return 0; end if;
   if jsonb_typeof(cambios) is distinct from 'object' then raise exception 'Cambios inválidos'; end if;
@@ -127,13 +129,37 @@ begin
         updated_by = actor
       where id = identificador returning to_jsonb(t) into strict despues;
   end case;
-  for campo in select jsonb_object_keys(cambios) order by 1 loop
+  -- La fila maestra ya está bloqueada FOR UPDATE. Las FK impiden nuevas
+  -- referencias concurrentes y FOR SHARE estabiliza las vinculaciones actuales.
+  if destino in ('clientes','domicilios') then
+    afectadas := array(
+      select o.id_operacion from public.operaciones o
+      where (destino='clientes' and o.cliente_id=identificador)
+         or (destino='domicilios' and o.domicilio_id=identificador)
+      order by o.id_operacion for share
+    );
+    if not (venta = any(afectadas)) then raise exception 'Falta la operación de origen'; end if;
+  end if;
+  -- Un trigger no debe alterar silenciosamente otro campo editable.
+  foreach campo in array permitidos loop
+    if not cambios ? campo and antes->campo is distinct from despues->campo then
+      raise exception 'Modificación no solicitada en %.%', destino, campo;
+    end if;
+    if cambios ? campo and antes->campo = despues->campo
+      and coalesce(antes->>campo,'') <> coalesce(cambios->>campo,'') then
+      raise exception 'No se aplicó la corrección en %.%', destino, campo;
+    end if;
     if antes->campo is distinct from despues->campo then
       insert into public.historial_correcciones_venta
         (operacion_id,producto_operacion_id,solicitud_id,tabla_origen,campo,
          valor_anterior,valor_nuevo,modificado_por,modificado_por_nombre,motivo)
-      values (venta,producto,solicitud,destino,campo,antes->>campo,despues->>campo,actor,nombre_actor,motivo_actor);
-      if not found then raise exception 'No se pudo registrar el historial'; end if;
+      select id_venta,producto,solicitud,destino,campo,antes->>campo,despues->>campo,actor,nombre_actor,
+        case when destino in ('clientes','domicilios')
+          then concat_ws(' · ', 'Operación de origen ' || venta, motivo_actor)
+          else motivo_actor end
+      from unnest(afectadas) as ventas(id_venta);
+      get diagnostics registradas = row_count;
+      if registradas <> cardinality(afectadas) then raise exception 'No se pudo registrar el historial completo'; end if;
       cantidad := cantidad + 1;
     end if;
   end loop;
@@ -243,9 +269,22 @@ begin
         'plan_snapshot',elegido.plan,'precio_lista_snapshot',elegido.precio_lista,'descuento_snapshot',elegido.descuento_normal,
         'precio_cliente_snapshot',elegido.precio_cliente,'beneficios_snapshot',elegido.beneficios),null);
   end if;
-  return cantidad + correccion_privada.aplicar(venta,solicitud,actor,nombre_actor,motivo_actor,
+  cantidad := cantidad + correccion_privada.aplicar(venta,solicitud,actor,nombre_actor,motivo_actor,
     case when tipo='BAF' then 'operacion_producto_baf' else 'operacion_producto_movil' end,
     contrato.id,detalle,item->'esperados');
+
+  -- Sólo controlar los campos que se corrigen, sin recalificar otras ventas.
+  if tipo='BAF' and detalle ?| array['tv','cantidad_decos'] and exists (
+    select 1 from public.operacion_producto_baf b where b.producto_operacion_id=contrato.id
+      and (b.cantidad_decos is null or b.cantidad_decos not between 0 and 2
+        or (b.tv is not true and b.cantidad_decos<>0))
+  ) then raise exception 'Decos adicionales inválidos para la opción de TV'; end if;
+  if tipo='PORTA' and detalle ? 'nim' and nuevo.nim is distinct from movil.nim
+     and coalesce(btrim(nuevo.nim),'') !~ '^[1-46-9][0-9]{9}$' then
+    raise exception 'El NIM debe tener diez dígitos y no comenzar con 0 ni 5';
+  end if;
+  if tipo<>'PORTA' and detalle ? 'linea_titular' then raise exception 'Línea titular exclusiva de PORTA'; end if;
+  return cantidad;
 end $$;
 
 -- La solicitud almacenada, nunca el cuerpo del PATCH, determina el destino.
@@ -339,7 +378,9 @@ begin
     if datos - array['cliente','domicilio','productos','esperados'] <> '{}' then raise exception 'Destino no permitido'; end if;
     motivo_actor := 'Corrección directa por ' || case when perfil.rol='VENDEDOR' then 'Vendedor Gestor' else perfil.rol::text end;
   end if;
-  select * into strict op from public.operaciones where id_operacion=venta for update;
+  -- FOR SHARE permite que dos ventas del mismo cliente se auditen mutuamente
+  -- sin invertir bloqueos. La clave VENTA serializa los cambios de la propia venta.
+  select * into strict op from public.operaciones where id_operacion=venta for share;
   if solicitud is not null then
     select * into strict s from public.solicitudes_correccion_venta where id=solicitud and operacion_id=venta for update;
     if s.estado is distinct from 'PENDIENTE' then raise sqlstate 'PT409' using message='Solicitud ya procesada'; end if;
@@ -374,6 +415,9 @@ begin
   if cambios ? 'domicilio' and cambios->'domicilio' <> '{}' then
     if solicitud is null and (cambios#>>'{esperados,domicilio,id}')::bigint is distinct from op.domicilio_id then
       raise sqlstate 'PT409' using message='Cambió el domicilio'; end if;
+    -- Las FK de operaciones son independientes. Verificar también el vínculo entre ambas.
+    perform 1 from public.domicilios where id=op.domicilio_id and cliente_id=op.cliente_id for update;
+    if not found then raise sqlstate 'PT409' using message='El domicilio no corresponde al cliente de la venta'; end if;
     cantidad := cantidad + correccion_privada.aplicar(venta,solicitud,actor_id,nombre_actor,motivo_actor,
       'domicilios',op.domicilio_id,cambios->'domicilio',cambios#>'{esperados,domicilio}');
   end if;
@@ -384,6 +428,22 @@ begin
       then raise exception 'Campo de producto inválido'; end if;
     cantidad := cantidad + correccion_privada.producto(venta,solicitud,actor_id,nombre_actor,motivo_actor,item);
   end loop;
+  -- Evaluar el conjunto final para permitir intercambiar la titular en un solo envío.
+  if exists (select from jsonb_array_elements(cambios->'productos') x where x->'detalle' ? 'linea_titular')
+     and (select count(*) from public.operacion_productos p join public.operacion_producto_movil m
+          on m.producto_operacion_id=p.id where p.operacion_id=venta and p.activo
+          and p.tipo_producto='PORTA' and m.linea_titular) <> 1 then
+    raise exception 'Debe haber exactamente una línea titular';
+  end if;
+  if exists (select from jsonb_array_elements(cambios->'productos') x
+    join public.operacion_productos p on p.id=(x->>'id')::bigint and p.tipo_producto='PORTA'
+    join public.operacion_producto_movil m on p.id=m.producto_operacion_id
+    join public.operacion_productos otra on otra.operacion_id=p.operacion_id and otra.activo
+      and otra.id<>p.id and otra.tipo_producto='PORTA'
+    join public.operacion_producto_movil otro on otro.producto_operacion_id=otra.id
+    where x->'detalle' ? 'nim' and btrim(m.nim)=btrim(otro.nim)) then
+    raise exception 'NIM repetido en la operación';
+  end if;
   if not rechazar and cantidad=0 then raise sqlstate 'PT409' using message='No hay cambios efectivos'; end if;
   if solicitud is not null then
     update public.solicitudes_correccion_venta set
@@ -414,6 +474,20 @@ begin
   return correccion_privada.procesar(p_operacion_id,p_clave,null,p_solicitud_id,p_datos);
 end $$;
 revoke all on all functions in schema correccion_privada from public, anon, authenticated;
-revoke all on function public.corregir_datos_venta(text,uuid,uuid,jsonb),public.resolver_correccion_venta(text,uuid,bigint,jsonb) from public, anon;
+revoke all on function public.corregir_datos_venta(text,uuid,uuid,jsonb),public.resolver_correccion_venta(text,uuid,bigint,jsonb) from public, anon, service_role;
 grant execute on function public.corregir_datos_venta(text,uuid,uuid,jsonb),public.resolver_correccion_venta(text,uuid,bigint,jsonb) to authenticated;
+-- Los REVOKE directos no eliminan concesiones heredadas de otros roles.
+-- Si el entorno no queda aislado, abortar toda la instalación.
+do $verificar$
+begin
+  if has_function_privilege('anon','public.corregir_datos_venta(text,uuid,uuid,jsonb)','EXECUTE')
+    or has_function_privilege('anon','public.resolver_correccion_venta(text,uuid,bigint,jsonb)','EXECUTE')
+    or exists (select from pg_roles r where r.rolname in ('anon','authenticated') and (
+      has_schema_privilege(r.oid,'correccion_privada','USAGE,CREATE')
+      or has_table_privilege(r.oid,'correccion_privada.intentos','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      or exists (select from pg_proc f where f.pronamespace='correccion_privada'::regnamespace
+        and has_function_privilege(r.oid,f.oid,'EXECUTE'))))
+  then raise exception 'Privilegios efectivos incompatibles con el aislamiento de las correcciones'; end if;
+end
+$verificar$;
 commit;

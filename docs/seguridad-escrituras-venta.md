@@ -1,0 +1,28 @@
+# Propuesta independiente de seguridad de escrituras en PGL
+
+Sin cambios en permisos existentes. Revisión estática del repositorio y del diagnóstico aportado. Quedan fuera de la evidencia las credenciales efectivas de cada instalación, integraciones externas, tareas programadas y funciones que el diagnóstico no exportó.
+
+## Inventario y dependencias
+
+| Vía | Acceso y dependencia | Efecto sobre la auditoría |
+|---|---|---|
+| Alta desde app/ventas/page.tsx, líneas 89, 164–169 y 408 | Acción de servidor con createAdminClient de utils/supabase/admin.ts y SUPABASE_SECRET_KEY. Busca por documento, inserta o actualiza clientes, crea domicilio y operación y puede eliminar la operación como compensación. | Una actualización de cliente existente afecta ventas anteriores fuera de las RPC de corrección. Las llamadas separadas pueden dejar ese cambio o un domicilio si falla el alta. Quitar permisos a authenticated no evita esta vía privilegiada. |
+| Edición desde app/api/gestion/datos-venta/route.ts y resolución desde app/api/correcciones-venta/route.ts | lib/rpcCorreccionVenta.ts invoca las entradas con identidad autenticada. El procesamiento privado aplica la autorización y actualiza clientes o domicilios. La solicitud también permite corregir origen_dato de operaciones. | Ambas registran cambios por campo. La consulta del panel filtra historial por operacion_id. Mantener EXECUTE de authenticated y la lectura requerida por el servidor. |
+| Gestión y transferencias | guardar_gestion_producto_atomica y transferir_gestion_producto trabajan con productos, gestión y bloqueos. | No se detectó dependencia de UPDATE directo de estas tres tablas para el guardado habitual. Mantener la coordinación VENTA. |
+| scripts/migracion-historica/importar.mjs | importar_operacion_historica reutiliza o inserta clientes y crea domicilios y operaciones. revertir_lote_migracion_historica puede borrar filas. El archivo 20261005_migracion_historica_permisos.sql reserva ambas para service_role. Verificar sus ACL instaladas antes de intervenir. | Auditoría de lote distinta de la corrección. Las definiciones históricas sucesivas sustituyen la misma función. El detector de rollback hace lecturas. |
+| scripts/migracion-historica/ensayo-limpieza.sql y limpieza-definitiva.sql | DELETE dinámico mediante sesión SQL con permisos sobre las tablas, con reversión o confirmación según el script. | El borrado de operaciones elimina su historial por FK CASCADE. No ejecutar como prueba. |
+| Cliente Supabase o SQL directo | Las políticas permiten a usuarios autenticados insertar y bajo condiciones actualizar. No se identificaron otras llamadas directas de escritura de la aplicación sobre estas tablas en la búsqueda por literales y destinos dinámicos revisados. | Un cliente autorizado por RLS puede omitir la API, sus bloqueos y la auditoría. Ninguno de los seis disparadores informados audita estas tres tablas. |
+
+## Riesgos efectivos
+
+Las tres tablas tienen RLS activa sin FORCE y ACL arwdDxtm para anon, authenticated y service_role. No hay política de filas para anon en ellas. Para authenticated, clientes y domicilios permiten altas y edición por supervisor, administrador o titular de una operación vinculada. Basta una vinculación propia para afectar una ficha compartida. Operaciones permite alta con usuario propio y edición propia o supervisada. La lectura adicional del vendedor gestor no concede por sí sola escritura. Las FK independientes no comprueban pertenencia entre cliente y domicilio. Las políticas tampoco exigen motivo, sesión de gestión ni control de versiones.
+
+TRUNCATE es un privilegio de tabla ajeno a RLS. La ACL lo concede aunque no haya política DELETE. Las FK pueden impedir truncar una tabla aislada. El privilegio por sí solo no demuestra que exista una ruta HTTP para ejecutarlo. Revisar también REFERENCES, TRIGGER y MAINTAIN. Las ACL predeterminadas de postgres y supabase_admin en public reproducen permisos amplios en objetos futuros. El propietario y roles con BYPASSRLS requieren controles propios.
+
+## Plan propuesto para aprobación separada
+
+1. Inventariar en una copia aislada privilegios efectivos y heredados, funciones SECURITY DEFINER, esquemas expuestos, tareas y consumidores externos. Confirmar propietarios, claves administrativas y responsables. Medir llamadas por rol sin registrar documentos, valores ni tokens.
+2. Retirar primero TRUNCATE y privilegios de DDL o mantenimiento innecesarios a roles de API, empezando por anon y authenticated. Revisar service_role por separado. Reservar mantenimiento para un rol operativo controlado. Revisar concesiones predeterminadas por propietario y ámbito sin afectar auth ni otras aplicaciones. Verificar con has_table_privilege y pruebas negativas en una base desechable.
+3. Llevar el alta a una transacción que incluya reutilización de cliente, domicilio, operación y auditoría de cambios sobre fichas previas. Definir trazabilidad de importaciones, compensaciones y borrados antes de retirar accesos. Proteger historial contra alteraciones y prever retención independiente de las cascadas.
+4. Tras comprobar consumidores, restringir UPDATE directo y cambios de vinculaciones. Mantener SELECT y solo los INSERT necesarios. Si quedan escritores externos, evaluar auditoría de fila con actor y origen confiables, evitando duplicar el historial de las RPC. No aceptar una marca de exclusión enviada por el cliente.
+5. Probar alta completa y fallida, gestión habitual, correcciones, transferencias, roles, reintentos e integraciones en preproducción. Registrar las ACL y políticas anteriores para una reversión exacta por objeto. Aplicar cualquier cambio futuro en una migración independiente con aprobación explícita y observación de denegaciones.
