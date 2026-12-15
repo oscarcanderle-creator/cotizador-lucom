@@ -1,4 +1,5 @@
-import { esCampoMovil, validarCamposMovil } from '@/lib/camposMovil'
+import { validarEdicionMovil } from '@/lib/validarEdicionMovil'
+import { esCampoMovil } from '@/lib/camposMovil'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '../../../../utils/supabase/admin'
 import { createClient } from '../../../../utils/supabase/server'
@@ -44,7 +45,7 @@ async function contexto(body: any) {
 
   const { data: productos, error: pe } = await admin
     .from('operacion_productos')
-    .select('id,tipo_producto,producto_id,origen_snapshot')
+    .select('id,tipo_producto,producto_id,origen_snapshot,producto_snapshot,plan_snapshot')
     .eq('operacion_id', operacionId)
     .eq('activo', true)
   if (pe) throw pe
@@ -82,7 +83,7 @@ export async function GET(request: Request) {
       c.admin.from('operacion_productos').select('*').eq('operacion_id', body.operacion_id).eq('activo', true).order('orden'),
       ids.length ? c.admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', ids) : Promise.resolve({ data: [], error: null }),
       ids.length ? c.admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', ids) : Promise.resolve({ data: [], error: null }),
-      c.admin.from('productos').select('id,producto,origen,plan,precio_lista,descuento_normal,precio_cliente,beneficios').eq('activo', true).order('orden'),
+      c.admin.from('productos').select('id,producto,origen,plan,negocio,catalogo_plan_id,precio_lista,descuento_normal,precio_cliente,beneficios').eq('activo', true).order('orden'),
     ])
     for (const r of [cliente, domicilio, productos, baf, movil, catalogo])
       if ((r as any).error) throw (r as any).error
@@ -163,7 +164,7 @@ export async function POST(request: Request) {
       if (cambiaProducto) {
         const { data: cat, error: ce } = await c.admin
           .from('productos')
-          .select('id,producto,origen,plan,precio_lista,descuento_normal,precio_cliente,beneficios')
+          .select('id,producto,origen,plan,negocio,catalogo_plan_id,precio_lista,descuento_normal,precio_cliente,beneficios')
           .eq('id', Number(x.producto_id))
           .eq('activo', true)
           .single()
@@ -171,29 +172,14 @@ export async function POST(request: Request) {
         cambiosPlan.set(Number(x.id), cat)
       }
       const tipo = norm(original.tipo_producto)
-      if (tipo !== 'PORTA' && tipo !== 'LINEA_NUEVA') continue
+      if (!['PORTA', 'LINEA_NUEVA', 'FWA'].includes(tipo)) continue
 
       const { data: anterior, error } = await c.admin.from('operacion_producto_movil')
-        .select('compania_actual,modalidad_actual').eq('producto_operacion_id', original.id).single()
+        .select('compania_actual,modalidad_actual,es_fwa,tipo_sim,forma_pago_modem,cuotas_modem')
+        .eq('producto_operacion_id', original.id).single()
       if (error) throw error
-      const elegido = cambiosPlan.get(Number(x.id))
-      if (tipo === 'PORTA' && elegido && norm(elegido.producto) !== 'PORTABILIDAD')
-        return NextResponse.json({ error: 'El producto debe ser de Portabilidad.' }, { status: 400 })
-
-      let origen = elegido ? elegido.origen : original.origen_snapshot
-      if (tipo === 'PORTA' && !elegido && !origen && original.producto_id) {
-        const { data: producto, error: errorCatalogo } = await c.admin.from('productos')
-          .select('origen').eq('id', original.producto_id).maybeSingle()
-        if (errorCatalogo) throw errorCatalogo
-        origen = producto?.origen
-      }
-      const mensaje = validarCamposMovil(tipo, anterior, x.detalle ?? {}, origen, cambiaProducto)
+      const mensaje = await validarEdicionMovil(c.admin, original, anterior, x.detalle ?? {}, cambiosPlan.get(Number(x.id)))
       if (mensaje) return NextResponse.json({ error: mensaje }, { status: 400 })
-      // Los fijos históricos son de presentación. No reescribirlos al editar otros campos.
-      if (tipo === 'LINEA_NUEVA' && x.detalle) {
-        delete x.detalle.compania_actual
-        delete x.detalle.modalidad_actual
-      }
     }
 
     await actualizar('clientes', 'id', c.operacion.cliente_id,
@@ -236,34 +222,6 @@ export async function POST(request: Request) {
           ['modalidad_plan','tv','cantidad_decos','horario_contacto'], x.detalle, pid)
 
       if (tipo === 'PORTA' || tipo === 'LINEA_NUEVA') {
-        const { data: productoSim, error: errorProductoSim } = tipo === 'LINEA_NUEVA' && (x.producto_id || original.producto_id)
-          ? await c.admin
-          .from('productos')
-          .select('producto,plan')
-          .eq('id', Number(x.producto_id || original.producto_id))
-          .single()
-          : { data: null, error: null }
-        if (errorProductoSim) throw errorProductoSim
-
-        const textoPlan = norm(
-          `${productoSim?.producto ?? ''} ${productoSim?.plan ?? ''}`
-        )
-        const esFwa =
-          tipo === 'LINEA_NUEVA' &&
-          textoPlan.includes('FWA') &&
-          textoPlan.includes('5G') &&
-          /400\s*G/.test(textoPlan)
-
-        const tipoSim = esFwa ? 'SIMCARD' : norm(x.detalle?.tipo_sim)
-
-        if (tipoSim && !['SIMCARD', 'ESIM'].includes(tipoSim)) {
-          throw new Error('Tipo de SIM inválido. Debe ser SIMCARD o ESIM.')
-        }
-
-        if (x.detalle && (esFwa || 'tipo_sim' in x.detalle)) {
-          x.detalle.tipo_sim = tipoSim || null
-        }
-
         await actualizar('operacion_producto_movil', 'producto_operacion_id', pid,
           ['numero_linea','nim','compania_actual','modalidad_actual','tipo_sim','linea_titular','forma_pago_modem','cuotas_modem'], x.detalle, pid)
       }

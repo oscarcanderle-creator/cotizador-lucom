@@ -1,4 +1,5 @@
-import { esCampoMovil, validarCamposMovil } from '@/lib/camposMovil'
+import { validarEdicionMovil } from '@/lib/validarEdicionMovil'
+import { esCampoMovil } from '@/lib/camposMovil'
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "../../../utils/supabase/server"
 import { createAdminClient } from "../../../utils/supabase/admin"
@@ -293,6 +294,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     let tabla="", columna="", filtroColumna="", filtroValor:string|number=""
+    let contratoMovil = null
     let productoId:number|null=null
     if (simples[campo]) {
       tabla=simples[campo].tabla; columna=simples[campo].columna
@@ -308,19 +310,22 @@ export async function PATCH(req: NextRequest) {
       const [grupo,idTxt,col]=partes; productoId=Number(idTxt)
       const permitidos:Record<string,string[]>={baf:["modalidad_plan","tv","cantidad_decos","horario_contacto"],movil:["numero_linea","nim","compania_actual","modalidad_actual","tipo_sim"]}
       if (!productoId || !permitidos[grupo]?.includes(col)) return NextResponse.json({ error:"Ese campo todavía no está habilitado para edición directa." },{status:400})
-      const { data: prod, error: prodError } = await ctx.admin.from("operacion_productos").select("id,tipo_producto,origen_snapshot").eq("id",productoId).eq("operacion_id",operacionId).eq("activo",true).maybeSingle()
+      const { data: prod, error: prodError } = await ctx.admin.from("operacion_productos").select("id,tipo_producto,producto_id,origen_snapshot,producto_snapshot,plan_snapshot").eq("id",productoId).eq("operacion_id",operacionId).eq("activo",true).maybeSingle()
       if (prodError) throw prodError
       if (!prod) return NextResponse.json({ error:"El producto no pertenece a esta venta." },{status:403})
-      if (grupo === "movil" && esCampoMovil(col)) {
-        const mensaje = validarCamposMovil(prod.tipo_producto, {}, { [col]: valorNuevo }, prod.origen_snapshot)
-        if (mensaje) return NextResponse.json({ error: mensaje }, { status: 400 })
-      }
+      if (grupo === "movil") contratoMovil = prod
       tabla=grupo === "baf" ? "operacion_producto_baf" : "operacion_producto_movil"; columna=col; filtroColumna="producto_operacion_id"; filtroValor=productoId
     }
 
-    const { data: actual, error: actualError } = await ctx.admin.from(tabla).select(columna).eq(filtroColumna,filtroValor).maybeSingle()
+    const validarMovil = contratoMovil && (esCampoMovil(columna) || columna === 'tipo_sim')
+    const campos = validarMovil ? 'compania_actual,modalidad_actual,es_fwa,tipo_sim' : columna
+    const { data: actual, error: actualError } = await ctx.admin.from(tabla).select(campos).eq(filtroColumna,filtroValor).maybeSingle()
     if (actualError) throw actualError
     if (!actual) return NextResponse.json({ error:"No se encontró el registro a corregir." },{status:404})
+    if (validarMovil) {
+      const mensaje = await validarEdicionMovil(ctx.admin, contratoMovil, actual, { [columna]: valorNuevo })
+      if (mensaje) return NextResponse.json({ error: mensaje }, { status: 400 })
+    }
     const valorAnterior=(actual as any)[columna]
     if (String(valorAnterior ?? "") === valorNuevo) return NextResponse.json({ error:"El valor nuevo es igual al valor actual." },{status:409})
 

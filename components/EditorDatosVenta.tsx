@@ -1,6 +1,6 @@
 "use client"
 
-import { esCampoMovil, lineaNueva, opcionesPorta, origenCompatible } from '@/lib/camposMovil'
+import { esCampoMovil, esPlanFwa, lineaNueva, opcionesPorta, origenCompatible } from '@/lib/camposMovil'
 import { useEffect, useMemo, useState } from "react"
 
 const N=(v:any)=>String(v??"").trim().toUpperCase()
@@ -110,7 +110,13 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
         const contratado=data.contratados.find((item:any)=>Number(item.id)===id)
         const producto_id=p.producto_id===contratado.producto_id ? undefined : p.producto_id
         const detalle:any=tipo==="BAF" ? bafMap.get(id) : movMap.get(id)
-        return {id,producto_id,detalle:tipo==="LINEA_NUEVA" ? {...detalle,...lineaNueva} : detalle}
+        if (tipo==="LINEA_NUEVA" || tipo==="FWA") {
+          const editables={...detalle}
+          delete editables.compania_actual
+          delete editables.modalidad_actual
+          return {id,producto_id,detalle:editables}
+        }
+        return {id,producto_id,detalle}
       })
       const r=await fetch("/api/gestion/datos-venta",{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({operacion_id:operacionId,sesion_token:sesionToken,cliente:data.cliente,domicilio:data.domicilio,productos})})
@@ -174,15 +180,17 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
       {(data.productos??[]).map((p:any)=>{
         const id=Number(p.id),tipo=N(p.tipo_producto),detalle:any=tipo==="BAF"?bafMap.get(id):movMap.get(id)
         const original=data.originales.find((m:any)=>Number(m.producto_operacion_id)===id)
+        const esLineaNueva=tipo==="LINEA_NUEVA" || tipo==="FWA"
+        const esFwa=tipo==="FWA" || original?.es_fwa===true || esPlanFwa(p.producto_snapshot,p.plan_snapshot)
         const catalogo=catalogoVisible(tipo==="PORTA"
           ? data.catalogo.filter((c:any)=>origenCompatible(detalle?.compania_actual,c.origen))
+          : esLineaNueva ? data.catalogo.filter((c:any)=>esPlanFwa(c.producto,c.plan)===esFwa)
           : data.catalogo,tipo)
         const productoSeleccionado=(data.catalogo??[]).find((c:any)=>Number(c.id)===Number(p.producto_id))
         const contratado=data.contratados.find((item:any)=>Number(item.id)===id)
         const origen=p.producto_id===contratado.producto_id && p.origen_snapshot
           ? p.origen_snapshot : productoSeleccionado?.origen
         const incompatible=tipo==="PORTA" && !origenCompatible(detalle?.compania_actual,origen)
-        const esFwa=tipo==="LINEA_NUEVA" && etiquetaPlanMovil(productoSeleccionado)==="FWA 5G 400G"
         return <section key={id} className="rounded-xl bg-white dark:bg-slate-900 p-4">
           <h3 className="mb-3 font-semibold">{tipo==="BAF"?"Internet":tipo==="PORTA"?"Portabilidad":"Línea Nueva"} #{p.orden}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -219,7 +227,7 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
             ).map(([label,campo])=>
               <label key={campo}>
                 <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{label}</span>
-                {esCampoMovil(campo) && tipo==="LINEA_NUEVA" ? (
+                {esCampoMovil(campo) && esLineaNueva ? (
                   <input className={input} value={lineaNueva[campo]} readOnly />
                 ) : esCampoMovil(campo) && tipo==="PORTA" ? (
                   <select className={input} value={detalle?.[campo]??""}

@@ -37,3 +37,8 @@ export function validarCamposMovil(
   }
   return null
 }
+
+export function esPlanFwa(producto: unknown, plan: unknown) {
+  const texto = `${producto ?? ''} ${plan ?? ''}`.toUpperCase()
+  return texto.includes('FWA') && texto.includes('5G') && texto.includes('400')
+}
