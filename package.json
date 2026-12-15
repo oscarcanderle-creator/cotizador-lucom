@@ -20,7 +20,7 @@
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "luxon": "^3.7.2",
-    "next": "16.4.2",
+    "next": "16.5.1",
     "qrcode": "^1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8"
@@ -34,7 +34,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.2",
+    "eslint-config-next": "16.5.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
