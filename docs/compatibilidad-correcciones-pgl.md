@@ -38,7 +38,7 @@ Las 20 políticas se distribuyen entre módems (1), planes (2), clientes (3), do
 
 En 16 tablas hay permisos amplios para anon, authenticated y service_role. bloqueos_gestion está restringida a postgres y service_role. Los permisos de tabla por sí solos no prueban acceso a filas. **RLS no cubre TRUNCATE**. Revisar aparte los privilegios efectivos de mantenimiento y truncado y qué rutas los exponen. Las políticas UPDATE de clientes, domicilios y operaciones permiten escrituras directas bajo ciertas condiciones. Esas rutas pueden eludir la auditoría de las RPC. No se modificaron ACL ni políticas existentes.
 
-De las seis ACL predeterminadas, las de postgres y supabase_admin en public conceden ejecución de funciones y privilegios amplios de tabla a los tres roles de API. Las dos de supabase_auth_admin en auth no se aplican a esta instalación. Se revocan explícitamente los permisos de PUBLIC, anon y service_role sobre las dos entradas antes del COMMIT y se concede EXECUTE a authenticated. Se comprueban permisos efectivos de anon sobre ambas entradas y de anon y authenticated sobre esquema, tabla y funciones privadas. Una concesión heredada incompatible aborta la instalación. No exponer el esquema privado en la API.
+De las seis ACL predeterminadas, las de postgres y supabase_admin en public conceden ejecución de funciones y privilegios amplios de tabla a los tres roles de API. Las dos de supabase_auth_admin en auth no se aplican a esta instalación. Se revocan explícitamente los permisos de PUBLIC, anon y service_role sobre las dos entradas antes del COMMIT y se concede EXECUTE a authenticated. Se comprueban los permisos efectivos de anon y service_role sobre ambas entradas y los de anon, authenticated y service_role sobre el esquema privado, la tabla de intentos, sus columnas y las funciones auxiliares. Una concesión heredada incompatible aborta la instalación. No exponer el esquema privado en la API.
 
 Las dos entradas SECURITY DEFINER usan pg_catalog, pg_temp y referencias calificadas. El propietario previsto postgres tiene BYPASSRLS. La autorización depende de auth.uid(), del perfil activo y de los controles del procedimiento, incluso ante invocación directa.
 
@@ -79,7 +79,7 @@ Se cotejaron reglas de código y restricciones. El CSV no contiene ofertas, prec
 
 ## Evidencia reproducible
 
-49 pruebas previas y 4 adicionales aprobadas, sin omisiones. Usar Chromium local o CHROMIUM_PATH y PG_BIN apuntando a los binarios de PostgreSQL 17 en un entorno de pruebas sin credenciales reales.
+53 pruebas previas y 7 adicionales de reversión por privilegios heredados de service_role aprobadas, sin omisiones. Usar Chromium local o CHROMIUM_PATH y PG_BIN apuntando a los binarios de PostgreSQL 17 en un entorno de pruebas sin credenciales reales.
 
 ```sh
 node --test scripts/campos-movil.test.mjs scripts/correcciones-transaccion.test.mjs scripts/correcciones-concurrencia.test.mjs scripts/editor-datos-venta.test.mjs scripts/correcciones-compatibilidad.test.mjs
@@ -90,7 +90,7 @@ Se cubrieron estado 4294967297 y NULL, FK, permisos heredados, perfiles, fallos 
 ## Procedimiento sujeto a autorización
 
 1. Revisar la propuesta independiente sobre vías directas. Verificar respaldo restaurable, versión de aplicación compatible y ventana de mantenimiento. En una copia aislada repetir pruebas y diagnóstico. Antes de instalar, repetir docs/sql/diagnostico_correcciones_venta.sql en modo lectura, comprobar las 109 coincidencias, las dos huellas, ausencia de colisiones y rol postgres. Detenerse ante diferencias.
-2. Mantener deshabilitadas las rutas de corrección y drenar peticiones. Ejecutar únicamente supabase/migrations/20261215110000_correcciones_venta_atomicas.sql completa como postgres con parada al primer error. SHA-256 de esta candidata `5bfe8c4bbe053f0d895236cb9f679779712a9ca1a55158bec81506119253ae7f`. Incluye BEGIN y COMMIT. Ante fallo hacer ROLLBACK si la sesión sigue en transacción y comprobar el catálogo antes de reintentar.
+2. Mantener deshabilitadas las rutas de corrección y drenar peticiones. Ejecutar únicamente supabase/migrations/20261215110000_correcciones_venta_atomicas.sql completa como postgres con parada al primer error. SHA-256 de esta candidata `c80302f4c25d624014944f6a6f709efc9ff3d32fb712b6161b9b520a55344c15`. Incluye BEGIN y COMMIT. Ante fallo hacer ROLLBACK si la sesión sigue en transacción y comprobar el catálogo antes de reintentar.
 3. Repetir el diagnóstico. Comprobar propietario, SECURITY DEFINER, search_path y las dos firmas. Verificar que los permisos siguientes solo den ejecución pública de las RPC al rol authenticated entre los tres roles consultados y todos los accesos privados sean falsos. Si falla, mantener las rutas deshabilitadas.
 
 ```sql
@@ -99,6 +99,9 @@ SELECT rol,
  has_function_privilege(rol,'public.resolver_correccion_venta(text,uuid,bigint,jsonb)','EXECUTE') AS resolver,
  has_schema_privilege(rol,'correccion_privada','USAGE,CREATE') AS esquema,
  has_table_privilege(rol,'correccion_privada.intentos','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AS recibos,
+ has_any_column_privilege(rol,'correccion_privada.intentos','SELECT,INSERT,UPDATE,REFERENCES') AS columnas,
+ (current_setting('server_version_num')::int >= 170000
+   AND has_table_privilege(rol,'correccion_privada.intentos','MAINTAIN')) AS mantenimiento,
  EXISTS (SELECT FROM pg_proc p WHERE p.pronamespace='correccion_privada'::regnamespace
          AND has_function_privilege(rol,p.oid,'EXECUTE')) AS auxiliares
 FROM (VALUES ('anon'),('authenticated'),('service_role')) AS roles(rol);

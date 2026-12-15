@@ -21,11 +21,39 @@ venta.productos[0].oferta.precio_lista=500
 await db.exec(`
   alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges grant execute on functions to anon, authenticated;
-  alter default privileges grant select on tables to anon, authenticated;
-  grant authenticated to anon;
+  alter default privileges grant execute on functions to anon, authenticated, service_role;
+  alter default privileges grant select on tables to anon, authenticated, service_role;
+
 `)
+// Simular una concesión indirecta aislada justo antes del control final.
+// El rol intermedio y todos los objetos deben desaparecer con el rollback.
+for (const permiso of [
+  'execute on function public.corregir_datos_venta(text,uuid,uuid,jsonb)',
+  'execute on function public.resolver_correccion_venta(text,uuid,bigint,jsonb)',
+  'usage on schema correccion_privada',
+  'create on schema correccion_privada',
+  'select on table correccion_privada.intentos',
+  'update (resultado) on correccion_privada.intentos',
+  'execute on function correccion_privada.fwa(text,text)'
+]) test('Revierte la instalación si service_role hereda '+permiso,async()=>{
+  const marca='do $verificar$'
+  const instalacion=migracion.replace(marca,`
+    create role acceso_indirecto;
+    grant acceso_indirecto to service_role;
+    grant ${permiso} to acceso_indirecto;
+    ${marca}`)
+  await assert.rejects(db.exec(instalacion),/Privilegios efectivos/)
+  await db.exec('rollback')
+  assert.deepEqual(await fila(`select to_regnamespace('correccion_privada') privado,
+    to_regclass('correccion_privada.intentos') intentos,
+    to_regprocedure('public.corregir_datos_venta(text,uuid,uuid,jsonb)') directa,
+    to_regprocedure('public.resolver_correccion_venta(text,uuid,bigint,jsonb)') solicitud,
+    to_regrole('acceso_indirecto') rol`),
+    {privado:null,intentos:null,directa:null,solicitud:null,rol:null})
+})
+
 test('La migración aborta si anon hereda EXECUTE de authenticated',async()=>{
+  await db.exec('grant authenticated to anon')
   await assert.rejects(db.exec(migracion),/Privilegios efectivos/)
   await db.exec('rollback')
   assert.equal((await fila("select to_regnamespace('correccion_privada') as privado")).privado,null)
@@ -34,7 +62,7 @@ test('La migración aborta si anon hereda EXECUTE de authenticated',async()=>{
 })
 
 test('Privilegios predeterminados amplios quedan revocados para clientes',async()=>{
-  for(const rol of ['anon','authenticated']) {
+  for(const rol of ['anon','authenticated','service_role']) {
     assert.deepEqual(await fila(`select
       has_schema_privilege('${rol}','correccion_privada','USAGE,CREATE') as esquema,
       has_table_privilege('${rol}','correccion_privada.intentos','SELECT,UPDATE,INSERT,DELETE') as recibos,

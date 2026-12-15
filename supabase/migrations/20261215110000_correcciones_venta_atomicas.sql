@@ -1,7 +1,7 @@
 -- Candidata para revisión. Desplegar antes de las rutas que consumen estas RPC.
 begin;
 create schema correccion_privada;
-revoke all on schema correccion_privada from public, anon, authenticated;
+revoke all on schema correccion_privada from public, anon, authenticated, service_role;
 
 -- Sin datos del cliente en el registro de reintentos.
 create table correccion_privada.intentos (
@@ -9,7 +9,7 @@ create table correccion_privada.intentos (
   resultado jsonb not null, creado_en timestamptz not null default clock_timestamp(),
   primary key (actor, clave)
 );
-revoke all on correccion_privada.intentos from public, anon, authenticated;
+revoke all on correccion_privada.intentos from public, anon, authenticated, service_role;
 
 create function correccion_privada.aplicar(
   venta text, solicitud bigint, actor uuid, nombre_actor text, motivo_actor text,
@@ -473,18 +473,22 @@ begin
   if p_solicitud_id is null then raise exception 'Falta la solicitud'; end if;
   return correccion_privada.procesar(p_operacion_id,p_clave,null,p_solicitud_id,p_datos);
 end $$;
-revoke all on all functions in schema correccion_privada from public, anon, authenticated;
+revoke all on all functions in schema correccion_privada from public, anon, authenticated, service_role;
 revoke all on function public.corregir_datos_venta(text,uuid,uuid,jsonb),public.resolver_correccion_venta(text,uuid,bigint,jsonb) from public, anon, service_role;
 grant execute on function public.corregir_datos_venta(text,uuid,uuid,jsonb),public.resolver_correccion_venta(text,uuid,bigint,jsonb) to authenticated;
 -- Los REVOKE directos no eliminan concesiones heredadas de otros roles.
 -- Si el entorno no queda aislado, abortar toda la instalación.
 do $verificar$
 begin
-  if has_function_privilege('anon','public.corregir_datos_venta(text,uuid,uuid,jsonb)','EXECUTE')
-    or has_function_privilege('anon','public.resolver_correccion_venta(text,uuid,bigint,jsonb)','EXECUTE')
-    or exists (select from pg_roles r where r.rolname in ('anon','authenticated') and (
+  if exists (select from pg_roles r where r.rolname in ('anon','service_role') and (
+      has_function_privilege(r.oid,'public.corregir_datos_venta(text,uuid,uuid,jsonb)','EXECUTE')
+      or has_function_privilege(r.oid,'public.resolver_correccion_venta(text,uuid,bigint,jsonb)','EXECUTE')))
+    or exists (select from pg_roles r where r.rolname in ('anon','authenticated','service_role') and (
       has_schema_privilege(r.oid,'correccion_privada','USAGE,CREATE')
       or has_table_privilege(r.oid,'correccion_privada.intentos','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+      or has_any_column_privilege(r.oid,'correccion_privada.intentos','SELECT,INSERT,UPDATE,REFERENCES')
+      or (current_setting('server_version_num')::int >= 170000
+          and has_table_privilege(r.oid,'correccion_privada.intentos','MAINTAIN'))
       or exists (select from pg_proc f where f.pronamespace='correccion_privada'::regnamespace
         and has_function_privilege(r.oid,f.oid,'EXECUTE'))))
   then raise exception 'Privilegios efectivos incompatibles con el aislamiento de las correcciones'; end if;
