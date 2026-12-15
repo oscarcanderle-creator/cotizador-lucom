@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import ts from 'typescript'
 
 const require = createRequire(import.meta.url)
@@ -44,7 +44,12 @@ function montaje() {
 
 test('El editor bloquea la gestión pendiente o rechazada y permite volver, guardar o descartar', async t => {
   const { chromium } = require('playwright')
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium' })
+  const rutas = process.platform === 'darwin'
+    ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Chromium.app/Contents/MacOS/Chromium']
+    : ['/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/google-chrome']
+  const executablePath = process.env.CHROMIUM_PATH ||
+    (existsSync(chromium.executablePath()) ? chromium.executablePath() : rutas.find(ruta => existsSync(ruta)))
+  const browser = await chromium.launch({ executablePath })
   t.after(()=>browser.close())
   const page = await browser.newPage()
   page.setDefaultTimeout(4000)

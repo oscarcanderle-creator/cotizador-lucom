@@ -1,7 +1,7 @@
 "use client"
 
 import { esCampoMovil, esPlanFwa, lineaNueva, opcionesPorta, origenCompatible } from '@/lib/camposMovil'
-import { cambiosVenta, verificarGuardado } from '@/lib/correccionVenta'
+import { claveCorreccion, cambiosVenta, verificarGuardado } from '@/lib/correccionVenta'
 import { useRouter } from 'next/navigation'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
@@ -71,6 +71,7 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
   const [mensaje,setMensaje]=useState("")
   const [guardando,setGuardando]=useState(false)
 
+  const intento = useRef<{datos:string; clave:string} | null>(null)
   const router = useRouter()
   const [base, setBase] = useState<any>(null)
   const [error, setError] = useState("")
@@ -124,6 +125,7 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
   },[pendiente,guardando])
 
   function cerrar() {
+    intento.current = null
     setHabilitado(false); setData(null); setBase(null); setError(""); setMensaje("")
   }
 
@@ -153,12 +155,13 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
     let resultadoIncierto = true
     try {
       const r=await fetch("/api/gestion/datos-venta",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({operacion_id:operacionId,sesion_token:sesionToken,...cambios})})
+        body:JSON.stringify({operacion_id:operacionId,sesion_token:sesionToken,clave:claveCorreccion(intento,[operacionId,cambios]),...cambios})})
       const j=await r.json()
       if (r.status >= 400 && r.status < 500) resultadoIncierto = false
       if (!r.ok || j.ok !== true) throw new Error(j.error || "El servidor no confirmó la corrección.")
       const ficha = await leer(url)
       if (!verificarGuardado(cambios, ficha)) throw new Error("Los datos leídos no coinciden con la corrección enviada.")
+      intento.current = null
       setBase(ficha); setData(ficha)
       setMensaje("Corrección guardada y verificada. La gestión se guarda por separado.")
       router.refresh()
@@ -334,7 +337,7 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
                         tipo,
                         id,
                         campo,
-                        campo==="linea_titular"
+                        (campo==="linea_titular" || campo==="tv")
                           ? e.target.value==="SI"
                           : e.target.value
                       )

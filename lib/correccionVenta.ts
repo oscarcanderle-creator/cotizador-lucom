@@ -11,6 +11,10 @@ function detalle(datos: Fila, producto: Fila) {
   return lista.find((d: Fila) => Number(d.producto_operacion_id) === Number(producto.id)) ?? {}
 }
 
+function valoresPrevios(base: Fila, cambios: Fila) {
+  return Object.fromEntries(Object.keys(cambios).map(campo => [campo, base[campo] ?? null]))
+}
+
 // Enviar exclusivamente lo editado para evitar normalizar valores históricos ajenos.
 export function cambiosVenta(base: Fila, datos: Fila) {
   const cliente = diferencias(base.cliente, datos.cliente)
@@ -20,10 +24,15 @@ export function cambiosVenta(base: Fila, datos: Fila) {
     const producto_id = Number(previo.producto_id) === Number(p.producto_id) ? undefined : p.producto_id
     const cambios = diferencias(detalle(base, p), detalle(datos, p))
     if (!producto_id && !Object.keys(cambios).length) return []
-    return [{ id: p.id, producto_id, detalle: cambios }]
+    const oferta = producto_id ? base.catalogo.find((x: Fila) => Number(x.id) === Number(producto_id)) : undefined
+    return [{ id: p.id, producto_id, oferta, contratado: previo.producto_id ?? null,
+      detalle: cambios, esperados: valoresPrevios(detalle(base,p), cambios) }]
   })
   return productos.length || Object.keys(cliente).length || Object.keys(domicilio).length
-    ? { cliente, domicilio, productos } : null
+    ? { cliente, domicilio, productos, esperados: {
+        cliente: { id: base.cliente.id, ...valoresPrevios(base.cliente,cliente) },
+        domicilio: { id: base.domicilio.id, ...valoresPrevios(base.domicilio,domicilio) },
+      } } : null
 }
 
 export function verificarGuardado(cambios: NonNullable<ReturnType<typeof cambiosVenta>>, ficha: Fila) {
@@ -34,4 +43,11 @@ export function verificarGuardado(cambios: NonNullable<ReturnType<typeof cambios
       return producto && (!x.producto_id || Number(producto.producto_id) === Number(x.producto_id)) &&
         coincide(detalle(ficha, producto), x.detalle)
     })
+}
+
+// Reutilizar la clave tras una respuesta perdida, nunca para otra edición.
+export function claveCorreccion(ref: {current: {datos:string; clave:string} | null}, contenido: unknown) {
+  const datos = JSON.stringify(contenido)
+  if (ref.current?.datos !== datos) ref.current = {datos, clave: crypto.randomUUID()}
+  return ref.current.clave
 }

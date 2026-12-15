@@ -1,6 +1,7 @@
 "use client"
 
-import { FormEvent, useCallback, useEffect, useState } from "react"
+import { claveCorreccion } from '@/lib/correccionVenta'
+import { useRef, FormEvent, useCallback, useEffect, useState } from "react"
 
 type Solicitud = {
   id: number
@@ -60,6 +61,7 @@ export default function CorreccionesVentaPanel({
 }: {
   operacionId: string
 }) {
+  const intento = useRef<{datos:string; clave:string} | null>(null)
   const [data, setData] = useState<Respuesta | null>(null)
   const [cargando, setCargando] = useState(true)
   const [enviando, setEnviando] = useState(false)
@@ -154,6 +156,7 @@ export default function CorreccionesVentaPanel({
         body: JSON.stringify({
           operacion_id: operacionId,
           solicitud_id: solicitud.id,
+          clave: claveCorreccion(intento,[operacionId,solicitud.id,accionProcesada,valorResolucion.trim(),motivoResolucion.trim()]),
           accion: accionProcesada,
           valor_nuevo: accionProcesada === "RESOLVER" ? valorResolucion.trim() : null,
           motivo: motivoResolucion.trim(),
@@ -163,6 +166,7 @@ export default function CorreccionesVentaPanel({
       const j = await r.json()
       if (!r.ok) throw new Error(j?.error || "No se pudo procesar la solicitud.")
 
+      intento.current = null
       cerrarResolucion()
 
       if (accionProcesada === "RESOLVER") {

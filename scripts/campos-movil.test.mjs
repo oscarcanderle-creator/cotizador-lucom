@@ -62,6 +62,11 @@ function cargar(ruta, dependencias) {
   return exports
 }
 
+import { iniciar, ejecutar, token } from './fixtures/correcciones-venta.mjs'
+import { after } from 'node:test'
+const db = await iniciar()
+after(() => db.close())
+const rpc = cargar('lib/rpcCorreccionVenta.ts', { 'next/server': { NextResponse: Response } })
 const edicion = cargar('lib/validarEdicionMovil.ts', { './camposMovil': campos })
 
 function entorno(tipo = 'PORTA', fwa = false) {
@@ -90,7 +95,34 @@ function entorno(tipo = 'PORTA', fwa = false) {
   }
   const admin = {
     auth: { getUser: () => ({ data: { user: { id: 'usuario' } } }) },
-    rpc: () => ({ data: true }),
+    async rpc(nombre, args) {
+      if (nombre==='validar_bloqueo_gestion') return {data:true}
+      // Adaptador PostgREST local. Ejecutar la migración real sobre una copia
+      // del escenario y observar los valores de auditoría persistidos.
+      await db.exec('begin')
+      try {
+        for (const [tabla, datos] of Object.entries({
+          productos:catalogo, catalogo_planes_porta:[plan],
+          operacion_productos:[{...contrato, operacion_id:'venta', activo:true}],
+          operacion_producto_movil:[detalle],
+          solicitudes_correccion_venta:[{...solicitud,id:1,operacion_id:'venta',
+            valor_actual:detalle[solicitud.campo_referido?.split('.')[2]]}],
+        })) {
+          await db.exec('delete from '+tabla)
+          await db.query('insert into '+tabla+' select * from jsonb_populate_recordset(null::'+tabla+',$1)',[JSON.stringify(datos)])
+        }
+        const data = await ejecutar(db,nombre,args)
+        const historial = (await db.query('select * from historial_correcciones_venta')).rows
+        for (const tabla of new Set(historial.map(h=>h.tabla_origen))) {
+          const fila = (await db.query('select * from '+tabla)).rows[0]
+          const registros = historial.filter(h=>h.tabla_origen===tabla)
+          escrituras.push([tabla,Object.fromEntries(registros.map(h=>[h.campo,h.campo === 'precio_cliente_snapshot' ? Number(fila[h.campo]) : fila[h.campo]]))])
+          for (const registro of registros) escrituras.push(['historial_correcciones_venta',registro])
+        }
+        return {data}
+      } catch (error) { return {error} }
+      finally { await db.exec('rollback') }
+    },
     from(tabla) {
       const filtros = {}
       let columnas
@@ -119,7 +151,7 @@ function entorno(tipo = 'PORTA', fwa = false) {
   }
   const dependencias = {
     'next/server': { NextResponse: Response }, '@/lib/camposMovil': campos,
-    '@/lib/validarEdicionMovil': edicion,
+    '@/lib/validarEdicionMovil': edicion, '@/lib/rpcCorreccionVenta': rpc,
   }
   for (const prefijo of ['../../../', '../../../../']) {
     dependencias[prefijo + 'utils/supabase/admin'] = { createAdminClient: () => admin }
@@ -127,9 +159,12 @@ function entorno(tipo = 'PORTA', fwa = false) {
   }
   const { GET, POST } = cargar('app/api/gestion/datos-venta/route.ts', dependencias)
   const { PATCH } = cargar('app/api/correcciones-venta/route.ts', dependencias)
-  const req = body => ({ json: async () => ({ operacion_id: 'venta', sesion_token: 'token', ...body }) })
-  const editar = (detalle, producto_id = 2, cliente = {}) =>
-    POST(req({ productos: [{ id: 1, producto_id, detalle }], cliente }))
+  const req = body => ({ json: async () => ({ operacion_id: 'venta', sesion_token: token, clave: crypto.randomUUID(), ...body }) })
+  const editar = (valores, producto_id = 2, cliente = {}) => {
+    const { es_fwa, producto_operacion_id, ...cambios } = valores
+    return POST(req({ productos: [{ id: 1, producto_id, oferta:elegido, contratado:2, detalle:cambios, esperados:detalle }],
+      cliente, esperados:{cliente:{id:6,nombre:'Ana'}} }))
+  }
   const corregir = (campo, valor_nuevo) => {
     solicitud.campo_referido = 'movil.1.' + campo
     return PATCH(req({ solicitud_id: 1, accion: 'RESOLVER', valor_nuevo }))

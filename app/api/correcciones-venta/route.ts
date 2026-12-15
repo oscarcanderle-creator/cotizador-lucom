@@ -1,5 +1,4 @@
-import { validarEdicionMovil } from '@/lib/validarEdicionMovil'
-import { esCampoMovil } from '@/lib/camposMovil'
+import { enviarCorreccion } from '@/lib/rpcCorreccionVenta'
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "../../../utils/supabase/server"
 import { createAdminClient } from "../../../utils/supabase/admin"
@@ -245,107 +244,12 @@ export async function PATCH(req: NextRequest) {
     if (!operacionId || !solicitudId || !["RESOLVER", "RECHAZAR"].includes(accion))
       return NextResponse.json({ error: "Solicitud o acción inválida." }, { status: 400 })
 
-    const ctx: any = await contexto(req, operacionId)
-    if (ctx.error) return ctx.error
-    if (!ctx.esGestor) return NextResponse.json({ error: "No tenés permiso para resolver correcciones." }, { status: 403 })
-
-    const { data: solicitud, error: solError } = await ctx.admin.from("solicitudes_correccion_venta").select("*").eq("id", solicitudId).eq("operacion_id", operacionId).maybeSingle()
-    if (solError) throw solError
-    if (!solicitud) return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 })
-    if (solicitud.estado !== "PENDIENTE") return NextResponse.json({ error: "La solicitud ya fue procesada." }, { status: 409 })
-
-    const nombre = String(ctx.profile?.vendedor ?? "").trim() || String(ctx.profile?.nombre ?? "").trim() || ctx.user.email || "Usuario"
-    if (accion === "RECHAZAR") {
-      const { error } = await ctx.admin.from("solicitudes_correccion_venta").update({
-        estado: "RECHAZADA", resuelto_por: ctx.user.id, resuelto_por_nombre: nombre,
-        resolucion_observacion: motivo || null, resolved_at: new Date().toISOString(),
-      }).eq("id", solicitudId).eq("estado", "PENDIENTE")
-      if (error) throw error
-      return NextResponse.json({ ok: true })
-    }
-
-    const valorNuevo = String(body?.valor_nuevo ?? solicitud.valor_sugerido ?? "").trim()
-    if (!valorNuevo) return NextResponse.json({ error: "Falta el valor corregido." }, { status: 400 })
-
-    let campo = String(solicitud.campo_referido ?? "").trim()
-    const etiquetas: Record<string,string> = {
-      "Cliente — Tipo de documento":"cliente.tipo_documento", "Cliente — DNI":"cliente.dni",
-      "Cliente — Nombre":"cliente.nombre", "Cliente — Apellido":"cliente.apellido",
-      "Cliente — Fecha de nacimiento":"cliente.fecha_nacimiento", "Cliente — Correo electrónico":"cliente.email",
-      "Cliente — Teléfono":"cliente.telefono", "Cliente — Teléfono alternativo":"cliente.telefono_alternativo",
-      "Domicilio — Calle / número":"domicilio.calle_nro", "Domicilio — Piso":"domicilio.piso",
-      "Domicilio — Departamento":"domicilio.dpto", "Domicilio — Entre calles":"domicilio.entre_calles",
-      "Domicilio — Barrio":"domicilio.barrio", "Domicilio — Localidad":"domicilio.localidad",
-      "Domicilio — Coordenadas":"domicilio.coordenadas", "Domicilio — Datos adicionales":"domicilio.datos_extras",
-      "Operación — Origen del dato":"operacion.origen_dato",
-    }
-    campo = etiquetas[campo] || campo
-
-    const simples: Record<string,{tabla:string,columna:string}> = {
-      "cliente.tipo_documento":{tabla:"clientes",columna:"tipo_documento"}, "cliente.dni":{tabla:"clientes",columna:"dni"},
-      "cliente.nombre":{tabla:"clientes",columna:"nombre"}, "cliente.apellido":{tabla:"clientes",columna:"apellido"},
-      "cliente.fecha_nacimiento":{tabla:"clientes",columna:"fecha_nacimiento"}, "cliente.email":{tabla:"clientes",columna:"email"},
-      "cliente.telefono":{tabla:"clientes",columna:"telefono"}, "cliente.telefono_alternativo":{tabla:"clientes",columna:"telefono_alternativo"},
-      "domicilio.calle_nro":{tabla:"domicilios",columna:"calle_nro"}, "domicilio.piso":{tabla:"domicilios",columna:"piso"},
-      "domicilio.dpto":{tabla:"domicilios",columna:"dpto"}, "domicilio.entre_calles":{tabla:"domicilios",columna:"entre_calles"},
-      "domicilio.barrio":{tabla:"domicilios",columna:"barrio"}, "domicilio.localidad":{tabla:"domicilios",columna:"localidad"},
-      "domicilio.coordenadas":{tabla:"domicilios",columna:"coordenadas"}, "domicilio.datos_extras":{tabla:"domicilios",columna:"datos_extras"},
-      "operacion.origen_dato":{tabla:"operaciones",columna:"origen_dato"},
-    }
-
-    let tabla="", columna="", filtroColumna="", filtroValor:string|number=""
-    let contratoMovil = null
-    let productoId:number|null=null
-    if (simples[campo]) {
-      tabla=simples[campo].tabla; columna=simples[campo].columna
-      if (tabla === "operaciones") { filtroColumna="id_operacion"; filtroValor=operacionId }
-      else {
-        const { data: op, error: opError } = await ctx.admin.from("operaciones").select("cliente_id, domicilio_id").eq("id_operacion", operacionId).single()
-        if (opError) throw opError
-        filtroColumna="id"; filtroValor=tabla === "clientes" ? op.cliente_id : op.domicilio_id
-      }
-    } else {
-      const partes=campo.split(".")
-      if (partes.length !== 3) return NextResponse.json({ error:"El campo solicitado no es editable por este circuito." },{status:400})
-      const [grupo,idTxt,col]=partes; productoId=Number(idTxt)
-      const permitidos:Record<string,string[]>={baf:["modalidad_plan","tv","cantidad_decos","horario_contacto"],movil:["numero_linea","nim","compania_actual","modalidad_actual","tipo_sim"]}
-      if (!productoId || !permitidos[grupo]?.includes(col)) return NextResponse.json({ error:"Ese campo todavía no está habilitado para edición directa." },{status:400})
-      const { data: prod, error: prodError } = await ctx.admin.from("operacion_productos").select("id,tipo_producto,producto_id,origen_snapshot,producto_snapshot,plan_snapshot").eq("id",productoId).eq("operacion_id",operacionId).eq("activo",true).maybeSingle()
-      if (prodError) throw prodError
-      if (!prod) return NextResponse.json({ error:"El producto no pertenece a esta venta." },{status:403})
-      if (grupo === "movil") contratoMovil = prod
-      tabla=grupo === "baf" ? "operacion_producto_baf" : "operacion_producto_movil"; columna=col; filtroColumna="producto_operacion_id"; filtroValor=productoId
-    }
-
-    const validarMovil = contratoMovil && (esCampoMovil(columna) || columna === 'tipo_sim')
-    const campos = validarMovil ? 'compania_actual,modalidad_actual,es_fwa,tipo_sim' : columna
-    const { data: actual, error: actualError } = await ctx.admin.from(tabla).select(campos).eq(filtroColumna,filtroValor).maybeSingle()
-    if (actualError) throw actualError
-    if (!actual) return NextResponse.json({ error:"No se encontró el registro a corregir." },{status:404})
-    if (validarMovil) {
-      const mensaje = await validarEdicionMovil(ctx.admin, contratoMovil, actual, { [columna]: valorNuevo })
-      if (mensaje) return NextResponse.json({ error: mensaje }, { status: 400 })
-    }
-    const valorAnterior=(actual as any)[columna]
-    if (String(valorAnterior ?? "") === valorNuevo) return NextResponse.json({ error:"El valor nuevo es igual al valor actual." },{status:409})
-
-    const { error: updateError } = await ctx.admin.from(tabla).update({[columna]:valorNuevo}).eq(filtroColumna,filtroValor)
-    if (updateError) throw updateError
-    const { error: histError } = await ctx.admin.from("historial_correcciones_venta").insert({
-      operacion_id:operacionId, producto_operacion_id:productoId, solicitud_id:solicitudId,
-      tabla_origen:tabla, campo:columna, valor_anterior:valorAnterior == null ? null : String(valorAnterior), valor_nuevo:valorNuevo,
-      modificado_por:ctx.user.id, modificado_por_nombre:nombre, motivo:motivo || solicitud.observacion || "Corrección solicitada por vendedor",
+    return await enviarCorreccion(await createClient(), 'resolver_correccion_venta', {
+      p_operacion_id: operacionId, p_clave: body.clave, p_solicitud_id: solicitudId,
+      p_datos: { accion, motivo, valor_nuevo: body.valor_nuevo ?? null },
     })
-    if (histError) { await ctx.admin.from(tabla).update({[columna]:valorAnterior}).eq(filtroColumna,filtroValor); throw histError }
-
-    const { error: resolverError } = await ctx.admin.from("solicitudes_correccion_venta").update({
-      estado:"RESUELTA", resuelto_por:ctx.user.id, resuelto_por_nombre:nombre,
-      resolucion_observacion:motivo || null, resolved_at:new Date().toISOString(),
-    }).eq("id",solicitudId).eq("estado","PENDIENTE")
-    if (resolverError) throw resolverError
-    return NextResponse.json({ok:true})
-  } catch(e:any) {
-    return NextResponse.json({error:e?.message || "No se pudo procesar la corrección."},{status:500})
+  } catch {
+    return NextResponse.json({ error: "No se pudo confirmar la resolución." }, { status: 500 })
   }
 }
 
