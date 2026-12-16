@@ -12,7 +12,7 @@ const componente = ruta => ts.transpileModule(fuente(ruta), {
   compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022, jsx:ts.JsxEmit.ReactJSX }
 }).outputText
 
-function montaje() {
+function montaje(acciones = false) {
   const modulos = {
     'react':'react/cjs/react.production.js',
     'react/jsx-runtime':'react/cjs/react-jsx-runtime.production.js',
@@ -22,7 +22,7 @@ function montaje() {
   }
   const codigo = Object.entries(modulos).map(([nombre,ruta]) =>
     `modulos['${nombre}']={}; (function(exports){${fuente('node_modules/'+ruta)}\n})(modulos['${nombre}']);`)
-  for (const ruta of ['components/GestionBloqueoControls','lib/camposMovil','lib/correccionVenta','components/EditorDatosVenta','components/GestionProductoForm']) {
+  for (const ruta of ['components/MovimientoBboo','components/TransferirGestionProducto','components/GestionBloqueoControls','lib/camposMovil','lib/correccionVenta','components/EditorDatosVenta','components/GestionProductoForm']) {
     const js = componente(ruta+(ruta.startsWith('lib')?'.ts':'.tsx'))
     codigo.push(`modulos['@/${ruta}']={}; (function(exports){${js}})(modulos['@/${ruta}']);`)
   }
@@ -48,11 +48,18 @@ function montaje() {
         token && h(gestion,{formKey:'1',action:async()=>{window.envios++;return {error:null}}},
           h('button',{type:'submit'},'Validar venta'))))
     }
-    window.navegar('/gestion-ventas/HIST-MOVIL-009566')
+    if (${acciones}) {
+      const transferir=require('@/components/TransferirGestionProducto').default
+      root.render(h('form',{onSubmit:e=>{e.preventDefault();window.modo=new FormData(e.target).get('solo_pin')}},
+        ...['VENDEDOR','BBOO'].map(circuito=>h(transferir,{key:circuito,circuito,gestores:[{id:'otro'}]})),
+        h(require('@/components/MovimientoBboo').default),
+        h('input',{name:'plan_cargado',defaultValue:'sugerido'}),
+        h('input',{name:'pin_lnva_nro'}),h('button',{type:'submit'},'Guardar')))
+    } else window.navegar('/gestion-ventas/HIST-MOVIL-009566')
   `
 }
 
-test('El editor bloquea la gestión pendiente o rechazada y permite volver, guardar o descartar', async t => {
+async function pagina(t) {
   const { chromium } = require('playwright')
   const rutas = process.platform === 'darwin'
     ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Chromium.app/Contents/MacOS/Chromium']
@@ -64,6 +71,44 @@ test('El editor bloquea la gestión pendiente o rechazada y permite volver, guar
   const page = await browser.newPage()
   page.setDefaultTimeout(4000)
   page.on('pageerror',error=>t.diagnostic(error.message))
+  return page
+}
+
+test('Reasignaciones en ambos temas y formulario BBOO con plan sugerido', async t=>{
+  const page=await pagina(t)
+  const {css}=await require('postcss')([require('@tailwindcss/postcss')()])
+    .process(fuente('app/globals.css'),{from:'app/globals.css'})
+  await page.addStyleTag({content:css})
+  await page.addScriptTag({content:montaje(true)})
+  for(const tema of ['light','dark']) {
+    await page.evaluate(tema=>document.documentElement.dataset.theme=tema,tema)
+    for(const name of ['Reasignar BBOO','Reasignar Responsable']) {
+      const colores=await page.getByRole('button',{name}).evaluate(b=>{
+        const s=getComputedStyle(b)
+        const referencia=document.createElement('span')
+        referencia.style.color='var(--color-blue-600)'
+        document.body.append(referencia)
+        const azul=getComputedStyle(referencia).color
+        referencia.remove()
+        return [s.color,s.backgroundColor,azul]
+      })
+      assert.equal(colores[0],'rgb(255, 255, 255)')
+      assert.equal(colores[1],colores[2])
+    }
+  }
+  const enviar=()=>page.getByRole('button',{name:'Guardar'}).click()
+  await enviar()
+  assert.equal(await page.evaluate(()=>window.modo),'si')
+  await page.fill('[name=pin_lnva_nro]','123')
+  await enviar()
+  assert.equal(await page.evaluate(()=>window.modo),'si')
+  await page.fill('[name=plan_cargado]','otro')
+  await enviar()
+  assert.equal(await page.evaluate(()=>window.modo),'no')
+})
+
+test('El editor bloquea la gestión pendiente o rechazada y permite volver, guardar o descartar', async t => {
+  const page=await pagina(t)
   const producto = { id:1, producto_id:2, tipo_producto:'PORTA', plan_snapshot:'4GB' }
   const movil = { producto_operacion_id:1, compania_actual:'PERSONAL', modalidad_actual:'PRE' }
   const plan = { producto:'PORTABILIDAD', origen:'MOVISTAR', plan:'7GB' }

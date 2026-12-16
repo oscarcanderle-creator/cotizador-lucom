@@ -1,3 +1,5 @@
+import MovimientoBboo from '@/components/MovimientoBboo'
+import { ventaValidada, pinCerrado } from '@/lib/gestionMovil'
 import { lineaNueva } from '@/lib/camposMovil'
 import GestionConsultaForm from '../consulta/[id]/GestionConsultaForm'
 import { notFound, redirect } from 'next/navigation'
@@ -333,18 +335,20 @@ async function guardarGestionPorta(formData: FormData) {
       operacion_id: idOperacion,
       recurso_clave: String(formData.get('recurso_clave') ?? ''),
       sesion_token: String(formData.get('sesion_token') ?? ''),
-      estado_porta_id: estadoPortaId,
-      estado_bboo_id: estadoBbooId,
-      bboo_id: bbooIdRaw || null,
-      sim: texto('sim'),
-      plan_cargado: texto('plan_cargado'),
-      sds: texto('sds'),
-      pin_lnva_nro: texto('pin_lnva_nro'),
-      documentacion_dni: booleano('documentacion_dni'),
-      medio_despacho_chip_id: medioDespachoId,
-      numero_seguimiento: texto('numero_seguimiento'),
-      legajo_enviado: booleano('legajo_enviado') ?? false,
-      observaciones_gestion: texto('observaciones_gestion'),
+      ...(formData.get('solo_pin') === 'si' ? { pin_lnva_nro: texto('pin_lnva_nro') } : {
+        estado_porta_id: estadoPortaId,
+        estado_bboo_id: estadoBbooId,
+        bboo_id: bbooIdRaw || null,
+        sim: texto('sim'),
+        plan_cargado: texto('plan_cargado'),
+        sds: texto('sds'),
+        pin_lnva_nro: texto('pin_lnva_nro'),
+        documentacion_dni: booleano('documentacion_dni'),
+        medio_despacho_chip_id: medioDespachoId,
+        numero_seguimiento: texto('numero_seguimiento'),
+        legajo_enviado: booleano('legajo_enviado') ?? false,
+        observaciones_gestion: texto('observaciones_gestion'),
+      }),
     }),
     cache: 'no-store',
   })
@@ -436,6 +440,8 @@ async function guardarGestionProducto(
       ciclo_cuenta: undefined,
       motivo_estado: texto('motivo_estado'),
     })
+  } else if (formData.get('solo_pin') === 'si') {
+    body.pin_lnva_nro = texto('pin_lnva_nro')
   } else {
     Object.assign(body, {
       estado_porta_id: numero('estado_porta_id'),
@@ -697,10 +703,10 @@ export default async function DetalleVentaPage({
           estado_porta_id,
           estado_bboo_id,
           estados_porta (
-            nombre
+            codigo,nombre
           ),
           estados_bboo (
-            nombre
+            codigo,nombre
           ),
           medios_despacho_chip (
             nombre
@@ -1033,7 +1039,7 @@ export default async function DetalleVentaPage({
       admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', idsProductos),
       admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', idsProductos),
       admin.from('gestion_producto_baf').select('*').in('producto_operacion_id', idsProductos),
-      admin.from('gestion_producto_movil').select('*').in('producto_operacion_id', idsProductos),
+      admin.from('gestion_producto_movil').select('*,estados_porta(codigo,nombre),estados_bboo(codigo,nombre)').in('producto_operacion_id', idsProductos),
       admin.from('operacion_contexto_comercial').select('*').eq('operacion_id', id).maybeSingle(),
       admin
         .from('historial_producto')
@@ -1138,23 +1144,10 @@ export default async function DetalleVentaPage({
     const puedeCorregirCargaOriginal =
       esVendedorGestor || ['ADMIN', 'SUPERVISOR'].includes(profile.rol)
 
-    const idsMovilesOperacion = productos
-      .filter((p: any) => ['PORTA', 'LINEA_NUEVA'].includes(String(p.tipo_producto ?? '').toUpperCase()))
-      .map((p: any) => Number(p.id))
-
-    let cargaOriginalBloqueadaPorValidacion = false
-    if (idsMovilesOperacion.length > 0) {
-      const estadosMoviles = idsMovilesOperacion
-        .map((pid: number) => movilGestion.get(pid)?.estado_porta_id)
-        .filter((v: any) => v != null)
-      if (estadosMoviles.length > 0) {
-        const { data: ev, error: ee } = await admin.from('estados_porta').select('id,nombre').in('id', estadosMoviles)
-        if (ee) throw new Error(`No se pudo verificar Venta Validada: ${ee.message}`)
-        cargaOriginalBloqueadaPorValidacion = (ev ?? []).some(
-          (e: any) => String(e.nombre ?? '').trim().toUpperCase() === 'VENTA VALIDADA'
-        )
-      }
-    }
+    const validada = (p: any) => ['PORTA', 'LINEA_NUEVA'].includes(p.tipo_producto) &&
+      ventaValidada(movilGestion.get(Number(p.id))?.estados_porta)
+    const cargaOriginalBloqueadaPorValidacion = productos.some(validada)
+    const soloConsulta = esVendedorGestor && productos.every(validada)
 
     const puedeOfrecerEdicionCarga =
       puedeCorregirCargaOriginal && puedeEditar &&
@@ -1248,7 +1241,7 @@ export default async function DetalleVentaPage({
             </section>
           )}
 
-          <GestionBloqueoControls
+          {soloConsulta && !puedeEditar ? <p>Venta Validada · Solo consulta</p> : <GestionBloqueoControls
             tipoRecurso="VENTA"
             recursoClave={String(op.id_operacion)}
             idOperacion={op.id_operacion}
@@ -1260,7 +1253,7 @@ export default async function DetalleVentaPage({
             bloqueadoDesde={bloqueo?.bloqueado_desde ?? null}
             autoAsignarGestion
             controlarSalida
-          />
+          />}
 
           <div className="space-y-5">
             {puedeCorregirCargaOriginal && (
@@ -1399,13 +1392,9 @@ export default async function DetalleVentaPage({
                   const habilitacion: any = esBaf ? { habilitado: true, motivo: 'GESTION_BAF' } : habilitaciones.get(productoId)
                   const habilitado = esBaf || habilitacion?.habilitado === true
 
-                  const estadoVendedorProducto = (estadosPorta ?? []).find(
-                    (estado: any) => Number(estado.id) === Number(gestion?.estado_porta_id)
-                  )
-
-                  const productoVentaValidada =
-                    String(estadoVendedorProducto?.nombre ?? '').trim().toUpperCase() ===
-                    'VENTA VALIDADA'
+                  const productoVentaValidada = validada(producto)
+                  const esBbooMovil = profile.rol === 'BBOO' && ['PORTA', 'LINEA_NUEVA'].includes(producto.tipo_producto)
+                  const pinFinal = esBbooMovil && pinCerrado(gestion?.estados_porta, gestion?.estados_bboo)
 
                   const bbooBloqueadoPorValidacion =
                     profile.rol === 'BBOO' &&
@@ -1423,6 +1412,7 @@ export default async function DetalleVentaPage({
                   const puedeEditarProducto =
                     puedeEditar &&
                     habilitado &&
+                    !(esVendedorGestor && productoVentaValidada) &&
                     !bbooBloqueadoPorValidacion &&
                     (profile.rol !== 'BBOO' || !bbooActual || bbooActual === user.id) &&
                     (
@@ -1430,6 +1420,7 @@ export default async function DetalleVentaPage({
                       (esVendedorGestor && (!estadoComercialFinal || responsableActual === user.id))
                     )
 
+                  const soloPin = esBbooMovil && puedeEditar && habilitado && !pinFinal && !puedeEditarProducto
                   const estadoBafProducto = esBaf
                     ? (estadosBaf ?? []).find(
                         (estado: any) => Number(estado.id) === Number(gestion?.estado_baf_id)
@@ -1559,10 +1550,12 @@ export default async function DetalleVentaPage({
 
                         {bbooBloqueadoPorValidacion && (
                           <div className="mb-4 rounded-lg bg-red-600 px-4 py-3 text-sm font-semibold text-white">
-                            La Portabilidad debe estar en Venta Validada antes de iniciar la gestión BBOO.
+                            La Portabilidad debe estar en Venta Validada para gestionar otros campos BBOO.
                           </div>
                         )}
 
+                        {esBbooMovil && <MovimientoBboo />}
+                        {soloPin && <PinIndependiente valor={gestion?.pin_lnva_nro} />}
                         <fieldset disabled={!puedeEditarProducto}>
                           <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
                             <div>
@@ -1634,7 +1627,7 @@ export default async function DetalleVentaPage({
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                               <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Estado Vendedor</label><select name="estado_porta_id" defaultValue={gestion?.estado_porta_id ?? ''} disabled={profile.rol === 'BBOO'} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"><option value="">Sin estado</option>{(estadosPorta ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
                               <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Estado BBOO</label><select name="estado_bboo_id" defaultValue={gestion?.estado_bboo_id ?? ''} disabled={profile.rol === 'VENDEDOR'} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100"><option value="">Sin estado</option>{(estadosBboo ?? []).map((e: any) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></div>
-                              <input type="hidden" name="bboo_id" value={profile.rol === 'BBOO' ? user.id : gestion?.bboo_id ?? ''} />
+                              <input type="hidden" name="bboo_id" value={gestion?.bboo_id ?? ''} />
                               <div>
                                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Fecha Carga STL</label>
                                 <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 px-3 py-2 text-sm text-gray-700 dark:text-slate-300">
@@ -1676,7 +1669,7 @@ export default async function DetalleVentaPage({
                                   })()}
                                 </div>
                               <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">SDS</label><GestionInputValidado name="sds" tipo="SDS" defaultValue={gestion?.sds ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">PIN / LNVA NRO</label><input name="pin_lnva_nro" defaultValue={gestion?.pin_lnva_nro ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
+                              {!soloPin && <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">PIN / LNVA NRO</label><input readOnly={pinFinal} name="pin_lnva_nro" defaultValue={gestion?.pin_lnva_nro ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>}
                               <GestionLogisticaChip
                                 medios={(mediosDespacho ?? []).map((m:any)=>({id:Number(m.id),nombre:String(m.nombre??'')}))}
                                 esEsim={String(detalle?.tipo_sim ?? '').trim().toUpperCase() === 'ESIM' || String(gestion?.sim ?? '').trim().toUpperCase() === 'ESIM'}
@@ -1899,9 +1892,10 @@ export default async function DetalleVentaPage({
     (estado: any) => Number(estado.id) === Number(gestionPorta?.estado_porta_id)
   )
 
-  const portaVentaValidada =
-    String(estadoVendedorActual?.nombre ?? '').trim().toUpperCase() ===
-    'VENTA VALIDADA'
+  const portaVentaValidada = ventaValidada(estadoVendedorActual ?? gestionPorta?.estados_porta)
+  const soloConsulta = esPorta && profile.rol === 'VENDEDOR' && portaVentaValidada
+  const pinFinal = profile.rol === 'BBOO' && pinCerrado(estadoVendedorActual ?? gestionPorta?.estados_porta,
+    estadosBboo?.find(e => Number(e.id) === Number(gestionPorta?.estado_bboo_id)) ?? gestionPorta?.estados_bboo)
 
   // Para PORTA, BBOO solo puede comenzar su gestión una vez que
   // Estado Vendedor haya alcanzado VENTA VALIDADA.
@@ -1909,6 +1903,9 @@ export default async function DetalleVentaPage({
   const bbooHabilitadoPorValidacion =
     !esPorta || porta?.es_linea_nueva === true || portaVentaValidada
 
+  const bbooRestringido = profile.rol === 'BBOO' &&
+    (!bbooHabilitadoPorValidacion || (gestionPorta?.bboo_id && gestionPorta.bboo_id !== user.id))
+  const soloPin = puedeEditar && bbooRestringido && !pinFinal
   const puedeEditarEstadoBboo =
     puedeEditar &&
     bbooHabilitadoPorValidacion &&
@@ -2039,7 +2036,7 @@ export default async function DetalleVentaPage({
           </section>
         )}
 
-        <GestionBloqueoControls
+        {soloConsulta && !puedeEditar ? <p>Venta Validada · Solo consulta</p> : <GestionBloqueoControls
           tipoRecurso="VENTA"
           recursoClave={recursoClave}
           idOperacion={op.id_operacion}
@@ -2051,7 +2048,7 @@ export default async function DetalleVentaPage({
           bloqueadoDesde={bloqueo?.bloqueado_desde ?? null}
           autoAsignarGestion
           controlarSalida
-        />
+        />}
 
         <div className="space-y-5">
             <div className="rounded-2xl border border-red-100 dark:border-red-800 bg-red-50/40 dark:bg-red-950/40 p-5">
@@ -2527,7 +2524,9 @@ export default async function DetalleVentaPage({
                 <input type="hidden" name="id_operacion" value={op.id_operacion} />
               <input type="hidden" name="recurso_clave" value={recursoClave} />
               <input type="hidden" name="sesion_token" value={sesionTokenSolicitado ?? ''} />
-              <fieldset disabled={!puedeEditar}>
+              {profile.rol === 'BBOO' && <MovimientoBboo />}
+              {soloPin && <PinIndependiente valor={gestionPorta?.pin_lnva_nro} />}
+              <fieldset disabled={!puedeEditar || soloConsulta || Boolean(bbooRestringido)}>
 
                 <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div
@@ -2550,9 +2549,7 @@ export default async function DetalleVentaPage({
                       BBOO
                     </div>
                     <div className="mt-1 font-semibold">
-                      {profile.rol === 'BBOO'
-                        ? profile.nombre?.trim() || user.email || 'Usuario BBOO'
-                        : bbooActualGestion?.vendedor ||
+                      {bbooActualGestion?.vendedor ||
                           bbooActualGestion?.nombre ||
                           (gestionPorta?.bboo_id ? 'BBOO asignado' : 'Sin BBOO asignado')}
                     </div>
@@ -2561,7 +2558,7 @@ export default async function DetalleVentaPage({
                   <input
                     type="hidden"
                     name="bboo_id"
-                    value={profile.rol === 'BBOO' ? user.id : gestionPorta?.bboo_id ?? ''}
+                    value={gestionPorta?.bboo_id ?? ''}
                   />
                 </div>
 
@@ -2683,17 +2680,18 @@ export default async function DetalleVentaPage({
                     />
                   </div>
 
-                  <div>
+                  {!soloPin && <div>
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       PIN / LNVA NRO
                     </label>
                     <input
                       type="text"
+                      readOnly={pinFinal}
                       name="pin_lnva_nro"
                       defaultValue={gestionPorta?.pin_lnva_nro ?? ''}
                       className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
                     />
-                  </div>
+                  </div>}
 
                   <div>
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
@@ -2801,4 +2799,13 @@ export default async function DetalleVentaPage({
       </div>
     </SesionGestionVenta>
   )
+}
+
+function PinIndependiente({ valor }: { valor?: string | null }) {
+  return <div className="mb-4 flex items-end gap-3">
+    <label>PIN / LNVA NRO
+      <input name="pin_lnva_nro" defaultValue={valor ?? ''} className="block rounded-lg border p-2 dark:bg-slate-800" />
+    </label>
+    <button type="submit" className="rounded-lg bg-red-600 px-4 py-2 text-white">Guardar PIN</button>
+  </div>
 }
