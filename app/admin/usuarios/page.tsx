@@ -631,7 +631,7 @@ export default async function AdminUsuariosPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Administrador'}
@@ -641,18 +641,18 @@ export default async function AdminUsuariosPage() {
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
           <div>
-            <h2 className="text-2xl font-semibold text-gray-900">
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">
               Usuarios
             </h2>
 
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1 dark:text-slate-400">
               Administrá usuarios, email de acceso, vendedor operativo, roles y accesos.
             </p>
           </div>
 
           <a
             href="/admin"
-            className="text-sm text-gray-600 hover:text-gray-900"
+            className="text-sm text-gray-600 hover:text-gray-900 dark:text-slate-300 dark:hover:text-slate-100"
           >
             Volver al administrador
           </a>
@@ -664,15 +664,15 @@ export default async function AdminUsuariosPage() {
 
         <form
           action={crearUsuario}
-          className="bg-white border border-gray-200 rounded-xl p-5 mb-6"
+          className="bg-white border border-gray-200 rounded-xl p-5 mb-6 dark:bg-slate-800 dark:border-slate-700"
         >
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 mb-4 dark:text-slate-100">
             Nuevo usuario
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 Nombre
               </label>
 
@@ -680,12 +680,12 @@ export default async function AdminUsuariosPage() {
                 type="text"
                 name="nombre"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 Vendedor (no aplica a Cadetería)
               </label>
 
@@ -693,12 +693,12 @@ export default async function AdminUsuariosPage() {
                 type="text"
                 name="vendedor"
                 placeholder="Nomenclatura exacta para Sheets"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 DNI vendedor (opcional)
               </label>
               <input
@@ -708,12 +708,12 @@ export default async function AdminUsuariosPage() {
                 pattern="[0-9]{7,8}"
                 maxLength={8}
                 placeholder="7 u 8 dígitos"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 Email
               </label>
 
@@ -721,12 +721,12 @@ export default async function AdminUsuariosPage() {
                 type="email"
                 name="email"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 Contraseña inicial
               </label>
 
@@ -735,19 +735,19 @@ export default async function AdminUsuariosPage() {
                 name="password"
                 minLength={6}
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 Rol
               </label>
 
               <select
                 name="rol"
                 defaultValue="VENDEDOR"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               >
                 <option value="VENDEDOR">
                   Vendedor
@@ -775,7 +775,7 @@ export default async function AdminUsuariosPage() {
             </div>
           </div>
 
-          <label className="flex items-center gap-2 mt-4 text-sm text-gray-700">
+          <label className="flex items-center gap-2 mt-4 text-sm text-gray-700 dark:text-slate-200">
             <input
               type="checkbox"
               name="puede_gestionar_ventas"
@@ -783,7 +783,7 @@ export default async function AdminUsuariosPage() {
             Habilitado para gestionar ventas
           </label>
 
-          <label className="flex items-center gap-2 mt-2 text-sm text-gray-700"><input type="checkbox" name="puede_origen_bot_ia_lc" /> Habilitado para origen BOT IA LC (solo L1)</label>
+          <label className="flex items-center gap-2 mt-2 text-sm text-gray-700 dark:text-slate-200"><input type="checkbox" name="puede_origen_bot_ia_lc" /> Habilitado para origen BOT IA LC (solo L1)</label>
 
           <div className="flex justify-end mt-4">
             <button
@@ -809,15 +809,15 @@ export default async function AdminUsuariosPage() {
               return (
                 <div
                   key={usuario.id}
-                  className="bg-white border border-gray-200 rounded-xl p-4"
+                  className="bg-white border border-gray-200 rounded-xl p-4 dark:bg-slate-800 dark:border-slate-700"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2 mb-4">
                     <div>
-                      <div className="font-semibold text-gray-900">
+                      <div className="font-semibold text-gray-900 dark:text-slate-100">
                         {usuario.nombre}
                       </div>
 
-                      <div className="text-sm text-gray-500">
+                      <div className="text-sm text-gray-500 dark:text-slate-400">
                         {email || 'Email no disponible'}
                       </div>
                     </div>
@@ -826,8 +826,8 @@ export default async function AdminUsuariosPage() {
                       <span
                         className={
                           usuario.activo
-                            ? 'px-2 py-1 rounded-full bg-green-50 text-green-700'
-                            : 'px-2 py-1 rounded-full bg-gray-100 text-gray-500'
+                            ? 'px-2 py-1 rounded-full bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400'
+                            : 'px-2 py-1 rounded-full bg-gray-100 text-gray-500 dark:bg-slate-700 dark:text-slate-400'
                         }
                       >
                         {usuario.activo
@@ -836,13 +836,13 @@ export default async function AdminUsuariosPage() {
                       </span>
 
                       {usuario.puede_gestionar_ventas && (
-                        <span className="px-2 py-1 rounded-full bg-blue-50 text-blue-700">
+                        <span className="px-2 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400">
                           GESTIONA VENTAS
                         </span>
                       )}
 
                       {usuario.debe_cambiar_password && (
-                        <span className="px-2 py-1 rounded-full bg-amber-50 text-amber-700">
+                        <span className="px-2 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400">
                           CAMBIO DE CLAVE PENDIENTE
                         </span>
                       )}
@@ -861,7 +861,7 @@ export default async function AdminUsuariosPage() {
                     />
 
                     <div>
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                         Nombre
                       </label>
 
@@ -870,12 +870,12 @@ export default async function AdminUsuariosPage() {
                         value={usuario.nombre ?? ''}
                         readOnly
                         aria-readonly="true"
-                        className="w-full border border-gray-200 rounded-lg px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed"
+                        className="w-full border border-gray-200 rounded-lg px-3 py-2 bg-gray-100 text-gray-600 cursor-not-allowed dark:border-slate-700 dark:bg-slate-700 dark:text-slate-300"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                         Email / acceso
                       </label>
 
@@ -885,12 +885,12 @@ export default async function AdminUsuariosPage() {
                         defaultValue={email}
                         required
                         autoComplete="off"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                         Vendedor (no aplica a Cadetería)
                       </label>
 
@@ -900,12 +900,12 @@ export default async function AdminUsuariosPage() {
                         defaultValue={
                           usuario.vendedor ?? ''
                         }
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                         DNI vendedor
                       </label>
                       <input
@@ -916,12 +916,12 @@ export default async function AdminUsuariosPage() {
                         maxLength={8}
                         defaultValue={usuario.dni_vendedor ?? ''}
                         placeholder="7 u 8 dígitos"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-gray-500 mb-1">
+                      <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                         Rol
                       </label>
 
@@ -930,7 +930,7 @@ export default async function AdminUsuariosPage() {
                         defaultValue={
                           usuario.rol
                         }
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       >
                         <option value="VENDEDOR">
                           Vendedor
@@ -957,7 +957,7 @@ export default async function AdminUsuariosPage() {
                       </select>
                     </div>
 
-                    <label className="flex items-center gap-2 text-sm text-gray-700 lg:pb-2">
+                    <label className="flex items-center gap-2 text-sm text-gray-700 lg:pb-2 dark:text-slate-200">
                       <input
                         type="checkbox"
                         name="activo"
@@ -969,7 +969,7 @@ export default async function AdminUsuariosPage() {
                       Activo
                     </label>
 
-                    <label className="flex items-center gap-2 text-sm text-gray-700 lg:pb-2">
+                    <label className="flex items-center gap-2 text-sm text-gray-700 lg:pb-2 dark:text-slate-200">
                       <input
                         type="checkbox"
                         name="puede_gestionar_ventas"
@@ -981,7 +981,7 @@ export default async function AdminUsuariosPage() {
                       Gestiona ventas
                     </label>
 
-                    <label className="flex items-center gap-2 text-sm text-gray-700 lg:pb-2"><input type="checkbox" name="puede_origen_bot_ia_lc" defaultChecked={usuario.puede_origen_bot_ia_lc === true} /> Origen BOT IA LC (solo L1)</label>
+                    <label className="flex items-center gap-2 text-sm text-gray-700 lg:pb-2 dark:text-slate-200"><input type="checkbox" name="puede_origen_bot_ia_lc" defaultChecked={usuario.puede_origen_bot_ia_lc === true} /> Origen BOT IA LC (solo L1)</label>
 
                     <button
                       type="submit"
@@ -991,7 +991,7 @@ export default async function AdminUsuariosPage() {
                     </button>
                   </form>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-100">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-100 dark:border-slate-700">
                     {/* RESET PASSWORD */}
                     <form
                       action={resetearPassword}
@@ -1009,12 +1009,12 @@ export default async function AdminUsuariosPage() {
                         minLength={6}
                         required
                         placeholder="Nueva contraseña temporal"
-                        className="flex-1 border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                        className="flex-1 border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                       />
 
                       <button
                         type="submit"
-                        className="border border-amber-300 text-amber-700 hover:bg-amber-50 font-medium px-4 py-2 rounded-lg"
+                        className="border border-amber-300 text-amber-700 hover:bg-amber-50 font-medium px-4 py-2 rounded-lg dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950"
                       >
                         Resetear contraseña
                       </button>
@@ -1022,15 +1022,15 @@ export default async function AdminUsuariosPage() {
 
                     {/* ELIMINAR */}
                     {usuario.id === user.id ? (
-                      <div className="text-xs text-gray-400 flex items-center">
+                      <div className="text-xs text-gray-400 flex items-center dark:text-slate-400">
                         Usuario administrador actualmente conectado. No puede eliminarse.
                       </div>
                     ) : usuario.activo ? (
-                      <div className="text-xs text-gray-400 flex items-center">
+                      <div className="text-xs text-gray-400 flex items-center dark:text-slate-400">
                         Para eliminarlo definitivamente, primero debe quedar INACTIVO.
                       </div>
                     ) : actividadPorId.get(usuario.id) ? (
-                      <div className="text-xs text-amber-700 flex items-center">
+                      <div className="text-xs text-amber-700 flex items-center dark:text-amber-400">
                         Tiene actividad o historial asociado. Debe conservarse INACTIVO.
                       </div>
                     ) : (
@@ -1049,12 +1049,12 @@ export default async function AdminUsuariosPage() {
                           name="confirmar"
                           required
                           placeholder='Escribí ELIMINAR'
-                          className="flex-1 border border-red-200 rounded-lg px-3 py-2 bg-white text-gray-900"
+                          className="flex-1 border border-red-200 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-red-800 dark:bg-slate-900 dark:text-slate-100"
                         />
 
                         <button
                           type="submit"
-                          className="border border-red-300 text-red-700 hover:bg-red-50 font-medium px-4 py-2 rounded-lg"
+                          className="border border-red-300 text-red-700 hover:bg-red-50 font-medium px-4 py-2 rounded-lg dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
                         >
                           Eliminar usuario
                         </button>
@@ -1065,7 +1065,7 @@ export default async function AdminUsuariosPage() {
               )
             })
           ) : (
-            <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
+            <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400">
               No hay usuarios registrados.
             </div>
           )}

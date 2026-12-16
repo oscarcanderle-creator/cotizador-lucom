@@ -142,7 +142,7 @@ export default async function AdminMediosDespachoChipPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Administrador'}
@@ -151,17 +151,17 @@ export default async function AdminMediosDespachoChipPage() {
       <div className="pgl-contenedor max-w-5xl mx-auto px-4 py-6 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-red-600">
+            <h1 className="text-3xl font-bold text-red-600 dark:text-red-400">
               Medios de despacho CHIP
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1 dark:text-slate-400">
               Administrá los valores del campo Medio de despacho CHIP de PORTA.
             </p>
           </div>
 
           <a
             href="/admin"
-            className="text-sm text-gray-600 hover:text-gray-900"
+            className="text-sm text-gray-600 hover:text-gray-900 dark:text-slate-300 dark:hover:text-slate-100"
           >
             Volver al administrador
           </a>
@@ -169,7 +169,7 @@ export default async function AdminMediosDespachoChipPage() {
 
         <form
           action={crearMedio}
-          className="bg-white border border-gray-200 rounded-xl p-5 mb-6"
+          className="bg-white border border-gray-200 rounded-xl p-5 mb-6 dark:bg-slate-800 dark:border-slate-700"
         >
           <h2 className="text-lg font-semibold mb-4">
             Nuevo medio de despacho
@@ -177,26 +177,26 @@ export default async function AdminMediosDespachoChipPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px_auto] gap-3 sm:items-end">
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 Nombre
               </label>
               <input
                 type="text"
                 name="nombre"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                 Orden
               </label>
               <input
                 type="number"
                 name="orden"
                 defaultValue={0}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
             </div>
 
@@ -213,7 +213,7 @@ export default async function AdminMediosDespachoChipPage() {
           {(medios ?? []).map((medio) => (
             <div
               key={medio.id}
-              className="bg-white border border-gray-200 rounded-xl p-4"
+              className="bg-white border border-gray-200 rounded-xl p-4 dark:bg-slate-800 dark:border-slate-700"
             >
               <form
                 action={actualizarMedio}
@@ -222,7 +222,7 @@ export default async function AdminMediosDespachoChipPage() {
                 <input type="hidden" name="id" value={medio.id} />
 
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">
+                  <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                     Medio de despacho
                   </label>
                   <input
@@ -230,23 +230,23 @@ export default async function AdminMediosDespachoChipPage() {
                     name="nombre"
                     defaultValue={medio.nombre}
                     required
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">
+                  <label className="block text-xs text-gray-500 mb-1 dark:text-slate-400">
                     Orden
                   </label>
                   <input
                     type="number"
                     name="orden"
                     defaultValue={medio.orden ?? 0}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-gray-700 sm:pb-2">
+                <label className="flex items-center gap-2 text-sm text-gray-700 sm:pb-2 dark:text-slate-200">
                   <input
                     type="checkbox"
                     name="activo"
@@ -265,7 +265,7 @@ export default async function AdminMediosDespachoChipPage() {
 
               <form
                 action={eliminarMedio}
-                className="mt-3 pt-3 border-t border-gray-100 flex flex-col sm:flex-row gap-2 sm:justify-end"
+                className="mt-3 pt-3 border-t border-gray-100 flex flex-col sm:flex-row gap-2 sm:justify-end dark:border-slate-700"
               >
                 <input type="hidden" name="id" value={medio.id} />
 
@@ -273,12 +273,12 @@ export default async function AdminMediosDespachoChipPage() {
                   type="text"
                   name="confirmar"
                   placeholder="Escribí ELIMINAR"
-                  className="border border-red-200 rounded-lg px-3 py-2 text-sm bg-white text-gray-900"
+                  className="border border-red-200 rounded-lg px-3 py-2 text-sm bg-white text-gray-900 dark:border-red-800 dark:bg-slate-900 dark:text-slate-100"
                 />
 
                 <button
                   type="submit"
-                  className="border border-red-300 text-red-700 hover:bg-red-50 font-medium px-4 py-2 rounded-lg"
+                  className="border border-red-300 text-red-700 hover:bg-red-50 font-medium px-4 py-2 rounded-lg dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
                 >
                   Eliminar medio
                 </button>
@@ -287,7 +287,7 @@ export default async function AdminMediosDespachoChipPage() {
           ))}
 
           {(medios ?? []).length === 0 && (
-            <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500">
+            <div className="bg-white border border-gray-200 rounded-xl p-8 text-center text-gray-500 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400">
               No hay medios de despacho cargados.
             </div>
           )}

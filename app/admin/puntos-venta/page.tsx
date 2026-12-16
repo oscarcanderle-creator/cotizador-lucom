@@ -454,50 +454,50 @@ export default async function PuntosVentaPage() {
   const nombreUsuario = profile.nombre?.trim() || user.email || 'Administrador'
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader rol={profile.rol} usuario={nombreUsuario} actual="ADMIN" />
 
       <div className="pgl-contenedor mx-auto max-w-6xl px-4 py-6 sm:p-8">
         <a
           href="/admin"
-          className="text-sm font-semibold text-red-600 hover:text-red-700"
+          className="text-sm font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
         >
           ← Volver a ADMIN
         </a>
 
-        <h1 className="mt-4 text-2xl font-bold text-gray-900">
+        <h1 className="mt-4 text-2xl font-bold text-gray-900 dark:text-slate-100">
           Administración de Puntos de Venta
         </h1>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
           Establecimientos y asesores registrados en PGL.
         </p>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <div className="text-sm text-gray-500">Puntos de Venta</div>
-            <div className="mt-2 text-3xl font-bold text-gray-900">
+          <div className="rounded-xl border bg-white p-5 shadow-sm dark:bg-slate-800 dark:border-slate-700">
+            <div className="text-sm text-gray-500 dark:text-slate-400">Puntos de Venta</div>
+            <div className="mt-2 text-3xl font-bold text-gray-900 dark:text-slate-100">
               {puntosVenta?.length ?? 0}
             </div>
           </div>
 
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <div className="text-sm text-gray-500">PDV activos</div>
-            <div className="mt-2 text-3xl font-bold text-gray-900">
+          <div className="rounded-xl border bg-white p-5 shadow-sm dark:bg-slate-800 dark:border-slate-700">
+            <div className="text-sm text-gray-500 dark:text-slate-400">PDV activos</div>
+            <div className="mt-2 text-3xl font-bold text-gray-900 dark:text-slate-100">
               {(puntosVenta ?? []).filter(pdv => pdv.activo).length}
             </div>
           </div>
 
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <div className="text-sm text-gray-500">Asesores registrados</div>
-            <div className="mt-2 text-3xl font-bold text-gray-900">
+          <div className="rounded-xl border bg-white p-5 shadow-sm dark:bg-slate-800 dark:border-slate-700">
+            <div className="text-sm text-gray-500 dark:text-slate-400">Asesores registrados</div>
+            <div className="mt-2 text-3xl font-bold text-gray-900 dark:text-slate-100">
               {asesores?.length ?? 0}
             </div>
           </div>
         </div>
 
         <section className="mt-6 space-y-4">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
             Administración de establecimientos
           </h2>
 
@@ -519,79 +519,79 @@ const puedeEliminar =
               <div key={pdv.id}>
                 <form
                   action={actualizarPuntoVenta}
-                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800"
               >
                 <input type="hidden" name="id" value={pdv.id} />
 
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="font-semibold text-gray-900">
+                  <h3 className="font-semibold text-gray-900 dark:text-slate-100">
                     {pdv.nombre}
                   </h3>
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-gray-500 dark:text-slate-400">
                     {cantidadAsesores} asesores registrados
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
                     Nombre del PDV
                     <input
                       name="nombre"
                       defaultValue={pdv.nombre}
                       required
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
                     Razón social
                     <input
                       name="razon_social"
                       defaultValue={pdv.razon_social ?? ''}
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
                     Correo electrónico
                     <input
                       name="email"
                       type="email"
                       defaultValue={pdv.email ?? ''}
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
                     Dirección
                     <input
                       name="direccion"
                       defaultValue={pdv.direccion ?? ''}
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
                     Provincia
                     <input
                       name="provincia"
                       defaultValue={pdv.provincia ?? ''}
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </label>
 
-                  <label className="block text-sm font-medium text-gray-700">
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
                     Ciudad
                     <input
                       name="ciudad"
                       defaultValue={pdv.ciudad ?? ''}
-                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                      className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </label>
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       name="activo"
@@ -622,71 +622,71 @@ const puedeEliminar =
           })}
 
           {(puntosVenta ?? []).length === 0 && (
-            <p className="rounded-xl border bg-white p-6 text-sm text-gray-500">
+            <p className="rounded-xl border bg-white p-6 text-sm text-gray-500 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
               No hay Puntos de Venta registrados.
             </p>
           )}
         </section>
 
-        <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-2 text-lg font-semibold text-gray-900">
+        <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+          <h2 className="mb-2 text-lg font-semibold text-gray-900 dark:text-slate-100">
             Alta de Punto de Venta
           </h2>
 
-          <p className="mb-5 text-sm text-gray-500">
+          <p className="mb-5 text-sm text-gray-500 dark:text-slate-400">
             Incorporá un nuevo establecimiento a la red comercial.
             Los códigos de Claro se administrarán en Equivalencias Claro.
           </p>
 
           <form action={crearPuntoVenta} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Nombre del PDV *
               <input
                 name="nombre"
                 required
                 placeholder="Nombre del establecimiento"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Razón social
               <input
                 name="razon_social"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Email
               <input
                 name="email"
                 type="email"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Dirección
               <input
                 name="direccion"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Provincia
               <input
                 name="provincia"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Ciudad
               <input
                 name="ciudad"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
@@ -703,7 +703,7 @@ const puedeEliminar =
 
 
         <section className="mt-6 space-y-4">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
             Administración de asesores por PDV
           </h2>
 
@@ -715,25 +715,25 @@ const puedeEliminar =
             return (
               <div
                 key={pdv.id}
-                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm"
+                className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800"
               >
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold text-gray-900">
+                  <h3 className="font-semibold text-gray-900 dark:text-slate-100">
                     {pdv.nombre}
                   </h3>
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-gray-500 dark:text-slate-400">
                     {asesoresDelPDV.length} asesores registrados
                   </span>
                 </div>
 
                 {asesoresDelPDV.length === 0 ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-gray-500 dark:text-slate-400">
                     No hay asesores registrados en este establecimiento.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b bg-gray-50 text-gray-600">
+                      <thead className="border-b bg-gray-50 text-gray-600 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700">
                         <tr>
                           <th className="p-3">Asesor</th>
                           <th className="p-3">Entidad asesor</th>
@@ -749,7 +749,7 @@ const puedeEliminar =
                           const formularioId = `editar-asesor-${asesor.id}`
 
                           return (
-                            <tr key={asesor.id} className="border-b last:border-0">
+                            <tr key={asesor.id} className="border-b last:border-0 dark:border-slate-700">
                               <td className="p-3">
                                 <form
                                   id={formularioId}
@@ -768,7 +768,7 @@ const puedeEliminar =
                                   defaultValue={asesor.nombre}
                                   disabled={!asesor.activo}
                                   aria-label="Nombre del asesor"
-                                  className="w-full min-w-40 rounded-lg border border-gray-300 px-2 py-2 text-gray-900 disabled:bg-gray-100"
+                                  className="w-full min-w-40 rounded-lg border border-gray-300 px-2 py-2 text-gray-900 disabled:bg-gray-100 dark:border-slate-600 dark:text-slate-100 dark:disabled:bg-slate-700 dark:bg-slate-900"
                                 />
                               </td>
 
@@ -780,7 +780,7 @@ const puedeEliminar =
                                   defaultValue={asesor.entidad_asesor}
                                   disabled={!asesor.activo}
                                   aria-label="Entidad asesor"
-                                  className="w-full min-w-28 rounded-lg border border-gray-300 px-2 py-2 text-gray-900 disabled:bg-gray-100"
+                                  className="w-full min-w-28 rounded-lg border border-gray-300 px-2 py-2 text-gray-900 disabled:bg-gray-100 dark:border-slate-600 dark:text-slate-100 dark:disabled:bg-slate-700 dark:bg-slate-900"
                                 />
                               </td>
 
@@ -792,7 +792,7 @@ const puedeEliminar =
                                   defaultValue={asesor.dni ?? ''}
                                   disabled={!asesor.activo}
                                   aria-label="DNI del asesor"
-                                  className="w-full min-w-28 rounded-lg border border-gray-300 px-2 py-2 text-gray-900 disabled:bg-gray-100"
+                                  className="w-full min-w-28 rounded-lg border border-gray-300 px-2 py-2 text-gray-900 disabled:bg-gray-100 dark:border-slate-600 dark:text-slate-100 dark:disabled:bg-slate-700 dark:bg-slate-900"
                                 />
                               </td>
 
@@ -813,7 +813,7 @@ const puedeEliminar =
                                   form={formularioId}
                                   type="submit"
                                   disabled={!asesor.activo}
-                                  className="whitespace-nowrap rounded-lg bg-red-600 px-3 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+                                  className="whitespace-nowrap rounded-lg bg-red-600 px-3 py-2 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-slate-600"
                                 >
                                   Guardar cambios
                                 </button>
@@ -829,7 +829,7 @@ const puedeEliminar =
                                       value={asesor.id}
                                     />
 
-                                    <label className="text-xs text-gray-600">
+                                    <label className="text-xs text-gray-600 dark:text-slate-300">
                                       Fecha de baja
                                       <input
                                         type="date"
@@ -842,13 +842,13 @@ const puedeEliminar =
                                             timeZone: 'America/Argentina/Buenos_Aires',
                                           }
                                         )}
-                                        className="mt-1 block rounded-lg border border-gray-300 px-2 py-2 text-sm text-gray-900"
+                                        className="mt-1 block rounded-lg border border-gray-300 px-2 py-2 text-sm text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                                       />
                                     </label>
 
                                     <button
                                       type="submit"
-                                      className="rounded-lg border border-red-600 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                                      className="rounded-lg border border-red-600 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
                                     >
                                       Dar de baja
                                     </button>
@@ -867,24 +867,24 @@ const puedeEliminar =
           })}
         </section>
 
-        <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900">
+        <section className="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
             Alta de asesor
           </h2>
 
-          <p className="mt-1 mb-5 text-sm text-gray-500">
+          <p className="mt-1 mb-5 text-sm text-gray-500 dark:text-slate-400">
             Incorporá un asesor a un Punto de Venta. Para trasladar un asesor,
             registrá primero su baja en el establecimiento anterior.
           </p>
 
           <form action={crearAsesor} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Punto de Venta
               <select
                 name="punto_venta_id"
                 required
                 defaultValue=""
-                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               >
                 <option value="" disabled>Seleccionar PDV</option>
                 {(puntosVenta ?? []).filter(pdv => pdv.activo).map(pdv => (
@@ -895,37 +895,37 @@ const puedeEliminar =
               </select>
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Entidad asesor
               <input
                 name="entidad_asesor"
                 required
                 placeholder="Ej.: 400389"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Nombre del asesor
               <input
                 name="nombre"
                 required
                 placeholder="Nombre y apellido"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               DNI
               <input
                 name="dni"
                 inputMode="numeric"
                 placeholder="Número de documento"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-gray-700 dark:text-slate-200">
               Fecha de alta
               <input
                 name="fecha_alta"
@@ -934,7 +934,7 @@ const puedeEliminar =
                 defaultValue={new Date().toLocaleDateString('en-CA', {
                   timeZone: 'America/Argentina/Buenos_Aires'
                 })}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </label>
 

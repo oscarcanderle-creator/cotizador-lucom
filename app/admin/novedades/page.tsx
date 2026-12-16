@@ -203,7 +203,7 @@ export default async function AdminNovedadesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Administrador'}
@@ -213,18 +213,18 @@ export default async function AdminNovedadesPage() {
       <div className="pgl-contenedor max-w-5xl mx-auto p-8">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-2xl font-semibold text-gray-900">
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">
               Novedades / Beneficios
             </h2>
 
-            <p className="text-gray-500 mt-1">
+            <p className="text-gray-500 mt-1 dark:text-slate-400">
               Administrá las novedades de la propuesta al cliente y las novedades internas del Cotizador.
             </p>
           </div>
 
           <a
             href="/admin"
-            className="text-sm text-gray-600 hover:text-gray-900"
+            className="text-sm text-gray-600 hover:text-gray-900 dark:text-slate-300 dark:hover:text-slate-100"
           >
             Volver al administrador
           </a>
@@ -233,11 +233,11 @@ export default async function AdminNovedadesPage() {
         {/* NOVEDADES DE LA PROPUESTA */}
         <section>
           <div className="mb-4">
-            <h3 className="text-xl font-semibold text-gray-900">
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">
               Novedades de la Propuesta
             </h3>
 
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1 dark:text-slate-400">
               Estos tres cuadros aparecen debajo del total de la propuesta que se comparte con el cliente.
             </p>
           </div>
@@ -247,7 +247,7 @@ export default async function AdminNovedadesPage() {
               <form
                 key={novedad.id}
                 action={actualizarNovedadPropuesta}
-                className="bg-white border border-gray-200 rounded-xl p-6"
+                className="bg-white border border-gray-200 rounded-xl p-6 dark:bg-slate-800 dark:border-slate-700"
               >
                 <input
                   type="hidden"
@@ -256,11 +256,11 @@ export default async function AdminNovedadesPage() {
                 />
 
                 <div className="flex items-center justify-between mb-4">
-                  <div className="text-xs font-semibold text-gray-400 uppercase">
+                  <div className="text-xs font-semibold text-gray-400 uppercase dark:text-slate-400">
                     Cuadro {novedad.orden}
                   </div>
 
-                  <label className="flex items-center gap-2 text-sm text-gray-700">
+                  <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
                     <input
                       type="checkbox"
                       name="activo"
@@ -271,7 +271,7 @@ export default async function AdminNovedadesPage() {
                 </div>
 
                 <div className="mb-4">
-                  <label className="block text-sm text-gray-500 mb-1">
+                  <label className="block text-sm text-gray-500 mb-1 dark:text-slate-400">
                     Título
                   </label>
 
@@ -279,12 +279,12 @@ export default async function AdminNovedadesPage() {
                     type="text"
                     name="titulo"
                     defaultValue={novedad.titulo}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                   />
                 </div>
 
                 <div className="mb-4">
-                  <label className="block text-sm text-gray-500 mb-1">
+                  <label className="block text-sm text-gray-500 mb-1 dark:text-slate-400">
                     Contenido
                   </label>
 
@@ -292,7 +292,7 @@ export default async function AdminNovedadesPage() {
                     name="contenido"
                     rows={3}
                     defaultValue={novedad.contenido}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white resize-y"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white resize-y dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                   />
                 </div>
 
@@ -310,13 +310,13 @@ export default async function AdminNovedadesPage() {
         </section>
 
         {/* NOVEDADES INTERNAS DEL COTIZADOR */}
-        <section className="mt-10 border-t border-gray-200 pt-8">
+        <section className="mt-10 border-t border-gray-200 pt-8 dark:border-slate-700">
           <div className="mb-4">
-            <h3 className="text-xl font-semibold text-gray-900">
+            <h3 className="text-xl font-semibold text-gray-900 dark:text-slate-100">
               Novedades del Cotizador
             </h3>
 
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-gray-500 mt-1 dark:text-slate-400">
               Información interna para los vendedores. Se mostrará en el Cotizador debajo de Datos y antes de Cliente Claro.
             </p>
           </div>
@@ -324,14 +324,14 @@ export default async function AdminNovedadesPage() {
           {/* ALTA */}
           <form
             action={crearNovedadCotizador}
-            className="bg-white border border-gray-200 rounded-xl p-6 mb-5"
+            className="bg-white border border-gray-200 rounded-xl p-6 mb-5 dark:bg-slate-800 dark:border-slate-700"
           >
-            <div className="text-sm font-semibold text-gray-900 mb-4">
+            <div className="text-sm font-semibold text-gray-900 mb-4 dark:text-slate-100">
               Nueva novedad
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm text-gray-500 mb-1">
+              <label className="block text-sm text-gray-500 mb-1 dark:text-slate-400">
                 Título
               </label>
 
@@ -339,12 +339,12 @@ export default async function AdminNovedadesPage() {
                 type="text"
                 name="titulo"
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm text-gray-500 mb-1">
+              <label className="block text-sm text-gray-500 mb-1 dark:text-slate-400">
                 Contenido
               </label>
 
@@ -352,12 +352,12 @@ export default async function AdminNovedadesPage() {
                 name="contenido"
                 rows={3}
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white resize-y"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white resize-y dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
               />
             </div>
 
             <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm text-gray-700">
+              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
                 <input
                   type="checkbox"
                   name="activo"
@@ -378,7 +378,7 @@ export default async function AdminNovedadesPage() {
           {/* LISTADO */}
           <div className="space-y-5">
             {novedadesCotizador?.length === 0 && (
-              <div className="bg-white border border-gray-200 rounded-xl p-6 text-sm text-gray-500">
+              <div className="bg-white border border-gray-200 rounded-xl p-6 text-sm text-gray-500 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400">
                 Todavía no hay novedades internas cargadas.
               </div>
             )}
@@ -386,7 +386,7 @@ export default async function AdminNovedadesPage() {
             {novedadesCotizador?.map((novedad) => (
               <div
                 key={novedad.id}
-                className="bg-white border border-gray-200 rounded-xl p-6"
+                className="bg-white border border-gray-200 rounded-xl p-6 dark:bg-slate-800 dark:border-slate-700"
               >
                 <form action={actualizarNovedadCotizador}>
                   <input
@@ -397,7 +397,7 @@ export default async function AdminNovedadesPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
                     <div className="flex items-center gap-3">
-                      <label className="text-sm text-gray-500">
+                      <label className="text-sm text-gray-500 dark:text-slate-400">
                         Orden
                       </label>
 
@@ -406,11 +406,11 @@ export default async function AdminNovedadesPage() {
                         name="orden"
                         min="1"
                         defaultValue={novedad.orden}
-                        className="w-20 border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                        className="w-20 border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                       />
                     </div>
 
-                    <label className="flex items-center gap-2 text-sm text-gray-700">
+                    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
                       <input
                         type="checkbox"
                         name="activo"
@@ -421,7 +421,7 @@ export default async function AdminNovedadesPage() {
                   </div>
 
                   <div className="mb-4">
-                    <label className="block text-sm text-gray-500 mb-1">
+                    <label className="block text-sm text-gray-500 mb-1 dark:text-slate-400">
                       Título
                     </label>
 
@@ -430,12 +430,12 @@ export default async function AdminNovedadesPage() {
                       name="titulo"
                       required
                       defaultValue={novedad.titulo}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </div>
 
                   <div className="mb-4">
-                    <label className="block text-sm text-gray-500 mb-1">
+                    <label className="block text-sm text-gray-500 mb-1 dark:text-slate-400">
                       Contenido
                     </label>
 
@@ -444,7 +444,7 @@ export default async function AdminNovedadesPage() {
                       rows={3}
                       required
                       defaultValue={novedad.contenido}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white resize-y"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 bg-white resize-y dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900"
                     />
                   </div>
 
@@ -460,7 +460,7 @@ export default async function AdminNovedadesPage() {
 
                 <form
                   action={eliminarNovedadCotizador}
-                  className="mt-3 pt-3 border-t border-gray-100 flex justify-end"
+                  className="mt-3 pt-3 border-t border-gray-100 flex justify-end dark:border-slate-700"
                 >
                   <input
                     type="hidden"
@@ -470,7 +470,7 @@ export default async function AdminNovedadesPage() {
 
                   <button
                     type="submit"
-                    className="text-sm font-medium text-red-600 hover:text-red-700"
+                    className="text-sm font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                   >
                     Eliminar
                   </button>

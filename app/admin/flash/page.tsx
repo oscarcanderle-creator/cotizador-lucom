@@ -410,7 +410,7 @@ export default async function AdminFlashPage() {
 
           <a
             href="/admin"
-            className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:text-slate-100"
+            className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100"
           >
             Volver al administrador
           </a>

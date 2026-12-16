@@ -52,19 +52,19 @@ export default function SincronizarGoogleSheets() {
         type="button"
         onClick={sincronizar}
         disabled={sincronizando}
-        className="inline-flex items-center justify-center rounded-lg bg-green-700 hover:bg-green-800 disabled:bg-green-400 text-white font-semibold px-4 py-2 text-sm"
+        className="inline-flex items-center justify-center rounded-lg bg-green-700 hover:bg-green-800 disabled:bg-green-400 text-white font-semibold px-4 py-2 text-sm dark:disabled:bg-green-800"
       >
         {sincronizando ? 'Sincronizando…' : 'Sincronizar Google Sheets'}
       </button>
 
       {resultado?.ok && (
-        <div className="text-xs font-medium text-green-700">
+        <div className="text-xs font-medium text-green-700 dark:text-green-400">
           {resultado.message || 'Sincronización completada.'}
         </div>
       )}
 
       {!resultado?.ok && resultado?.error && (
-        <div className="text-xs font-medium text-red-700 max-w-sm sm:text-right">
+        <div className="text-xs font-medium text-red-700 max-w-sm sm:text-right dark:text-red-400">
           {resultado.error}
         </div>
       )}

@@ -71,10 +71,10 @@ export default function NuevaEntidadClaro({
   }).format(new Date())
 
   const campo =
-    'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white'
+    'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900'
 
   const etiqueta =
-    'block text-sm font-medium text-gray-700 mb-1'
+    'block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200'
 
   function cambiarTipo(valor: string) {
     setTipo(valor)
@@ -141,7 +141,7 @@ export default function NuevaEntidadClaro({
           type="button"
           onClick={abrir}
           className={editando
-            ? 'border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-lg px-3 py-1.5 text-xs font-medium'
+            ? 'border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-lg px-3 py-1.5 text-xs font-medium dark:border-slate-600 dark:hover:bg-slate-700 dark:text-slate-200'
             : 'bg-red-600 hover:bg-red-700 text-white rounded-lg px-4 py-2.5 text-sm font-medium'}
         >
           {editando ? 'Editar' : '+ Nueva entidad'}
@@ -150,14 +150,14 @@ export default function NuevaEntidadClaro({
         {exito && (
           <div
             role="status"
-            className="fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border border-green-200 bg-white px-5 py-4 text-sm text-green-800 shadow-lg"
+            className="fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border border-green-200 bg-white px-5 py-4 text-sm text-green-800 shadow-lg dark:border-green-800 dark:bg-slate-800 dark:text-green-300"
           >
-            <span className="text-lg text-green-600">✓</span>
+            <span className="text-lg text-green-600 dark:text-green-400">✓</span>
             {exito}
             <button
               type="button"
               onClick={() => setExito('')}
-              className="ml-3 text-gray-400 hover:text-gray-700"
+              className="ml-3 text-gray-400 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200"
               aria-label="Cerrar notificación"
             >
               ×
@@ -172,12 +172,12 @@ export default function NuevaEntidadClaro({
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-nueva-entidad"
-            className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto dark:bg-slate-800"
           >
-            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-slate-700">
               <h2
                 id="titulo-nueva-entidad"
-                className="text-xl font-semibold text-gray-900"
+                className="text-xl font-semibold text-gray-900 dark:text-slate-100"
               >
                 {editando ? 'Editar titular Claro' : 'Nueva entidad Claro'}
               </h2>
@@ -186,7 +186,7 @@ export default function NuevaEntidadClaro({
                 type="button"
                 disabled={guardando}
                 onClick={() => setAbierto(false)}
-                className="text-gray-500 hover:text-gray-900 text-2xl"
+                className="text-gray-500 hover:text-gray-900 text-2xl dark:text-slate-400 dark:hover:text-slate-100"
                 aria-label="Cerrar"
               >
                 ×
@@ -309,17 +309,17 @@ export default function NuevaEntidadClaro({
               </div>
 
               {error && (
-                <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
+                <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700 dark:bg-red-950 dark:border-red-800 dark:text-red-400">
                   {error}
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+              <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-slate-700">
                 <button
                   type="button"
                   disabled={guardando}
                   onClick={() => setAbierto(false)}
-                  className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700"
+                  className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-700 dark:border-slate-600 dark:text-slate-200"
                 >
                   Cancelar
                 </button>

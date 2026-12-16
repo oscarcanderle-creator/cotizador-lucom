@@ -166,12 +166,12 @@ export default async function AdministradorVistasPage({
   const nombreUsuario = profile.nombre?.trim() || user.email || 'Administrador'
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader rol={profile.rol} usuario={nombreUsuario} actual="ADMIN" />
       <div className="pgl-contenedor mx-auto max-w-6xl px-4 py-6 sm:p-8">
-        <a href="/admin" className="text-sm font-semibold text-red-600 hover:text-red-700">← Volver a ADMIN</a>
-        <h1 className="mt-3 text-2xl font-bold text-gray-900">Administrador de Vistas</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <a href="/admin" className="text-sm font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">← Volver a ADMIN</a>
+        <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-slate-100">Administrador de Vistas</h1>
+        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
           Configurá las columnas de Gestión de Ventas de forma independiente para cada rol.
         </p>
 
@@ -179,7 +179,7 @@ export default async function AdministradorVistasPage({
           {ROLES.map((r) => (
             <a key={r} href={`/admin/vistas?rol=${r}`}
               className={`rounded-lg border px-4 py-2 text-sm font-semibold ${
-                rol === r ? 'border-red-600 bg-red-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                rol === r ? 'border-red-600 bg-red-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}>
               {etiquetaRolVista(r)}
             </a>
@@ -188,9 +188,9 @@ export default async function AdministradorVistasPage({
 
         <form action={guardarVista} className="mt-5">
           <input type="hidden" name="rol" value={rol} />
-          <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <table className="min-w-full text-sm">
-              <thead className="bg-gray-100 text-left text-xs uppercase tracking-wide text-gray-600">
+              <thead className="bg-gray-100 text-left text-xs uppercase tracking-wide text-gray-600 dark:bg-slate-900 dark:text-slate-300">
                 <tr>
                   <th className="px-4 py-3">Visible</th>
                   <th className="px-4 py-3">Campo</th>
@@ -200,26 +200,26 @@ export default async function AdministradorVistasPage({
                   <th className="px-4 py-3">Aplica a</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
                 {filas.map((fila) => (
                   <tr key={fila.campo}>
                     <td className="px-4 py-3">
                       <input type="checkbox" name={`visible__${fila.campo}`} defaultChecked={Boolean(fila.visible)} className="h-4 w-4" />
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-gray-600">{fila.campo}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-gray-600 dark:text-slate-300">{fila.campo}</td>
                     <td className="px-4 py-3">
                       <input name={`etiqueta__${fila.campo}`} defaultValue={fila.etiqueta ?? fila.etiqueta_default}
-                        className="w-full min-w-40 rounded-lg border border-gray-300 px-3 py-2" />
+                        className="w-full min-w-40 rounded-lg border border-gray-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
                     </td>
                     <td className="px-4 py-3">
                       <input type="number" name={`orden__${fila.campo}`} defaultValue={fila.orden ?? fila.orden_default}
-                        className="w-20 rounded-lg border border-gray-300 px-3 py-2" />
+                        className="w-20 rounded-lg border border-gray-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
                     </td>
                     <td className="px-4 py-3">
                       <input type="number" min={60} max={600} name={`ancho__${fila.campo}`} defaultValue={fila.ancho ?? fila.ancho_default}
-                        className="w-24 rounded-lg border border-gray-300 px-3 py-2" />
+                        className="w-24 rounded-lg border border-gray-300 px-3 py-2 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
                     </td>
-                    <td className="px-4 py-3 text-xs text-gray-500">
+                    <td className="px-4 py-3 text-xs text-gray-500 dark:text-slate-400">
                       {[fila.aplica_baf && 'BAF', fila.aplica_porta && 'PORTA', fila.aplica_ln && 'LN', fila.aplica_consulta && 'CONSULTA'].filter(Boolean).join(' · ')}
                     </td>
                   </tr>
@@ -237,7 +237,7 @@ export default async function AdministradorVistasPage({
 
         <form action={restaurarVista} className="mt-3">
           <input type="hidden" name="rol" value={rol} />
-          <button type="submit" className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+          <button type="submit" className="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
             Restaurar vista predeterminada
           </button>
         </form>

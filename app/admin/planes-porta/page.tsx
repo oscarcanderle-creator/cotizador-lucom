@@ -118,26 +118,26 @@ export default async function PlanesPortaPage() {
   const nombreUsuario = profile.nombre?.trim() || user.email || 'Administrador'
 
   return (
-    <main className="min-h-screen bg-gray-50">
+    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader rol={profile.rol} usuario={nombreUsuario} actual="ADMIN" />
 
       <div className="pgl-contenedor mx-auto max-w-6xl px-4 py-6 sm:p-8">
         <div className="mb-6">
-          <a href="/admin" className="text-sm font-semibold text-red-600 hover:text-red-700">
+          <a href="/admin" className="text-sm font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
             ← Volver a ADMIN
           </a>
-          <h1 className="mt-3 text-2xl font-bold text-gray-900">
+          <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-slate-100">
             Planes PORTA / Línea Nueva
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Planes separados por segmento MASIVO y PYME. Las disponibilidades todavía no restringen el formulario de ventas.
           </p>
         </div>
 
-        <section className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-gray-900">Nuevo plan</h2>
+        <section className="mb-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+          <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-slate-100">Nuevo plan</h2>
           <form action={crearPlan} className="grid grid-cols-1 gap-3 sm:grid-cols-[130px_1fr_90px_auto_auto_auto]">
-            <select name="negocio" required defaultValue="MASIVO" className="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+            <select name="negocio" required defaultValue="MASIVO" className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
               <option value="MASIVO">MASIVO</option>
               <option value="PYME">PYME</option>
             </select>
@@ -145,20 +145,20 @@ export default async function PlanesPortaPage() {
               name="nombre"
               required
               placeholder="Ej.: 15Gb"
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
             />
             <input
               name="orden"
               type="number"
               defaultValue={0}
               required
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
             />
-            <label className="flex items-center gap-2 text-sm text-gray-700">
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
               <input name="disponible_porta" type="checkbox" defaultChecked className="h-4 w-4" />
               Portabilidad
             </label>
-            <label className="flex items-center gap-2 text-sm text-gray-700">
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-slate-200">
               <input name="disponible_linea_nueva" type="checkbox" defaultChecked className="h-4 w-4" />
               Línea Nueva
             </label>
@@ -174,58 +174,58 @@ export default async function PlanesPortaPage() {
         {(['MASIVO', 'PYME'] as const).map((negocio) => {
           const planesNegocio = (planes ?? []).filter((plan) => plan.negocio === negocio)
           return (
-            <section key={negocio} className="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-              <div className="border-b border-gray-200 px-5 py-4">
-                <h2 className="font-semibold text-gray-900">Planes {negocio}</h2>
-                <p className="mt-1 text-xs text-gray-500">
+            <section key={negocio} className="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
+              <div className="border-b border-gray-200 px-5 py-4 dark:border-slate-700">
+                <h2 className="font-semibold text-gray-900 dark:text-slate-100">Planes {negocio}</h2>
+                <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                   Disponibilidad independiente para Portabilidad y Línea Nueva en el segmento {negocio}.
                 </p>
               </div>
-              <div className="divide-y divide-gray-200">
+              <div className="divide-y divide-gray-200 dark:divide-slate-700">
                 {planesNegocio.map((plan) => (
                   <form key={plan.id} action={actualizarPlan}
                     className="grid grid-cols-1 items-center gap-3 px-5 py-4 sm:grid-cols-[minmax(160px,1fr)_80px_110px_130px_80px_auto]">
                     <input type="hidden" name="id" value={plan.id} />
                     <div>
-                      <label className="block text-xs text-gray-500">Plan · ID {plan.id}</label>
+                      <label className="block text-xs text-gray-500 dark:text-slate-400">Plan · ID {plan.id}</label>
                       <input name="nombre" defaultValue={plan.nombre} required
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-500">Orden</label>
+                      <label className="block text-xs text-gray-500 dark:text-slate-400">Orden</label>
                       <input name="orden" type="number" defaultValue={plan.orden ?? 0} required
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100" />
                     </div>
-                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-slate-200">
                       <input name="disponible_porta" type="checkbox"
                         disabled={Boolean(plan.solo_linea_nueva)}
                         defaultChecked={!plan.solo_linea_nueva && Boolean(plan.disponible_porta)}
                         className="h-4 w-4" />
                       Portabilidad
                     </label>
-                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-slate-200">
                       <input name="disponible_linea_nueva" type="checkbox"
                         defaultChecked={Boolean(plan.disponible_linea_nueva)} className="h-4 w-4" />
                       Línea Nueva
                     </label>
-                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-slate-200">
                       <input name="activo" type="checkbox" defaultChecked={Boolean(plan.activo)}
                         className="h-4 w-4" />
                       Activo
                     </label>
                     <button type="submit"
-                      className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50">
+                      className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
                       Guardar
                     </button>
                     {plan.solo_linea_nueva && (
-                      <p className="text-xs text-amber-700 sm:col-span-6">
+                      <p className="text-xs text-amber-700 sm:col-span-6 dark:text-amber-400">
                         Plan exclusivo de Línea Nueva: Portabilidad no se puede habilitar.
                       </p>
                     )}
                   </form>
                 ))}
                 {planesNegocio.length === 0 && (
-                  <div className="px-5 py-8 text-center text-sm text-gray-500">
+                  <div className="px-5 py-8 text-center text-sm text-gray-500 dark:text-slate-400">
                     No hay planes configurados para {negocio}.
                   </div>
                 )}
