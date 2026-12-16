@@ -51,7 +51,9 @@ function montaje(acciones = false) {
     if (${acciones}) {
       const transferir=require('@/components/TransferirGestionProducto').default
       root.render(h('form',{onSubmit:e=>{e.preventDefault();window.modo=new FormData(e.target).get('solo_pin')}},
-        ...['VENDEDOR','BBOO'].map(circuito=>h(transferir,{key:circuito,circuito,gestores:[{id:'otro'}]})),
+        h('div',{className:'text-right text-xs text-gray-500 dark:text-slate-400'},
+          h(transferir,{gestores:[{id:'otro'}]}),
+          h('div',{className:'mt-1'},h(transferir,{circuito:'BBOO',gestores:[{id:'otro'}]}))),
         h(require('@/components/MovimientoBboo').default),
         h('input',{name:'plan_cargado',defaultValue:'sugerido'}),
         h('input',{name:'pin_lnva_nro'}),h('button',{type:'submit'},'Guardar')))
@@ -83,17 +85,22 @@ test('Reasignaciones en ambos temas y formulario BBOO con plan sugerido', async 
   for(const tema of ['light','dark']) {
     await page.evaluate(tema=>document.documentElement.dataset.theme=tema,tema)
     for(const name of ['Reasignar BBOO','Reasignar Responsable']) {
-      const colores=await page.getByRole('button',{name}).evaluate(b=>{
-        const s=getComputedStyle(b)
-        const referencia=document.createElement('span')
-        referencia.style.color='var(--color-blue-600)'
-        document.body.append(referencia)
-        const azul=getComputedStyle(referencia).color
-        referencia.remove()
-        return [s.color,s.backgroundColor,azul]
-      })
-      assert.equal(colores[0],'rgb(255, 255, 255)')
-      assert.equal(colores[1],colores[2])
+      const boton=page.getByRole('button',{name})
+      for(const tono of [600,700]) {
+        if(tono===700) await boton.hover()
+        else await page.mouse.move(0,0)
+        const colores=await boton.evaluate((b,tono)=>{
+          const referencia=document.createElement('span')
+          referencia.style.color='var(--color-blue-'+tono+')'
+          document.body.append(referencia)
+          const azul=getComputedStyle(referencia).color
+          referencia.remove()
+          const s=getComputedStyle(b)
+          return [s.color,s.backgroundColor,azul]
+        },tono)
+        assert.equal(colores[0],'rgb(255, 255, 255)',name+' '+tema)
+        assert.equal(colores[1],colores[2],name+' '+tema+' azul '+tono)
+      }
     }
   }
   const enviar=()=>page.getByRole('button',{name:'Guardar'}).click()

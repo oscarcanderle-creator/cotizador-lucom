@@ -93,7 +93,7 @@ export default function TransferirGestionProducto({
         }}
         disabled={ocupado}
         aria-expanded={abierto}
-        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 dark:bg-blue-600 dark:text-white dark:hover:bg-blue-700 disabled:opacity-50"
+        className="rounded-lg bg-blue-600! px-3 py-1.5 text-xs font-semibold text-white! hover:bg-blue-700! disabled:opacity-50"
       >
         {circuito === 'BBOO' ? 'Reasignar BBOO' : 'Reasignar Responsable'}
       </button>
