@@ -6,7 +6,7 @@ import { headers } from 'next/headers'
 import { createAdminClient } from '../../../utils/supabase/admin'
 import { createClient } from '../../../utils/supabase/server'
 import AppHeader from '../../../components/AppHeader'
-import GestionBloqueoControls from '../../../components/GestionBloqueoControls'
+import GestionBloqueoControls, { VolverGestionVentas, SesionGestionVenta } from '../../../components/GestionBloqueoControls'
 import GestionInputValidado from '../../../components/GestionInputValidado'
 import GestionProductoForm from '../../../components/GestionProductoForm'
 import TransferirGestionProducto from '../../../components/TransferirGestionProducto'
@@ -25,6 +25,7 @@ type Params = Promise<{
 type SearchParams = Promise<{
   editar?: string
   lock?: string
+  liberacion?: string
   consulta?: string
 }>
 
@@ -231,6 +232,8 @@ async function guardarGestionBaf(formData: FormData) {
   revalidatePath('/gestion-ventas')
   revalidatePath(`/super/ventas/${encodeURIComponent(idOperacion)}`)
   revalidatePath('/super')
+  if (resultado?.bloqueoLiberado === false)
+    redirect(`/gestion-ventas/${encodeURIComponent(idOperacion)}?liberacion=pendiente`)
   redirect(`/gestion-ventas/${encodeURIComponent(idOperacion)}`)
 }
 
@@ -359,6 +362,8 @@ async function guardarGestionPorta(formData: FormData) {
   revalidatePath('/gestion-ventas')
   revalidatePath(`/super/ventas/${encodeURIComponent(idOperacion)}`)
   revalidatePath('/super')
+  if (resultado?.bloqueoLiberado === false)
+    redirect(`/gestion-ventas/${encodeURIComponent(idOperacion)}?liberacion=pendiente`)
   redirect('/gestion-ventas')
 }
 
@@ -488,6 +493,8 @@ async function guardarGestionProducto(
   revalidatePath('/mis-ventas')
   revalidatePath(`/super/ventas/${encodeURIComponent(idOperacion)}`)
   revalidatePath('/super')
+  if (resultado?.bloqueoLiberado === false)
+    redirect(`/gestion-ventas/${encodeURIComponent(idOperacion)}?liberacion=pendiente`)
   redirect(`/gestion-ventas/${encodeURIComponent(idOperacion)}`)
 }
 
@@ -823,13 +830,26 @@ export default async function DetalleVentaPage({
     estadosRellamado = data ?? []
   }
 
+  const { data: productosMultiproducto, error: productosMultiproductoError } = await admin
+    .from('operacion_productos')
+    .select('*')
+    .eq('operacion_id', id)
+    .eq('activo', true)
+    .order('orden', { ascending: true })
+
+  if (productosMultiproductoError) {
+    throw new Error(`No se pudieron cargar los productos de la operación: ${productosMultiproductoError.message}`)
+  }
+
   const sesionTokenSolicitado = String(query?.lock ?? '').trim() || null
   const solicitaEdicion = query?.editar === '1' && !!sesionTokenSolicitado
-  const recursoClave =
+  const claveLegacy =
     op.tipo === 'PORTA' && op.grupo_operacion
       ? String(op.grupo_operacion)
       : String(op.id_operacion)
 
+  // Debe coincidir con la clave usada al adquirir, renovar y guardar.
+  const recursoClave = productosMultiproducto?.length ? String(op.id_operacion) : claveLegacy
   const { data: bloqueoActual, error: bloqueoError } = await supabase.rpc(
     'obtener_bloqueo_gestion',
     {
@@ -985,33 +1005,21 @@ export default async function DetalleVentaPage({
   // Si la operación posee operacion_productos, esta rama es la fuente de verdad.
   // Las ventas históricas continúan por el flujo legacy de más abajo.
   // ================================================================
-  const { data: productosMultiproducto, error: productosMultiproductoError } = await admin
-    .from('operacion_productos')
-    .select('*')
-    .eq('operacion_id', id)
-    .eq('activo', true)
-    .order('orden', { ascending: true })
-
-  if (productosMultiproductoError) {
-    throw new Error(`No se pudieron cargar los productos de la operación: ${productosMultiproductoError.message}`)
-  }
-
   if ((productosMultiproducto ?? []).length > 0) {
     const productos = productosMultiproducto ?? []
     const idsProductos = productos.map((p: any) => Number(p.id))
 
     // La transferencia comprueba tanto la clave de la operación como la legacy.
-    const claveCanonicaProducto = String(op.id_operacion)
-    const bloqueoCanonicoResult = recursoClave !== claveCanonicaProducto
+    const bloqueoLegacyResult = recursoClave !== claveLegacy
       ? await supabase.rpc('obtener_bloqueo_gestion', {
           p_tipo_recurso: 'VENTA',
-          p_recurso_clave: claveCanonicaProducto,
+          p_recurso_clave: claveLegacy,
         })
       : { data: bloqueoActual, error: null }
     const bloqueoImpideTransferencia =
       bloqueoVigente ||
-      Boolean(bloqueoCanonicoResult.error) ||
-      bloqueoCanonicoResult.data?.bloqueado === true
+      Boolean(bloqueoLegacyResult.error) ||
+      bloqueoLegacyResult.data?.bloqueado === true
 
 
     const [
@@ -1182,7 +1190,12 @@ export default async function DetalleVentaPage({
     }
 
     return (
-      <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
+      <SesionGestionVenta
+        token={puedeEditar ? sesionTokenSolicitado : null}
+        recursoClave={recursoClave}
+        idOperacion={op.id_operacion}
+        liberacionPendiente={query.liberacion === 'pendiente'}
+      >
         <AppHeader
           rol={profile.rol}
           usuario={profile.nombre?.trim() || user.email || 'Usuario'}
@@ -1210,12 +1223,7 @@ export default async function DetalleVentaPage({
               >
                 Armar propuesta
               </a>
-              <a
-                href="/gestion-ventas"
-                className="text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
-              >
-                Volver a Gestión de Ventas
-              </a>
+              <VolverGestionVentas editando={puedeEditar} />
             </div>
           </div>
 
@@ -1251,6 +1259,7 @@ export default async function DetalleVentaPage({
             usuarioBloqueo={usuarioBloqueo}
             bloqueadoDesde={bloqueo?.bloqueado_desde ?? null}
             autoAsignarGestion
+            controlarSalida
           />
 
           <div className="space-y-5">
@@ -1753,7 +1762,7 @@ export default async function DetalleVentaPage({
             </section>
           </div>
         </div>
-      </main>
+      </SesionGestionVenta>
     )
   }
 
@@ -1968,7 +1977,12 @@ export default async function DetalleVentaPage({
   )
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
+    <SesionGestionVenta
+      token={puedeEditar ? sesionTokenSolicitado : null}
+      recursoClave={recursoClave}
+      idOperacion={op.id_operacion}
+      liberacionPendiente={query.liberacion === 'pendiente'}
+    >
       <AppHeader
         rol={profile.rol}
         usuario={profile.nombre?.trim() || user.email || 'Usuario'}
@@ -2001,12 +2015,7 @@ export default async function DetalleVentaPage({
             >
               Armar propuesta
             </a>
-            <a
-              href="/gestion-ventas"
-              className="text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white"
-            >
-              Volver a Gestión de Ventas
-            </a>
+            <VolverGestionVentas editando={puedeEditar} />
           </div>
         </div>
 
@@ -2041,6 +2050,7 @@ export default async function DetalleVentaPage({
           usuarioBloqueo={usuarioBloqueo}
           bloqueadoDesde={bloqueo?.bloqueado_desde ?? null}
           autoAsignarGestion
+          controlarSalida
         />
 
         <div className="space-y-5">
@@ -2789,6 +2799,6 @@ export default async function DetalleVentaPage({
           </section>
         </div>
       </div>
-    </main>
+    </SesionGestionVenta>
   )
 }

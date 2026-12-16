@@ -1,5 +1,5 @@
 // Prueba local aislada. Requiere Playwright y Chromium disponibles en el entorno.
-// No levanta PGL ni utiliza credenciales. Monta los dos componentes React reales.
+// No levanta PGL ni utiliza credenciales. Monta los componentes React reales.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -22,12 +22,12 @@ function montaje() {
   }
   const codigo = Object.entries(modulos).map(([nombre,ruta]) =>
     `modulos['${nombre}']={}; (function(exports){${fuente('node_modules/'+ruta)}\n})(modulos['${nombre}']);`)
-  for (const ruta of ['lib/camposMovil','lib/correccionVenta','components/EditorDatosVenta','components/GestionProductoForm']) {
+  for (const ruta of ['components/GestionBloqueoControls','lib/camposMovil','lib/correccionVenta','components/EditorDatosVenta','components/GestionProductoForm']) {
     const js = componente(ruta+(ruta.startsWith('lib')?'.ts':'.tsx'))
     codigo.push(`modulos['@/${ruta}']={}; (function(exports){${js}})(modulos['@/${ruta}']);`)
   }
   return `
-    const modulos={'next/navigation':{useRouter:()=>({refresh:()=>window.refrescos++})}}
+    const modulos={'next/navigation':{useRouter:()=>({refresh:()=>window.refrescos++,replace:url=>window.navegar(url)})}}
     const require = nombre=>modulos[nombre]
     ${codigo.join('\n')}
     window.refrescos=0
@@ -35,10 +35,20 @@ function montaje() {
     const h=require('react').createElement
     const editor=require('@/components/EditorDatosVenta').default
     const gestion=require('@/components/GestionProductoForm').default
-    require('react-dom/client').createRoot(document.body).render(h('main',null,
-      h(editor,{operacionId:'HIST-MOVIL-009566',sesionToken:'prueba'}),
-      h(gestion,{formKey:'1',action:async()=>{window.envios++;return {error:null}}},
-        h('button',{type:'submit'},'Validar venta'))))
+    const root=require('react-dom/client').createRoot(document.body)
+    const controles=require('@/components/GestionBloqueoControls')
+    window.navegar=url=>{
+      history.replaceState(null,'',url)
+      const token=new URL(location.href).searchParams.get('lock')
+      const props={idOperacion:'HIST-MOVIL-009566',recursoClave:'venta',tipoRecurso:'VENTA',
+        sesionToken:token,editando:!!token,controlarSalida:true,autoAsignarGestion:true}
+      root.render(h(controles.SesionGestionVenta,{...props,token},
+        h(controles.VolverGestionVentas,props),h(controles.default,props),
+        token && h(editor,{operacionId:props.idOperacion,sesionToken:token}),
+        token && h(gestion,{formKey:'1',action:async()=>{window.envios++;return {error:null}}},
+          h('button',{type:'submit'},'Validar venta'))))
+    }
+    window.navegar('/gestion-ventas/HIST-MOVIL-009566')
   `
 }
 
@@ -61,9 +71,27 @@ test('El editor bloquea la gestión pendiente o rechazada y permite volver, guar
     catalogo:[{...plan,id:8,negocio:'PYME'},{...plan,id:3,negocio:'MASIVO'}],
     opciones:{1:{segmento:'MASIVO',origen:'PERSONAL',ids:[3]}} }
   let intento = 0
+  let titular = null
+  let fallo = true
+  const avisos = []
+  page.on('dialog', async d=>{ avisos.push(d.message()); await d.accept() })
   await page.route('**/*',async route=>{
     const req = route.request()
     if (req.url()==='http://localhost/') return route.fulfill({contentType:'text/html',body:'<body></body>'})
+    if (req.url().endsWith('/api/gestion/bloqueo')) {
+      const {accion,sesion_token} = req.postDataJSON()
+      if (accion==='ADQUIRIR') {
+        assert.equal(titular,null)
+        titular=sesion_token
+        return route.fulfill({json:{adquirido:true}})
+      }
+      if (fallo) {
+        fallo=false
+        return route.fulfill({status:503,json:{error:'Fallo de liberación'}})
+      }
+      if (sesion_token===titular) titular=null
+      return route.fulfill({json:{liberado:true}})
+    }
     if (!req.url().startsWith('http://localhost/api/gestion/datos-venta')) return route.abort()
     if (req.method()==='GET') return route.fulfill({json:ficha})
     if (++intento===1) return route.fulfill({status:400,json:{error:'Plan rechazado'}})
@@ -84,6 +112,12 @@ test('El editor bloquea la gestión pendiente o rechazada y permite volver, guar
   const validar = ()=>clic('Validar venta')
   const guardar = ()=>clic('Guardar corrección de datos')
   const abrir = ()=>page.getByRole('checkbox').check()
+  await clic('Gestionar')
+  await clic('Volver a Gestión de Ventas')
+  assert.equal(avisos[0],'Antes de volver a Gestión de Ventas, debés guardar o cancelar la edición actual')
+  const inicial=titular
+  assert.ok(inicial)
+  assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),false)
   await abrir()
   await page.getByRole("combobox",{name:"Tipo de documento"}).waitFor()
   const opciones=label=>page.getByRole("combobox",{name:label}).locator('option').evaluateAll(
@@ -121,6 +155,72 @@ test('El editor bloquea la gestión pendiente o rechazada y permite volver, guar
   await validar()
   await clic('Descartar cambios y continuar')
   await page.waitForFunction(()=>window.envios===2)
+  assert.equal(titular,inicial)
+  await abrir()
+  await page.getByLabel('PRE / POS').selectOption('PRE')
+  await page.getByRole('checkbox').uncheck()
+  await abrir()
+  assert.equal(await page.getByLabel('PRE / POS').inputValue(),'POS')
+  assert.equal(titular,inicial)
+  await clic('Cancelar gestión')
+  await page.getByText('Fallo de liberación').waitFor()
+  assert.equal(titular,inicial)
+  await clic('Cancelar gestión')
+  await page.getByRole('link',{name:'Volver a Gestión de Ventas'}).waitFor()
+  assert.equal(titular,null)
+  await clic('Gestionar')
+  await page.getByRole('button',{name:'Cancelar gestión'}).waitFor()
+  assert.notEqual(titular,inicial)
+  for (const evento of ['popstate','pagehide']) {
+    const salida=page.waitForResponse(r=>r.url().endsWith('/api/gestion/bloqueo'))
+    await page.evaluate(evento=>{
+      if(evento==='popstate') history.replaceState({},'', '/gestion-ventas')
+      window.dispatchEvent(new Event(evento))
+    },evento)
+    await salida
+    assert.equal(titular,null)
+    if(evento==='popstate') {
+      await page.evaluate(()=>window.navegar('/gestion-ventas/HIST-MOVIL-009566'))
+      await clic('Gestionar')
+      await page.getByRole('button',{name:'Cancelar gestión'}).waitFor()
+    }
+  }
   assert.equal(intento,3)
   assert.equal(movil.modalidad_actual,'POS')
+})
+
+const api = {}
+new Function('exports',componente('lib/liberarBloqueoVenta.ts'))(api)
+
+for (const motivo of ['GUARDADO','CANCELADO']) {
+  test(motivo + ' libera sólo la sesión original y admite reapertura inmediata', async () => {
+    let titular = 'original'
+    let llamadas = 0
+    const cliente = {rpc:async (nombre,p)=>{
+      assert.equal(p.p_tipo_recurso,'VENTA')
+      assert.equal(p.p_recurso_clave,'venta')
+      if (nombre==='validar_bloqueo_gestion') return {data:titular===p.p_sesion_token}
+      llamadas++
+      assert.equal(nombre,'liberar_bloqueo_gestion')
+      assert.equal(p.p_motivo,motivo)
+      assert.equal(p.p_sesion_token,titular)
+      titular=null
+      throw Error('Respuesta perdida')
+    }}
+    const liberar = ()=>api.liberarBloqueoVenta(cliente,'venta','original',motivo)
+    assert.equal(await liberar(),true)
+    assert.equal(titular,null)
+    titular='nueva'
+    await liberar()
+    assert.equal(titular,'nueva')
+    titular='otro usuario'
+    await liberar()
+    assert.equal(titular,'otro usuario')
+    assert.equal(llamadas,1)
+  })
+}
+
+test('Un rechazo persistente se comunica sin forzar el desbloqueo',async()=>{
+  const cliente={rpc:async nombre=>({data:nombre==='validar_bloqueo_gestion'?true:{liberado:false}})}
+  assert.equal(await api.liberarBloqueoVenta(cliente,'venta','original','GUARDADO'),false)
 })
