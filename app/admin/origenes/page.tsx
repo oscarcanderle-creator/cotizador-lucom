@@ -273,9 +273,9 @@ export default async function OrigenesPage() {
         </section>
         <section className="mt-4 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
           <h2 className="font-semibold">Orígenes autorizados por grupo</h2>
-          <p className="text-sm text-gray-500 mb-3">Sin orígenes asignados no se permite cargar ventas. Guardá cada grupo para aplicar los cambios.</p>
-          {sinGrupo.length>0&&<p className="text-sm text-amber-600 mb-2">Registrá estos grupos antes de habilitar sus ventas: {sinGrupo.join(', ')}. <a href="/admin/grupos-comerciales" className="underline">Grupos comerciales</a></p>}
-          {(grupos??[]).map(g=><form key={g.sigla} action={guardarGrupo} className="grid gap-2 items-start border-t py-2 md:grid-cols-[180px_1fr_170px_90px]">
+          <p className="text-sm text-gray-500 mb-3 dark:text-slate-400">Sin orígenes asignados no se permite cargar ventas. Guardá cada grupo para aplicar los cambios.</p>
+          {sinGrupo.length>0&&<p className="text-sm text-amber-600 mb-2 dark:text-amber-400">Registrá estos grupos antes de habilitar sus ventas: {sinGrupo.join(', ')}. <a href="/admin/grupos-comerciales" className="underline">Grupos comerciales</a></p>}
+          {(grupos??[]).map(g=><form key={g.sigla} action={guardarGrupo} className="grid gap-2 items-start border-t py-2 md:grid-cols-[180px_1fr_170px_90px] dark:border-slate-700">
            <input type="hidden" name="sigla" value={g.sigla}/>
            <div className="text-sm font-semibold">{g.sigla} — {g.nombre}{!g.activo?' (Inactivo)':''}</div>
            <SelectorOrigenes key={JSON.stringify(g.origenes_autorizados)} origenes={origenes??[]} inicial={g.origenes_autorizados??[]}/>
@@ -285,14 +285,14 @@ export default async function OrigenesPage() {
         </section>
         <section className="mt-4 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
          <h2 className="font-semibold">Orígenes autorizados por usuario</h2>
-         <p className="text-sm text-gray-500 mb-3">La selección individual reemplaza los permisos del grupo.</p>
-         {gruposIndividuales.map(g=><details key={g.sigla} className="border-t py-2">
+         <p className="text-sm text-gray-500 mb-3 dark:text-slate-400">La selección individual reemplaza los permisos del grupo.</p>
+         {gruposIndividuales.map(g=><details key={g.sigla} className="border-t py-2 dark:border-slate-700">
           <summary className="cursor-pointer font-semibold text-sm">{g.sigla} — {g.nombre}</summary>
-          {usuarios.filter(u=>siglaUsuario(u.vendedor)===g.sigla).sort((a,b)=>String(a.nombre??a.vendedor).localeCompare(String(b.nombre??b.vendedor),'es')).map(u=><form key={u.id} action={guardarUsuario} className="grid gap-2 items-start py-2 border-t md:grid-cols-[220px_1fr_90px]">
+          {usuarios.filter(u=>siglaUsuario(u.vendedor)===g.sigla).sort((a,b)=>String(a.nombre??a.vendedor).localeCompare(String(b.nombre??b.vendedor),'es')).map(u=><form key={u.id} action={guardarUsuario} className="grid gap-2 items-start py-2 border-t md:grid-cols-[220px_1fr_90px] dark:border-slate-700">
            <input type="hidden" name="usuario" value={u.id}/>
-           <div className="text-sm">{u.nombre??u.vendedor}<div className="text-xs text-gray-500">{u.vendedor}</div></div>
+           <div className="text-sm">{u.nombre??u.vendedor}<div className="text-xs text-gray-500 dark:text-slate-400">{u.vendedor}</div></div>
            <SelectorOrigenes key={JSON.stringify(u.origenes_autorizados)} origenes={origenes??[]} inicial={u.origenes_autorizados} individual/>
-           <button className="rounded border px-3 py-1.5 text-sm">Guardar</button>
+           <button className="rounded border px-3 py-1.5 text-sm dark:border-slate-700">Guardar</button>
           </form>)}
          </details>)}
         </section>

@@ -316,7 +316,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
             )
           })}
           {tiposPedido.length===0&&<p className="text-sm text-gray-500 dark:text-slate-400">No hay tipos de pedido cargados.</p>}
-          {estados.some(e=>!tipoMap.has(Number(e.tipo_pedido_id)))&&<p className="rounded-lg border border-amber-300 p-3 text-sm text-amber-700 dark:text-amber-300">Hay estados asociados a tipos que ya no existen.</p>}
+          {estados.some(e=>!tipoMap.has(Number(e.tipo_pedido_id)))&&<p className="rounded-lg border border-amber-300 p-3 text-sm text-amber-700 dark:text-amber-300 dark:border-amber-800">Hay estados asociados a tipos que ya no existen.</p>}
         </div>
       </div>
     </main>

@@ -105,19 +105,19 @@ export default function EntidadesClaroClient({
     ['Vinculados a PGL', entidades.filter(e => e.profile_id).length],
   ] as const
 
-  const campo = 'border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white'
+  const campo = 'border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-900 bg-white dark:border-slate-600 dark:text-slate-100 dark:bg-slate-900'
 
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-        <a href="/admin" className="text-sm text-gray-500 hover:text-red-600">
+        <a href="/admin" className="text-sm text-gray-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400">
           ← Volver a Administración
         </a>
-        <h1 className="mt-3 text-2xl font-semibold text-gray-900">
+        <h1 className="mt-3 text-2xl font-semibold text-gray-900 dark:text-slate-100">
           Entidades Claro
         </h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
           Maestro de titulares y códigos comerciales.
         </p>
         </div>
@@ -127,16 +127,16 @@ export default function EntidadesClaroClient({
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {indicadores.map(([titulo, valor]) => (
-          <div key={titulo} className="bg-white border border-gray-200 rounded-xl p-4">
-            <div className="text-xs text-gray-500">{titulo}</div>
-            <div className="mt-1 text-2xl font-semibold text-gray-900">
+          <div key={titulo} className="bg-white border border-gray-200 rounded-xl p-4 dark:bg-slate-800 dark:border-slate-700">
+            <div className="text-xs text-gray-500 dark:text-slate-400">{titulo}</div>
+            <div className="mt-1 text-2xl font-semibold text-gray-900 dark:text-slate-100">
               {valor}
             </div>
           </div>
         ))}
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl p-3">
+      <div className="bg-white border border-gray-200 rounded-xl p-3 dark:bg-slate-800 dark:border-slate-700">
         <div className="flex flex-wrap gap-2">
           {vistas.map(v => {
             const cantidad = v.valor === 'TODOS'
@@ -154,14 +154,14 @@ export default function EntidadesClaroClient({
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition ${
                   seleccionada
                     ? 'bg-red-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600'
                 }`}
               >
                 {v.nombre}
                 <span className={`px-2 py-0.5 rounded-full text-xs ${
                   seleccionada
                     ? 'bg-white/20 text-white'
-                    : 'bg-white text-gray-600'
+                    : 'bg-white text-gray-600 dark:bg-slate-800 dark:text-slate-300'
                 }`}>
                   {cantidad}
                 </span>
@@ -171,7 +171,7 @@ export default function EntidadesClaroClient({
         </div>
       </div>
 
-      <form className="bg-white border border-gray-200 rounded-xl p-4" onSubmit={e => { e.preventDefault(); setAplicados({ buscar, estado, vinculo }) }}>
+      <form className="bg-white border border-gray-200 rounded-xl p-4 dark:bg-slate-800 dark:border-slate-700" onSubmit={e => { e.preventDefault(); setAplicados({ buscar, estado, vinculo }) }}>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <input
             className={`${campo} md:col-span-2`}
@@ -198,17 +198,17 @@ export default function EntidadesClaroClient({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-gray-500">Mostrando {filtradas.length} de {entidades.length} titulares</span>
+          <span className="text-xs text-gray-500 dark:text-slate-400">Mostrando {filtradas.length} de {entidades.length} titulares</span>
           <div className="flex gap-2">
-            <button type="button" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100" onClick={() => { setBuscar(''); setEstado('TODOS'); setVinculo('TODOS'); setTipo('TODOS'); setAplicados({ buscar: '', estado: 'TODOS', vinculo: 'TODOS' }) }}>LIMPIAR</button>
+            <button type="button" className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700" onClick={() => { setBuscar(''); setEstado('TODOS'); setVinculo('TODOS'); setTipo('TODOS'); setAplicados({ buscar: '', estado: 'TODOS', vinculo: 'TODOS' }) }}>LIMPIAR</button>
             <button type="submit" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">APLICAR</button>
           </div>
         </div>
       </form>
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm text-left text-gray-700">
-          <thead className="bg-gray-100 text-xs text-gray-600">
+      <div className="bg-white border border-gray-200 rounded-xl overflow-x-auto dark:bg-slate-800 dark:border-slate-700">
+        <table className="w-full text-sm text-left text-gray-700 dark:text-slate-200">
+          <thead className="bg-gray-100 text-xs text-gray-600 dark:bg-slate-900 dark:text-slate-300">
             <tr>
               {['Titular', 'Tipo', 'DNI', 'Códigos Claro', 'Usuario PGL', 'Estado', 'Acciones'].map(t => (
                 <th key={t} className="px-4 py-3 whitespace-nowrap">
@@ -217,17 +217,17 @@ export default function EntidadesClaroClient({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-gray-100 dark:divide-slate-700">
             {filtradas.map(e => (
-              <tr key={e.id} className="hover:bg-gray-50">
+              <tr key={e.id} className="hover:bg-gray-50 dark:hover:bg-slate-700">
                 <td className="px-4 py-3">
-                  <div className="font-medium text-gray-900">{e.nombre}</div>
+                  <div className="font-medium text-gray-900 dark:text-slate-100">{e.nombre}</div>
                   {e.asesor_pdv_id ? (
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-gray-500 dark:text-slate-400">
                       {e.punto_venta_nombre || 'Asesor PDV'}
                     </div>
                   ) : e.punto_venta_id ? (
-                    <div className="text-xs text-gray-500">Punto de Venta</div>
+                    <div className="text-xs text-gray-500 dark:text-slate-400">Punto de Venta</div>
                   ) : null}
                 </td>
                 <td className="px-4 py-3">{e.tipo}</td>
@@ -236,10 +236,10 @@ export default function EntidadesClaroClient({
                   <div className="space-y-1">
                     {e.entidades_claro_codigos.map(c => (
                       <div key={c.id} className="flex items-center gap-2">
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-gray-500 dark:text-slate-400">
                           {c.tipo_codigo}
                         </span>
-                        <span className={`font-mono ${c.activo ? 'text-gray-900' : 'text-gray-400 line-through'}`}>
+                        <span className={`font-mono ${c.activo ? 'text-gray-900 dark:text-slate-100' : 'text-gray-400 line-through dark:text-slate-400'}`}>
                           {c.codigo}
                         </span>
                       </div>
@@ -248,7 +248,7 @@ export default function EntidadesClaroClient({
                 </td>
                 <td className="px-4 py-3">{e.usuario_pgl || '—'}</td>
                 <td className="px-4 py-3">
-                  <span className={e.activo ? 'text-green-700' : 'text-gray-500'}>
+                  <span className={e.activo ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-slate-400'}>
                     {e.activo ? 'Activo' : 'Inactivo'}
                   </span>
                 </td>
@@ -286,7 +286,7 @@ export default function EntidadesClaroClient({
                     </div>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs text-gray-400 whitespace-nowrap">Solo lectura</span>
+                      <span className="text-xs text-gray-400 whitespace-nowrap dark:text-slate-400">Solo lectura</span>
                       <HistorialClaro tipo="titular" id={e.id} nombre={e.nombre} />
                     </div>
                   )}
@@ -295,7 +295,7 @@ export default function EntidadesClaroClient({
             ))}
             {filtradas.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-gray-500">
+                <td colSpan={7} className="p-8 text-center text-gray-500 dark:text-slate-400">
                   No se encontraron entidades.
                 </td>
               </tr>

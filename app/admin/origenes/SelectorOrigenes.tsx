@@ -12,8 +12,8 @@ export default function SelectorOrigenes({origenes, inicial, individual=false}:{
    <summary className="cursor-pointer px-2 py-1.5 text-sm">
     {ids.length?origenes.filter(o=>ids.includes(o.id)).map(o=><span key={o.id} className="inline-block rounded bg-gray-100 dark:bg-slate-700 px-2 py-0.5 mr-1 mb-0.5">{o.nombre}{!o.activo?' (Inactivo)':''}</span>):'Seleccionar orígenes'}
    </summary>
-   <div className="border-t p-2 space-y-1">
-    <input value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar origen..." className="w-full rounded border bg-transparent px-2 py-1 text-sm"/>
+   <div className="border-t p-2 space-y-1 dark:border-slate-700">
+    <input value={busqueda} onChange={e=>setBusqueda(e.target.value)} placeholder="Buscar origen..." className="w-full rounded border bg-transparent px-2 py-1 text-sm dark:border-slate-600 dark:text-slate-100"/>
     <div className="max-h-48 overflow-y-auto">
     {origenes.filter(o=>o.nombre.toLowerCase().includes(busqueda.toLowerCase())).map(o=><label key={o.id} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" checked={ids.includes(o.id)} onChange={e=>setIds(prev=>e.target.checked?[...prev,o.id]:prev.filter(id=>id!==o.id))}/>{o.nombre}{!o.activo?' (Inactivo)':''}</label>)}
     </div>

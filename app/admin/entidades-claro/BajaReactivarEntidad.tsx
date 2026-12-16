@@ -105,8 +105,8 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
         type="button"
         onClick={abrir}
         className={baja
-          ? 'whitespace-nowrap rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50'
-          : 'whitespace-nowrap rounded-lg border border-green-200 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-50'}
+          ? 'whitespace-nowrap rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950'
+          : 'whitespace-nowrap rounded-lg border border-green-200 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-50 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950'}
       >
         {baja ? 'Dar de baja' : 'Reactivar'}
       </button>
@@ -114,14 +114,14 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
       {exito && (
         <div
           role="status"
-          className="fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border border-green-200 bg-white px-5 py-4 text-sm text-green-800 shadow-lg"
+          className="fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border border-green-200 bg-white px-5 py-4 text-sm text-green-800 shadow-lg dark:border-green-800 dark:bg-slate-800 dark:text-green-300"
         >
-          <span className="text-lg text-green-600">✓</span>
+          <span className="text-lg text-green-600 dark:text-green-400">✓</span>
           {exito}
           <button
             type="button"
             onClick={() => setExito('')}
-            className="ml-3 text-gray-400 hover:text-gray-700"
+            className="ml-3 text-gray-400 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-200"
             aria-label="Cerrar notificación"
           >
             ×
@@ -135,12 +135,12 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
             role="dialog"
             aria-modal="true"
             aria-labelledby={`titulo-vigencia-${entidad.id}`}
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-xl dark:bg-slate-800"
           >
-            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-slate-700">
               <h2
                 id={`titulo-vigencia-${entidad.id}`}
-                className="text-xl font-semibold text-gray-900"
+                className="text-xl font-semibold text-gray-900 dark:text-slate-100"
               >
                 {baja ? 'Dar de baja entidad Claro' : 'Reactivar entidad Claro'}
               </h2>
@@ -149,7 +149,7 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
                 aria-label="Cerrar"
                 disabled={guardando}
                 onClick={() => setAbierto(false)}
-                className="text-2xl text-gray-500 hover:text-gray-900"
+                className="text-2xl text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100"
               >
                 ×
               </button>
@@ -157,14 +157,14 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
 
             <form onSubmit={guardar} className="space-y-4 p-6">
               <div>
-                <div className="text-xs text-gray-500">Titular</div>
-                <div className="font-semibold text-gray-900">{entidad.nombre}</div>
+                <div className="text-xs text-gray-500 dark:text-slate-400">Titular</div>
+                <div className="font-semibold text-gray-900 dark:text-slate-100">{entidad.nombre}</div>
               </div>
 
               <div>
                 <label
                   htmlFor={`fecha-vigencia-${entidad.id}`}
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200"
                 >
                   {baja ? 'Fecha de baja *' : 'Fecha de reactivación *'}
                 </label>
@@ -176,14 +176,14 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
                   max={fechaHoy()}
                   onChange={e => setFecha(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={`motivo-vigencia-${entidad.id}`}
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200"
                 >
                   {baja ? 'Motivo de baja *' : 'Motivo de reactivación *'}
                 </label>
@@ -193,24 +193,24 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
                   value={motivo}
                   onChange={e => setMotivo(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900"
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>
 
               {baja ? (
-                <div className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-800">
+                <div className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
                   Se dará de baja al titular y a sus {codigosActivos.length} códigos activos.
                   Se cerrarán sus períodos de vigencia. Los códigos ya inactivos no se modificarán.
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="text-sm font-medium text-gray-700">
+                  <div className="text-sm font-medium text-gray-700 dark:text-slate-200">
                     Seleccioná los códigos a reactivar *
                   </div>
                   {codigosInactivos.map(c => (
                     <label
                       key={c.id}
-                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3"
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 p-3 dark:border-slate-700"
                     >
                       <input
                         type="checkbox"
@@ -219,8 +219,8 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
                         className="mt-1"
                       />
                       <span className="flex flex-col text-sm">
-                        <span className="font-mono font-medium text-gray-900">{c.codigo}</span>
-                        <span className="text-xs text-gray-500">
+                        <span className="font-mono font-medium text-gray-900 dark:text-slate-100">{c.codigo}</span>
+                        <span className="text-xs text-gray-500 dark:text-slate-400">
                           {c.tipo_codigo}
                           {c.vigente_hasta ? ` · Última baja: ${c.vigente_hasta}` : ''}
                         </span>
@@ -228,34 +228,34 @@ export default function BajaReactivarEntidad({ entidad }: { entidad: Entidad }) 
                     </label>
                   ))}
                   {codigosInactivos.length === 0 && (
-                    <p className="text-sm text-red-700">
+                    <p className="text-sm text-red-700 dark:text-red-400">
                       Este titular no tiene códigos inactivos para seleccionar.
                     </p>
                   )}
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-slate-400">
                     Los códigos no seleccionados permanecerán inactivos.
                     Los períodos históricos se conservarán.
                   </p>
                 </div>
               )}
 
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 dark:text-slate-400">
                 Esta operación no modifica el acceso ni los datos del usuario PGL.
                 Los cambios quedarán registrados en la auditoría.
               </p>
 
               {error && (
-                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
                   {error}
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 border-t border-gray-200 pt-4">
+              <div className="flex justify-end gap-3 border-t border-gray-200 pt-4 dark:border-slate-700">
                 <button
                   type="button"
                   disabled={guardando}
                   onClick={() => setAbierto(false)}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700"
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 dark:border-slate-600 dark:text-slate-200"
                 >
                   Cancelar
                 </button>

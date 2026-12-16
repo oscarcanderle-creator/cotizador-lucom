@@ -305,7 +305,7 @@ export default async function AdminReglasPage({
 
           <a
             href="/admin"
-            className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:text-slate-100"
+            className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100"
           >
             Volver al administrador
           </a>
@@ -318,7 +318,7 @@ export default async function AdminReglasPage({
             className={`rounded-lg px-4 py-2 text-sm font-semibold ${
               negocio === 'MASIVO'
                 ? 'bg-red-600 text-white'
-                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:bg-slate-950'
+                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 dark:border-slate-600'
             }`}
           >
             MASIVO
@@ -329,7 +329,7 @@ export default async function AdminReglasPage({
             className={`rounded-lg px-4 py-2 text-sm font-semibold ${
               negocio === 'PYME'
                 ? 'bg-red-600 text-white'
-                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:bg-slate-950'
+                : 'border border-gray-300 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 dark:border-slate-600'
             }`}
           >
             PYME
