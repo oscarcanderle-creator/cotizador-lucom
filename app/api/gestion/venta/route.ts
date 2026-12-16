@@ -1,3 +1,4 @@
+import { movimientoBboo, pinCerrado, ventaValidada } from '@/lib/gestionMovil'
 import { liberarBloqueoVenta } from '@/lib/liberarBloqueoVenta'
 import { NextResponse } from 'next/server'
 
@@ -141,6 +142,7 @@ export async function POST(request: Request) {
   const operacionId = String(body.operacion_id ?? '').trim()
   const tipo = String(body.tipo ?? '').trim().toUpperCase()
 
+  const recibidos = { ...body }
   // Validaciones de campos operativos. Son opcionales, pero si se informan
   // deben respetar exactamente el formato definido.
   const sds = body.sds == null ? null : String(body.sds).trim().toUpperCase() || null
@@ -297,7 +299,7 @@ export async function POST(request: Request) {
         : Promise.resolve({ error: null }),
       adminClient
         .from(tablaGestionProducto)
-        .select('*')
+        .select(esMovilProducto ? '*,estados_porta(codigo,nombre),estados_bboo(codigo,nombre)' : '*')
         .eq('producto_operacion_id', productoOperacionId)
         .maybeSingle(),
     ])
@@ -308,7 +310,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { data: anteriorProducto, error: anteriorProductoError } = anteriorResult
+    const { data: anteriorProducto, error: anteriorProductoError }: any = anteriorResult
     if (anteriorProductoError) {
       return NextResponse.json({ error: anteriorProductoError.message }, { status: 400 })
     }
@@ -317,6 +319,23 @@ export async function POST(request: Request) {
     let responsableNuevo = responsableAnterior
 
     const esGestorComercial = rolActor === 'VENDEDOR' && actorProducto.puede_gestionar_ventas === true
+    if (esGestorComercial && esMovilProducto && ventaValidada(anteriorProducto?.estados_porta)) {
+      return NextResponse.json({ error: 'Venta Validada. Solo consulta.' }, { status: 403 })
+    }
+    if (esMovilProducto && rolActor === 'BBOO' && !('pin_lnva_nro' in recibidos)) {
+      body.pin_lnva_nro = anteriorProducto?.pin_lnva_nro ?? null
+    }
+    const movimiento = esMovilProducto && rolActor === 'BBOO'
+      ? movimientoBboo(recibidos, anteriorProducto) : 'gestion'
+    if (movimiento === 'ninguno') {
+      await liberarBloqueoProducto()
+      return NextResponse.json({ ok: true, bloqueoLiberado, cambios: 0, notificacion: 'NO_CAMBIOS' })
+    }
+    if (rolActor === 'BBOO' && esMovilProducto &&
+        (body.pin_lnva_nro ?? null) !== (anteriorProducto?.pin_lnva_nro ?? null) &&
+        pinCerrado(anteriorProducto?.estados_porta, anteriorProducto?.estados_bboo)) {
+      return NextResponse.json({ error: 'No se puede cambiar el PIN en un estado final.' }, { status: 403 })
+    }
     const estadosFinales = esBafProducto ? [1, 2] : [23, 26]
     const estadoAnterior = Number(esBafProducto ? anteriorProducto?.estado_baf_id : anteriorProducto?.estado_porta_id)
     const gestionFinalizada = estadosFinales.includes(estadoAnterior)
@@ -418,6 +437,9 @@ export async function POST(request: Request) {
         updated_at: ahora,
         updated_by: user.id,
       }
+    } else if (movimiento === 'pin') {
+      // La RPC aplica el parche sobre la fila bloqueada. No disparar logística ni asignaciones.
+      payloadGestion = { pin_lnva_nro: body.pin_lnva_nro ?? null }
     } else {
       // ------------------------------------------------------------
       // SIM operativo
@@ -475,7 +497,6 @@ export async function POST(request: Request) {
       if (rolActor === 'BBOO' && anteriorProducto?.bboo_id && anteriorProducto.bboo_id !== user.id) {
         return NextResponse.json({ error: 'La gestión está asignada a otro BBOO. Solicitá una reasignación.' }, { status: 403 })
       }
-      const bbooIdEfectivo = anteriorProducto?.bboo_id ?? (rolActor === 'BBOO' ? user.id : null)
 
       // Permisos finos de logística móvil.
       // PIN y Medio: Vendedor gestor o BBOO (ADMIN/SUPERVISOR conservan acceso general).
@@ -731,7 +752,7 @@ export async function POST(request: Request) {
 
       payloadGestion = {
         responsable_id: responsableNuevo,
-        bboo_id: bbooIdEfectivo,
+        bboo_id: anteriorProducto?.bboo_id ?? null,
         fecha_carga_stl: fechaCargaStlEfectiva,
         sim: simEfectivo,
         plan_cargado: body.plan_cargado ?? null,
@@ -749,6 +770,21 @@ export async function POST(request: Request) {
         estado_bboo_id: estadoBbooEfectivo,
         updated_at: ahora,
         updated_by: user.id,
+      }
+    }
+
+    // Revalidar tras normalizar SIM, seguimiento y legajo irreversible.
+    if (esMovilProducto && rolActor === 'BBOO' && movimiento === 'gestion') {
+      const efectivo = movimientoBboo({ ...payloadGestion, medio_despacho_chip_id: medioEfectivo }, anteriorProducto)
+      if (efectivo === 'ninguno') {
+        await liberarBloqueoProducto()
+        return NextResponse.json({ ok: true, bloqueoLiberado, cambios: 0, notificacion: 'NO_CAMBIOS' })
+      }
+      if (efectivo === 'pin') {
+        payloadGestion = { pin_lnva_nro: body.pin_lnva_nro ?? null }
+        puedeEditarPinMedio = false
+      } else {
+        payloadGestion.bboo_id = anteriorProducto?.bboo_id ?? user.id
       }
     }
 
@@ -1432,6 +1468,8 @@ export async function POST(request: Request) {
       adminClient
         .from('gestion_porta')
         .select(`
+          estados_porta(codigo,nombre),
+          estados_bboo(codigo,nombre),
           estado_porta_id,
           estado_bboo_id,
           bboo_id,
@@ -1452,7 +1490,7 @@ export async function POST(request: Request) {
     ])
 
     const portaBase = portaBaseResult.data
-    const { data: anterior, error: anteriorError } = anteriorResult
+    const { data: anterior, error: anteriorError }: any = anteriorResult
 
     tipoVisible = portaBase?.es_linea_nueva ? 'Línea Nueva' : 'PORTA'
 
@@ -1461,23 +1499,41 @@ export async function POST(request: Request) {
     }
 
     const rolActor = String(actorProfilePermisos.rol)
-
+    if (rolActor === 'VENDEDOR' && ventaValidada(anterior?.estados_porta)) {
+      return NextResponse.json({ error: 'Venta Validada. Solo consulta.' }, { status: 403 })
+    }
+    if (rolActor === 'BBOO' && !('pin_lnva_nro' in recibidos)) {
+      body.pin_lnva_nro = anterior?.pin_lnva_nro ?? null
+    }
+    const movimiento = rolActor === 'BBOO' ? movimientoBboo(recibidos, anterior) : 'gestion'
+    if (movimiento === 'ninguno') {
+      await liberarBloqueo()
+      return NextResponse.json({ ok: true, bloqueoLiberado, cambios: 0, notificacion: 'NO_CAMBIOS' })
+    }
+    if (rolActor === 'BBOO' && (body.pin_lnva_nro ?? null) !== (anterior?.pin_lnva_nro ?? null)
+        && pinCerrado(anterior?.estados_porta, anterior?.estados_bboo)) {
+      return NextResponse.json({ error: 'No se puede cambiar el PIN en un estado final.' }, { status: 403 })
+    }
+    const soloPin = movimiento === 'pin'
+    if (rolActor === 'BBOO' && !soloPin && !portaBase?.es_linea_nueva && !ventaValidada(anterior?.estados_porta)) {
+      return NextResponse.json({ error: 'La Portabilidad debe estar en Venta Validada para gestionar otros campos BBOO.' }, { status: 403 })
+    }
+    const datos = soloPin ? anterior : body
     const estadoPortaEfectivo =
       rolActor === 'BBOO'
         ? anterior?.estado_porta_id ?? null
-        : body.estado_porta_id ?? null
+        : datos?.estado_porta_id ?? null
 
     const estadoBbooEfectivo =
       rolActor === 'VENDEDOR'
         ? anterior?.estado_bboo_id ?? null
-        : body.estado_bboo_id ?? null
+        : datos?.estado_bboo_id ?? null
 
-    // La identificación BBOO es automática: BBOO se registra a sí mismo.
-    // Los demás roles conservan la asignación BBOO ya existente.
-    if (rolActor === 'BBOO' && anterior?.bboo_id && anterior.bboo_id !== user.id) {
+    // Solo una gestión efectiva puede tomar una venta sin BBOO.
+    if (!soloPin && rolActor === 'BBOO' && anterior?.bboo_id && anterior.bboo_id !== user.id) {
       return NextResponse.json({ error: 'La gestión está asignada a otro BBOO. Solicitá una reasignación.' }, { status: 403 })
     }
-    const bbooIdEfectivo = anterior?.bboo_id ?? (rolActor === 'BBOO' ? user.id : null)
+    const bbooIdEfectivo = anterior?.bboo_id ?? (!soloPin && rolActor === 'BBOO' ? user.id : null)
 
     // SPN ya no se edita desde la interfaz, pero aún existe en la base.
     // Se conserva sin cambios hasta decidir su eliminación definitiva.
@@ -1488,15 +1544,15 @@ export async function POST(request: Request) {
       p_estado_porta_id: estadoPortaEfectivo,
       p_estado_bboo_id: estadoBbooEfectivo,
       p_bboo_id: bbooIdEfectivo,
-      p_sim: body.sim ?? null,
-      p_plan_cargado: body.plan_cargado ?? null,
-      p_sds: body.sds ?? null,
+      p_sim: datos?.sim ?? null,
+      p_plan_cargado: datos?.plan_cargado ?? null,
+      p_sds: datos?.sds ?? null,
       p_spn: spnEfectivo,
       p_pin_lnva_nro: body.pin_lnva_nro ?? null,
-      p_documentacion_dni: body.documentacion_dni ?? null,
-      p_medio_despacho_chip_id: body.medio_despacho_chip_id ?? null,
-      p_numero_seguimiento: body.numero_seguimiento ?? null,
-      p_observaciones_gestion: body.observaciones_gestion ?? null,
+      p_documentacion_dni: datos?.documentacion_dni ?? null,
+      p_medio_despacho_chip_id: datos?.medio_despacho_chip_id ?? null,
+      p_numero_seguimiento: datos?.numero_seguimiento ?? null,
+      p_observaciones_gestion: datos?.observaciones_gestion ?? null,
     })
 
     if (rpcError) {
