@@ -34,6 +34,7 @@ type CampoCorregible = {
   clave: string
   etiqueta: string
   valor_actual: string
+  opciones?: string[]
 }
 
 type Respuesta = {
@@ -128,7 +129,9 @@ export default function CorreccionesVentaPanel({
   function abrirResolucion(solicitud: Solicitud, accion: "RESOLVER" | "RECHAZAR") {
     setSolicitudActiva(solicitud.id)
     setAccionActiva(accion)
-    setValorResolucion(accion === "RESOLVER" ? (solicitud.valor_sugerido || "") : "")
+    const sugerido = solicitud.valor_sugerido || ""
+    const opciones = opcionesCampo(solicitud.campo_referido)
+    setValorResolucion(accion === "RESOLVER" && (!opciones || opciones.includes(sugerido)) ? sugerido : "")
     setMotivoResolucion("")
     setError("")
   }
@@ -181,6 +184,10 @@ export default function CorreccionesVentaPanel({
     }
   }
 
+  const opcionesCampo = (clave: string | null) =>
+    data?.campos.find(c=>c.clave===clave)?.opciones ?? (clave?.endsWith(".plan_snapshot") ? [] : undefined)
+  const nombreOpcion = (valor:string) => valor.replace(/^\d+ · /,"")
+  const opcionesSugeridas = opcionesCampo(campoSeleccionado)
   const pendientes = data?.solicitudes.filter((s) => s.estado === "PENDIENTE") ?? []
 
   if (cargando) {
@@ -256,11 +263,18 @@ export default function CorreccionesVentaPanel({
                           </label>
                           <label className="text-sm text-gray-700 dark:text-slate-300">
                             Valor corregido
-                            <input
+                            {opcionesCampo(s.campo_referido) ? <select
                               value={valorResolucion}
                               onChange={(e) => setValorResolucion(e.target.value)}
                               className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
-                            />
+                            >
+                              <option value="" disabled>Seleccionar…</option>
+                              {opcionesCampo(s.campo_referido)?.map(valor=><option key={valor} value={valor}>{nombreOpcion(valor)}</option>)}
+                            </select> : <input
+                              value={valorResolucion}
+                              onChange={(e) => setValorResolucion(e.target.value)}
+                              className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+                            />}
                           </label>
                         </div>
                       )}
@@ -363,7 +377,10 @@ export default function CorreccionesVentaPanel({
                 </label>
                 <label className="text-sm text-gray-700 dark:text-slate-300">
                   Valor correcto
-                  <input name="valor_sugerido" required className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100" />
+                  {opcionesSugeridas ? <select key={campoSeleccionado} defaultValue="" name="valor_sugerido" required className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100" >
+                    <option value="" disabled>Seleccionar…</option>
+                    {opcionesSugeridas?.map(valor=><option key={valor} value={valor}>{nombreOpcion(valor)}</option>)}
+                  </select> : <input name="valor_sugerido" required className="mt-1 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100" />}
                 </label>
               </div>
               <label className="block text-sm text-gray-700 dark:text-slate-300">

@@ -284,6 +284,8 @@ test('Distingue segmento incompatible, indeterminado y vinculación inválida an
 
 test('Borrador histórico, rechazo, relectura, auditoría y reapertura sin cambios pendientes', async () => {
   const e = entorno()
+  e.contrato.producto_snapshot = 'PORTABILIDAD'
+  e.contrato.precio_cliente_snapshot = 250
   e.elegido.precio_cliente = 400
   e.filas.clientes.nombre = ' Original '
   const base = await e.leer()
@@ -308,7 +310,201 @@ test('Borrador histórico, rechazo, relectura, auditoría y reapertura sin cambi
   for (const campo of ['compania_actual','modalidad_actual','producto_id','plan_snapshot']) assert.ok(auditados.includes(campo))
   const ficha = await e.leer()
   assert.equal(verificarGuardado(cambios,ficha),true)
-  assert.equal(ficha.productos[0].precio_cliente_snapshot,400)
+  assert.equal(ficha.productos[0].precio_cliente_snapshot,250)
   assert.equal(ficha.productos[0].plan_snapshot,'7GB')
   assert.equal(cambiosVenta(ficha,await e.leer()),null)
+})
+
+test('Alta y editor agrupan los mismos GB después de separar segmento, compañía y disponibilidad',()=>{
+  const fila={producto:'PORTABILIDAD',negocio:'MASIVO',origen:'PERSONAL',catalogo_plan_id:1}
+  const lista=['30 GB','7GB','7 GIGAS','12GB','4G'].map((plan,id)=>({...fila,plan,id:id+1}))
+  const alta=campos.opcionesPlanesMoviles(lista)
+  assert.deepEqual(alta.map(x=>x.label),['4Gb','7Gb','30Gb'])
+  const contrato={tipo_producto:'PORTA'}
+  const plan={activo:true,disponible_porta:true,negocio:'MASIVO'}
+  const candidatas=[{...lista[1],id:90,negocio:'PYME'},{...lista[1],id:91,origen:'TUENTI'},...lista]
+  const compatibles=candidatas.filter(p=>!edicion.validarPlan(contrato,false,'MASIVO',p,plan))
+  assert.deepEqual(campos.opcionesPlanVenta(compatibles,'PORTA','PERSONAL'),alta)
+  assert.deepEqual(campos.opcionesPlanVenta(compatibles,'PORTA','TUENTI'),[{value:'91',label:'7Gb'}])
+})
+
+test('Sin cliente ni domicilio se puede editar SIM sin enviar importes ni normalizar otros datos',async()=>{
+  const e=entorno()
+  e.filas.operaciones.cliente_id=null
+  e.filas.operaciones.domicilio_id=null
+  const ficha=await e.leer()
+  assert.equal(ficha.cliente,null)
+  assert.equal(ficha.domicilio,null)
+  const borrador=structuredClone(ficha)
+  borrador.movil[0].tipo_sim='ESIM'
+  const datos=cambiosVenta(ficha,borrador)
+  assert.deepEqual(datos.productos[0].detalle,{tipo_sim:'ESIM'})
+  assert.equal((await e.editar(datos.productos[0].detalle)).status,200)
+  assert.equal(verificarGuardado(datos,borrador),true)
+})
+
+const consultarFila=async sql=>(await db.query(sql)).rows[0]
+const contratoActual=()=>consultarFila(`select p.*,to_jsonb(m) movil,jsonb_build_object('negocio',c.negocio) producto
+  from operacion_productos p join operacion_producto_movil m on m.producto_operacion_id=p.id
+  join productos c on c.id=p.producto_id where p.id=1`)
+
+async function escenarioPlan(prueba){
+  await db.exec(`begin;
+    update operacion_productos set plan_snapshot='4GB',precio_lista_snapshot=100,
+      descuento_snapshot=30,precio_cliente_snapshot=70,beneficios_snapshot='Original';
+    update solicitudes_correccion_venta set campo_referido='producto.1.plan_snapshot',
+      valor_actual='2 · 4GB · PERSONAL',valor_sugerido='3 · 7GB · MOVISTAR';`)
+  try {await prueba()} finally {await db.exec('rollback')}
+}
+
+const aplicarPlan=(datos)=>ejecutar(db,'corregir_datos_venta',{
+  p_operacion_id:'venta',p_sesion_token:token,p_clave:crypto.randomUUID(),p_datos:datos
+})
+const resolverPlan=()=>ejecutar(db,'resolver_correccion_venta',{
+  p_operacion_id:'venta',p_solicitud_id:1,p_clave:crypto.randomUUID(),p_datos:{accion:'RESOLVER'}
+})
+
+for (const activa of [false,true]) test('Cambio de compañía y plan preserva importes con referencia '+(activa?'PGL activa':'histórica inactiva'),()=>escenarioPlan(async()=>{
+  await db.exec('update productos set activo='+activa+' where id=2')
+  const oferta=await consultarFila('select * from productos where id=3')
+  const base={cliente:null,domicilio:null,productos:[await contratoActual()],movil:[(await contratoActual()).movil],catalogo:[oferta]}
+  const editado=structuredClone(base)
+  editado.productos[0].producto_id=3
+  editado.movil[0].compania_actual='MOVISTAR'
+  const datos=cambiosVenta(base,editado)
+  assert.doesNotMatch(JSON.stringify(datos),/precio|descuento|beneficios/)
+  await db.exec("update productos set precio_lista=900,precio_cliente=850,descuento_normal=5,beneficios='Nuevo' where id=3")
+  await aplicarPlan(datos)
+  const p=await contratoActual()
+  assert.ok(verificarGuardado(datos,{...base,productos:[p],movil:[p.movil]}))
+  assert.deepEqual([p.plan_snapshot,p.origen_snapshot,p.precio_lista_snapshot,p.descuento_snapshot,
+    p.precio_cliente_snapshot,p.beneficios_snapshot],['7GB','MOVISTAR','100','30','70','Original'])
+  assert.equal((await consultarFila("select count(*)::int n from historial_correcciones_venta where campo ~ 'precio|beneficio|descuento'")).n,0)
+}))
+
+test('Solicitud de plan y donante actualiza la referencia y audita en una sola resolución',()=>escenarioPlan(async()=>{
+  await resolverPlan()
+  const p=await contratoActual()
+  assert.deepEqual([p.producto_id,p.plan_snapshot,p.movil.compania_actual,p.precio_cliente_snapshot],[3,'7GB','MOVISTAR','70'])
+  assert.equal((await consultarFila('select estado from solicitudes_correccion_venta')).estado,'RESUELTA')
+  assert.equal((await consultarFila("select count(*)::int n from historial_correcciones_venta where solicitud_id=1 and campo in ('plan_snapshot','producto_id','compania_actual')")).n,3)
+}))
+
+for (const [caso,sql] of [
+  ['segmento incompatible',"update productos set negocio='PYME' where id=3; update catalogo_planes_porta set negocio='PYME'"],
+  ['cambio de naturaleza',"update productos set producto='LINEA NUEVA' where id=3"],
+  ['referencia desactualizada',"update operacion_productos set plan_snapshot='10GB'"],
+  ['texto libre',"update solicitudes_correccion_venta set valor_sugerido='7GB'"]
+]) test('La solicitud rechaza '+caso+' sin modificaciones',()=>escenarioPlan(async()=>{
+  await db.exec(sql)
+  const antes=await contratoActual()
+  await db.exec('savepoint intento')
+  await assert.rejects(resolverPlan())
+  await db.exec('rollback to intento')
+  assert.deepEqual(await contratoActual(),antes)
+  assert.equal((await consultarFila('select estado from solicitudes_correccion_venta')).estado,'PENDIENTE')
+}))
+
+test('Cotizador sincroniza plan, segmento, compañía y PRE/POS persistidos sin generar una propuesta',()=>escenarioPlan(async()=>{
+  await resolverPlan()
+  const tablas={profiles:{activo:true,rol:'VENDEDOR'},operaciones:{usuario_id:'actor'},
+    operacion_productos:[await contratoActual()],cliente_servicios:[]}
+  const cliente={auth:{getUser:()=>({data:{user:{id:'actor'}}})},from(tabla){
+    assert.ok(tabla in tablas,tabla)
+    return {data:tablas[tabla],select(){return this},eq(){return this},order(){return this},
+      maybeSingle(){return this},single(){return this}}
+  }}
+  const {GET}=cargar('app/api/cotizador/sincronizar/route.ts',{
+    'next/server':{NextResponse:Response},
+    '../../../../utils/supabase/admin':{createAdminClient:()=>cliente},
+    '../../../../utils/supabase/server':{createClient:()=>cliente}
+  })
+  const respuesta=await GET({nextUrl:new URL('http://localhost/?operacion=venta')})
+  const {negocio,lineas:[linea]}=await respuesta.json()
+  assert.deepEqual([negocio,linea.plan,linea.tipo,linea.portabilidades[0].origen],['MASIVO','7GB','MOVISTAR','PRE'])
+}))
+
+test('Domicilio vinculado sin cliente en la operación permite corregir piso sin crear clientes',()=>escenarioPlan(async()=>{
+  await db.exec("update operaciones set cliente_id=null")
+  await aplicarPlan({domicilio:{piso:'5'},esperados:{domicilio:{id:7,piso:'1'}}})
+  assert.deepEqual(await consultarFila('select piso,o.cliente_id from operaciones o join domicilios d on d.id=o.domicilio_id'),
+    {piso:'5',cliente_id:null})
+}))
+
+test('Línea nueva cambia GB sin regularizar compañía o PRE/POS históricos',()=>escenarioPlan(async()=>{
+  await db.exec(`update operacion_productos set tipo_producto='LINEA_NUEVA';
+    update operacion_producto_movil set compania_actual=null,modalidad_actual=null;
+    update productos set producto='LINEA NUEVA',origen=null`)
+  const oferta=await consultarFila('select * from productos where id=3')
+  await aplicarPlan({productos:[{id:1,contratado:2,producto_id:3,oferta,detalle:{}}]})
+  const p=await contratoActual()
+  assert.deepEqual([p.plan_snapshot,p.movil.compania_actual,p.movil.modalidad_actual],['7GB',null,null])
+}))
+
+test('Cambiar los GB manteniendo la compañía conserva un PRE/POS histórico vacío',()=>escenarioPlan(async()=>{
+  await db.exec("update productos set origen='PERSONAL' where id=3; update operacion_producto_movil set modalidad_actual=null")
+  const oferta=await consultarFila('select * from productos where id=3')
+  await aplicarPlan({productos:[{id:1,contratado:2,producto_id:3,oferta,detalle:{}}]})
+  const p=await contratoActual()
+  assert.deepEqual([p.plan_snapshot,p.movil.compania_actual,p.movil.modalidad_actual],['7GB','PERSONAL',null])
+}))
+
+test('La API de solicitudes ofrece, valida y resuelve el plan elegido por referencia',()=>escenarioPlan(async()=>{
+  const p=await contratoActual()
+  const tablas={profiles:{activo:true,rol:'VENDEDOR'},operaciones:{usuario_id:'actor'},
+    solicitudes_correccion_venta:[],operacion_productos:[p],productos:(await db.query('select * from productos')).rows,
+    catalogo_planes_porta:(await db.query('select * from catalogo_planes_porta')).rows}
+  const cliente={auth:{getUser:()=>({data:{user:{id:'actor'}}})},
+    rpc:async(nombre,args)=>({data:await ejecutar(db,nombre,args)}),
+    from(tabla){
+      return {data:tablas[tabla]??[],select(){return this},eq(k,v){
+        if(tabla==='productos') this.data=this.data.filter(p=>p[k]===v)
+        return this
+      },in(){return this},order(){return this},limit(){return this},maybeSingle(){return this},single(){return this},
+      async insert(x){
+        await db.query('update solicitudes_correccion_venta set campo_referido=$1,valor_actual=$2,valor_sugerido=$3',
+          [x.campo_referido,x.valor_actual,x.valor_sugerido])
+        return {}
+      }}
+    }}
+  const {GET,POST,PATCH}=cargar('app/api/correcciones-venta/route.ts',{
+    'next/server':{NextResponse:Response},'@/lib/camposMovil':campos,'@/lib/validarEdicionMovil':edicion,
+    '@/lib/rpcCorreccionVenta':rpc,'../../../utils/supabase/admin':{createAdminClient:()=>cliente},
+    '../../../utils/supabase/server':{createClient:()=>cliente}
+  })
+  await db.exec("update solicitudes_correccion_venta set valor_sugerido=null,valor_actual=null")
+  const r=await GET({nextUrl:new URL('http://localhost/?operacion_id=venta')})
+  const campo=(await r.json()).campos.find(c=>c.clave==='producto.1.plan_snapshot')
+  assert.deepEqual(campo.opciones,['3 · 7GB · MOVISTAR'])
+  const req=datos=>({json:async()=>({operacion_id:'venta',campo_referido:campo.clave,valor_actual:campo.valor_actual,...datos})})
+  assert.equal((await POST(req({valor_sugerido:'7GB'}))).status,409)
+  assert.equal((await POST(req({valor_sugerido:campo.opciones[0]}))).status,200)
+  tablas.profiles.rol='ADMIN'
+  assert.equal((await PATCH(req({accion:'RESOLVER',solicitud_id:1,clave:crypto.randomUUID(),valor_nuevo:campo.opciones[0]}))).status,200)
+  assert.equal((await contratoActual()).plan_snapshot,'7GB')
+}))
+
+test('Mismos GB con otra compañía cambian la referencia y conservan el precio registrado',()=>escenarioPlan(async()=>{
+  await db.exec("update productos set plan='4GB' where id=3")
+  const oferta=await consultarFila('select * from productos where id=3')
+  await aplicarPlan({productos:[{id:1,contratado:2,producto_id:3,oferta,
+    detalle:{compania_actual:'MOVISTAR'},esperados:{compania_actual:'PERSONAL'}}]})
+  const p=await contratoActual()
+  assert.deepEqual([p.producto_id,p.plan_snapshot,p.origen_snapshot,p.precio_cliente_snapshot],[3,'4GB','MOVISTAR','70'])
+}))
+
+test('Un cambio de referencia FWA conserva cuotas históricas vacías y SIMCARD',()=>escenarioPlan(async()=>{
+  await db.exec(`update operacion_productos set tipo_producto='LINEA_NUEVA',plan_snapshot='FWA 5G 400G';
+    update operacion_producto_movil set es_fwa=true,cuotas_modem=null,forma_pago_modem=null;
+    update productos set producto='LINEA NUEVA',plan='FWA 5G 400G',origen=null`)
+  const oferta=await consultarFila('select * from productos where id=3')
+  await aplicarPlan({productos:[{id:1,contratado:2,producto_id:3,oferta,detalle:{}}]})
+  const p=await contratoActual()
+  assert.deepEqual([p.producto_id,p.movil.tipo_sim,p.movil.cuotas_modem,p.movil.forma_pago_modem],[3,'SIMCARD',null,null])
+}))
+
+test('BAF distingue planes con distinto origen y excluye la sustitución por TV',()=>{
+  const base={producto:'INTERNET',plan:'300 MB',origen:'BAF',id:1}
+  const lista=[base,{...base,id:2},{...base,id:3,origen:'Otro'},{...base,id:4,producto:'CLARO TV',plan:'TV'}]
+  assert.deepEqual(campos.opcionesPlanVenta(lista,'BAF').map(o=>o.value),['1','3'])
 })

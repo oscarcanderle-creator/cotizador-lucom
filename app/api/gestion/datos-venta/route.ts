@@ -1,4 +1,4 @@
-import { validarPlan, segmentoContratado, columnasPlan } from '@/lib/validarEdicionMovil'
+import { catalogoCorreccion } from '@/lib/validarEdicionMovil'
 import { enviarCorreccion } from '@/lib/rpcCorreccionVenta'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '../../../../utils/supabase/admin'
@@ -72,45 +72,25 @@ export async function GET(request: Request) {
     if (c.error) return c.error
     const ids = c.productos.map((p: any) => Number(p.id))
 
-    const [cliente, domicilio, productos, baf, movil, catalogo] = await Promise.all([
-      c.admin.from('clientes').select('*').eq('id', c.operacion.cliente_id).single(),
-      c.admin.from('domicilios').select('*').eq('id', c.operacion.domicilio_id).single(),
+    const [cliente, domicilio, productos, baf, movil] = await Promise.all([
+      c.operacion.cliente_id == null ? {data:null} : c.admin.from('clientes').select('*').eq('id', c.operacion.cliente_id).maybeSingle(),
+      c.operacion.domicilio_id == null ? {data:null} : c.admin.from('domicilios').select('*').eq('id', c.operacion.domicilio_id).maybeSingle(),
       c.admin.from('operacion_productos').select('*').eq('operacion_id', body.operacion_id).eq('activo', true).order('orden'),
       ids.length ? c.admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', ids) : Promise.resolve({ data: [], error: null }),
       ids.length ? c.admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', ids) : Promise.resolve({ data: [], error: null }),
-      c.admin.from('productos').select('id,producto,origen,plan,negocio,catalogo_plan_id,precio_lista,descuento_normal,precio_cliente,beneficios').eq('activo', true).order('orden'),
     ])
-    for (const r of [cliente, domicilio, productos, baf, movil, catalogo])
+    for (const r of [cliente, domicilio, productos, baf, movil])
       if ((r as any).error) throw (r as any).error
 
-    // El contrato puede apuntar a una referencia técnica o inactiva.
-    const moviles = c.productos.filter((p: any) => ['PORTA','LINEA_NUEVA','FWA'].includes(norm(p.tipo_producto)))
-    const referencias = moviles.map((p: any) => p.producto_id).filter(Boolean)
-    const [originales, planes] = await Promise.all([
-      referencias.length ? c.admin.from('productos').select('id,negocio,origen').in('id', referencias) : { data: [], error: null },
-      moviles.length ? c.admin.from('catalogo_planes_porta').select(columnasPlan) : { data: [], error: null },
-    ])
-    if (originales.error) throw originales.error
-    if (planes.error) throw planes.error
-    const porPlan = new Map<number, any>(planes.data.map((p: any) => [Number(p.id), p]))
-    const opciones = moviles.map((contrato: any) => {
-      const original = originales.data.find((p: any) => Number(p.id) === Number(contrato.producto_id))
-      const segmento = segmentoContratado(original)
-      const detalle = movil.data.find((d: any) => Number(d.producto_operacion_id) === Number(contrato.id))
-      const ids = catalogo.data.filter((p: any) =>
-        !validarPlan(contrato, detalle?.es_fwa === true, segmento, p, porPlan.get(Number(p.catalogo_plan_id)))
-      ).map((p: any) => Number(p.id))
-      return [contrato.id, { segmento, origen: txt(contrato.origen_snapshot) || original?.origen, ids }]
-    })
-
+    const {catalogo, opciones} = await catalogoCorreccion(c.admin, productos.data ?? [], movil.data ?? [])
     return NextResponse.json({
-      opciones: Object.fromEntries(opciones),
+      opciones,
       cliente: cliente.data,
       domicilio: domicilio.data,
       productos: productos.data ?? [],
       baf: baf.data ?? [],
       movil: movil.data ?? [],
-      catalogo: catalogo.data ?? [],
+      catalogo,
     })
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'No se pudieron cargar los datos originales.' }, { status: 500 })

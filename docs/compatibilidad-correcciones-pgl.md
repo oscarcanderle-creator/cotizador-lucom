@@ -1,6 +1,6 @@
 # Compatibilidad de correcciones con PGL
 
-Revisión de la candidata sobre `feature/correccion-campos-movil`, base `9a24d06`.
+Revisión de la candidata sobre `feature/correccion-campos-movil`, base `8dac130`.
 **Pendiente de aprobación.** La estructura permite instalar las RPC. La corrección compartida aplica la definición global aprobada. La adecuación de seguridad se propone por separado en [Escrituras directas](seguridad-escrituras-venta.md).
 
 ## Alcance de la comparación
@@ -51,7 +51,7 @@ TERRENO, CADETERIA y perfiles inactivos quedan fuera. La creación de solicitude
 
 **Datos compartidos.** En ambas RPC se modifica una vez cada fila maestra y se registra cada campo cambiado en todas las operaciones con esa FK, sin filtrar por estado, responsable ni cantidad. Cliente y domicilio se evalúan por separado. Cada copia conserva los valores anterior y nuevo, el actor, la fecha automática y la solicitud cuando existe. El motivo comienza con la operación de origen y se muestra en CorreccionesVentaPanel. Las condiciones comerciales y la gestión de las otras ventas quedan intactas. El recibo cuenta campos modificados, independientemente del número de copias. No se reconstruye historial anterior a la instalación.
 
-La operación de origen se lee FOR SHARE bajo el bloqueo VENTA. La fila maestra se bloquea FOR UPDATE y las vinculaciones se estabilizan FOR SHARE en orden de id. Así, las FK inmediatas serializan nuevas referencias a la fila maestra y dos correcciones de ventas diferentes pueden compartir bloqueos de lectura sobre operaciones. Una inserción de auditoría fallida o suprimida aborta toda la llamada al contrastar ROW_COUNT con el número de operaciones esperado. Conviene medir en preproducción los tiempos con alta vinculación, en particular por la ausencia de índice de domicilio. Con FK nulas puede fallar la lectura inicial del editor que exige una fila mediante single(). No se repararon registros históricos.
+La operación de origen se lee FOR SHARE bajo el bloqueo VENTA. La fila maestra se bloquea FOR UPDATE y las vinculaciones se estabilizan FOR SHARE en orden de id. Así, las FK inmediatas serializan nuevas referencias a la fila maestra y dos correcciones de ventas diferentes pueden compartir bloqueos de lectura sobre operaciones. Una inserción de auditoría fallida o suprimida aborta toda la llamada al contrastar ROW_COUNT con el número de operaciones esperado. Conviene medir en preproducción los tiempos con alta vinculación, en particular por la ausencia de índice de domicilio. Si falta un vínculo, el editor permite corregir los demás bloques disponibles. Se exige que el domicilio sea el vinculado a la operación y, si esta identifica al cliente, que pertenezca a ese cliente. No se crean entidades ausentes.
 
 ## Funciones, disparadores y concurrencia
 
@@ -72,14 +72,18 @@ En PostgreSQL aislado, pg_blocking_pids confirmó la espera de guardado y transf
 
 - BAF conserva la categoría de Internet BAF. Al editar TV o decos se exigen 0 a 2 adicionales y cero sin TV.
 - PORTA permite PERSONAL, MOVISTAR o TUENTI y exige origen compatible al cambiar compañía o producto. PRE/POS independiente conserva la cotización. Al editar NIM se validan diez dígitos, inicio distinto de 0 y 5 y ausencia de duplicados activos en la venta. Se comprueba una única titular al editar titularidad sobre el conjunto final. El alta suele igualar numero_linea y nim. La corrección conserva campos independientes.
-- Línea Nueva mantiene CLARO y POS fijos sin reescribir registros previos. No hay conversión entre tipos. Al cambiar oferta móvil se conserva el segmento del producto original, incluso inactivo, y se comprueban disponibilidad, vínculo, categoría y condiciones vigentes. TV, PACK y DECO independientes quedan fuera.
+- Línea Nueva mantiene CLARO y POS fijos sin reescribir registros previos. No hay conversión entre tipos. Al cambiar el plan móvil se conserva el segmento del producto original, incluso inactivo, y se comprueban disponibilidad, vínculo y categoría. TV, PACK y DECO independientes quedan fuera.
 - FWA conserva SIMCARD y el régimen de módem. Efectivo en una cuota, tarjeta hasta 60 y contra factura según el primer módem activo ordenado por orden e id. No se exige completar campos históricos ajenos a la edición.
+
+La selección compartida distingue la naturaleza del servicio de la referencia de catálogo. El editor conserva la opción de origen histórica aunque ya no pueda contratarse. Los cambios de plan solo actualizan la referencia, las descripciones y el actor. Los importes y beneficios originales no sirven como comprobante de precios vigentes. El Cotizador carga los datos corregidos y realiza el cálculo independientemente. Se mantiene el precio registrado del módem FWA.
+
+En solicitudes nuevas de plan se guardan la referencia y la descripción en los campos de texto existentes. En PORTA se incluye la compañía para que el usuario pueda solicitar el par compatible en una sola resolución. Las solicitudes antiguas que solo conservan el nombre anterior permiten elegir una referencia vigente al resolver. No se interpreta una sugerencia de texto libre como un identificador.
 
 Se cotejaron reglas de código y restricciones. El CSV no contiene ofertas, precios ni parámetros comerciales vigentes para validar sus valores concretos.
 
 ## Evidencia reproducible
 
-53 pruebas previas y 7 adicionales de reversión por privilegios heredados de service_role aprobadas, sin omisiones. Usar Chromium local o CHROMIUM_PATH y PG_BIN apuntando a los binarios de PostgreSQL 17 en un entorno de pruebas sin credenciales reales.
+77 pruebas aprobadas sin omisiones, incluidas las 60 anteriores y 17 casos adicionales de edición y sincronización. Usar Chromium local o CHROMIUM_PATH y PG_BIN apuntando a los binarios de PostgreSQL 17 en un entorno de pruebas sin credenciales reales.
 
 ```sh
 node --test scripts/campos-movil.test.mjs scripts/correcciones-transaccion.test.mjs scripts/correcciones-concurrencia.test.mjs scripts/editor-datos-venta.test.mjs scripts/correcciones-compatibilidad.test.mjs
@@ -90,7 +94,7 @@ Se cubrieron estado 4294967297 y NULL, FK, permisos heredados, perfiles, fallos 
 ## Procedimiento sujeto a autorización
 
 1. Revisar la propuesta independiente sobre vías directas. Verificar respaldo restaurable, versión de aplicación compatible y ventana de mantenimiento. En una copia aislada repetir pruebas y diagnóstico. Antes de instalar, repetir docs/sql/diagnostico_correcciones_venta.sql en modo lectura, comprobar las 109 coincidencias, las dos huellas, ausencia de colisiones y rol postgres. Detenerse ante diferencias.
-2. Mantener deshabilitadas las rutas de corrección y drenar peticiones. Ejecutar únicamente supabase/migrations/20261215110000_correcciones_venta_atomicas.sql completa como postgres con parada al primer error. SHA-256 de esta candidata `c80302f4c25d624014944f6a6f709efc9ff3d32fb712b6161b9b520a55344c15`. Incluye BEGIN y COMMIT. Ante fallo hacer ROLLBACK si la sesión sigue en transacción y comprobar el catálogo antes de reintentar.
+2. Mantener deshabilitadas las rutas de corrección y drenar peticiones. Ejecutar únicamente supabase/migrations/20261215110000_correcciones_venta_atomicas.sql completa como postgres con parada al primer error. SHA-256 de esta candidata `a5283b8d337261e4b1dbc6a2ab435cdce1f8517906f9984e1e10228aa85ba2aa`. Incluye BEGIN y COMMIT. Ante fallo hacer ROLLBACK si la sesión sigue en transacción y comprobar el catálogo antes de reintentar.
 3. Repetir el diagnóstico. Comprobar propietario, SECURITY DEFINER, search_path y las dos firmas. Verificar que los permisos siguientes solo den ejecución pública de las RPC al rol authenticated entre los tres roles consultados y todos los accesos privados sean falsos. Si falla, mantener las rutas deshabilitadas.
 
 ```sql

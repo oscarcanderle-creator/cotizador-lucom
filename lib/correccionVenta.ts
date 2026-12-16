@@ -2,8 +2,8 @@ type Fila = Record<string, any>
 const texto = (valor: unknown) => String(valor ?? '').trim()
 
 function diferencias(original: Fila, editado: Fila) {
-  return Object.fromEntries(Object.entries(editado).filter(([campo, valor]) =>
-    texto(original[campo]) !== texto(valor)))
+  return Object.fromEntries(Object.entries(editado ?? {}).filter(([campo, valor]) =>
+    !original || texto(original[campo]) !== texto(valor)))
 }
 
 function detalle(datos: Fila, producto: Fila) {
@@ -24,14 +24,16 @@ export function cambiosVenta(base: Fila, datos: Fila) {
     const producto_id = Number(previo.producto_id) === Number(p.producto_id) ? undefined : p.producto_id
     const cambios = diferencias(detalle(base, p), detalle(datos, p))
     if (!producto_id && !Object.keys(cambios).length) return []
-    const oferta = producto_id ? base.catalogo.find((x: Fila) => Number(x.id) === Number(producto_id)) : undefined
+    const plan = producto_id ? base.catalogo.find((x: Fila) => Number(x.id) === Number(producto_id)) : undefined
+    const oferta = plan && {id:plan.id, producto:plan.producto, origen:plan.origen, plan:plan.plan,
+      negocio:plan.negocio, catalogo_plan_id:plan.catalogo_plan_id}
     return [{ id: p.id, producto_id, oferta, contratado: previo.producto_id ?? null,
       detalle: cambios, esperados: valoresPrevios(detalle(base,p), cambios) }]
   })
   return productos.length || Object.keys(cliente).length || Object.keys(domicilio).length
     ? { cliente, domicilio, productos, esperados: {
-        cliente: { id: base.cliente.id, ...valoresPrevios(base.cliente,cliente) },
-        domicilio: { id: base.domicilio.id, ...valoresPrevios(base.domicilio,domicilio) },
+        cliente: { id: base.cliente?.id, ...valoresPrevios(base.cliente,cliente) },
+        domicilio: { id: base.domicilio?.id, ...valoresPrevios(base.domicilio,domicilio) },
       } } : null
 }
 
@@ -40,7 +42,11 @@ export function verificarGuardado(cambios: NonNullable<ReturnType<typeof cambios
   return coincide(ficha.cliente, cambios.cliente) && coincide(ficha.domicilio, cambios.domicilio) &&
     cambios.productos.every((x: Fila) => {
       const producto = ficha.productos.find((p: Fila) => p.id === x.id)
-      return producto && (!x.producto_id || Number(producto.producto_id) === Number(x.producto_id)) &&
+      return producto && (!x.producto_id || (
+        Number(producto.producto_id) === Number(x.producto_id) && x.oferta &&
+        producto.plan_snapshot === x.oferta.plan && producto.producto_snapshot === x.oferta.producto &&
+        (producto.origen_snapshot ?? null) === (x.oferta.origen ?? null)
+      )) &&
         coincide(detalle(ficha, producto), x.detalle)
     })
 }

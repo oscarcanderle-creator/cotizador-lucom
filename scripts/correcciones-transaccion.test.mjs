@@ -62,7 +62,7 @@ test('Conflictos y campos ajenos revierten también el cliente ya escrito',async
     x=>x.esperados.domicilio.piso='viejo',
     x=>x.productos[0].detalle.responsable_id='otro',
     x=>x.productos[0].id=42,
-    x=>x.productos[0].oferta.precio_cliente=600,
+    x=>x.productos[0].oferta.plan='30GB',
     x=>x.productos[0].contratado=77,
     x=>x.productos.push(x.productos[0]),
     x=>x.productos[0].esperados.modalidad_actual='POS',

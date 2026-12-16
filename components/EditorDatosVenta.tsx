@@ -1,69 +1,12 @@
 "use client"
 
-import { esCampoMovil, esPlanFwa, lineaNueva, opcionesPorta, origenCompatible } from '@/lib/camposMovil'
+import { esCampoMovil, esPlanFwa, lineaNueva, opcionesPorta, origenCompatible, opcionesPlanVenta, tiposDocumento, tiposSim } from '@/lib/camposMovil'
 import { claveCorreccion, cambiosVenta, verificarGuardado } from '@/lib/correccionVenta'
 import { useRouter } from 'next/navigation'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 const N=(v:any)=>String(v??"").trim().toUpperCase()
 const input="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 dark:[color-scheme:dark]"
-
-function etiquetaPlanMovil(p:any){
-  if (!p) return null
-  if(esPlanFwa(p.producto,p.plan)) return "FWA 5G 400G"
-
-  const plan=String(p.plan ?? "").toUpperCase().trim()
-  const m=plan.match(/(?:^|\D)(\d+)\s*(?:GB|GIGAS?|G)\b/)
-  return m ? `${m[1]}Gb` : plan
-}
-
-function catalogoVisible(lista:any[],tipo:string){
-  const vistos=new Set<string>()
-  const salida:{producto:any;label:string}[]=[]
-
-  for(const p of lista){
-    const prod=N(p.producto)
-    const origen=N(p.origen)
-
-    if(tipo==="BAF"){
-      if(!(prod.includes("INTERNET") || origen==="BAF")) continue
-
-      const label=String(p.plan ?? "").trim()
-      if(!label) continue
-
-      const clave=N(label)
-      if(vistos.has(clave)) continue
-      vistos.add(clave)
-
-      salida.push({producto:p,label})
-      continue
-    }
-
-    // La API ya validó servicio, segmento, FWA y disponibilidad antes de agrupar.
-    const label=etiquetaPlanMovil(p)
-    if(!label) continue
-    if(vistos.has(label)) continue
-    vistos.add(label)
-
-    salida.push({producto:p,label})
-  }
-
-  const orden=new Map([
-    ["2Gb",1],
-    ["4Gb",2],
-    ["7Gb",3],
-    ["10Gb",4],
-    ["30Gb",5],
-    ["50Gb",6],
-    ["FWA 5G 400G",7],
-  ])
-
-  if(tipo==="PORTA" || tipo==="LINEA_NUEVA"){
-    salida.sort((a,b)=>(orden.get(a.label)??99)-(orden.get(b.label)??99))
-  }
-
-  return salida
-}
 
 export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:string;sesionToken:string}) {
   const [habilitado,setHabilitado]=useState(false)
@@ -203,11 +146,11 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
     </div>
     {data&&<fieldset disabled={guardando} className="min-w-0 space-y-4">
       <section className="rounded-xl bg-white dark:bg-slate-900 p-4"><h3 className="mb-3 font-semibold">Cliente</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
+        {!data.cliente ? <p>Sin datos vinculados.</p> : [
           ["Nombre","nombre","text"],
           ["Apellido","apellido","text"],
-          ["Documento","tipo_documento","text"],
-          ["DNI","dni","text"],
+          ["Tipo de documento","tipo_documento","text"],
+          ["Número de documento","dni","text"],
           ["Fecha nacimiento","fecha_nacimiento","date"],
           ["Teléfono","telefono","text"],
           ["Contacto alternativo","telefono_alternativo","text"],
@@ -215,14 +158,21 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
         ].map(([label,campo,type])=>
           <label key={campo}>
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">{label}</span>
-            <input type={type} className={input} value={data.cliente?.[campo]??""}
-              onChange={e=>setZona("cliente",campo,e.target.value)}/>
+            {campo==="tipo_documento" ? (
+              <select className={input} value={data.cliente[campo]??""} onChange={e=>setZona("cliente",campo,e.target.value)}>
+                <option disabled value="">Seleccionar...</option>
+                {data.cliente[campo] && !tiposDocumento.includes(data.cliente[campo]) &&
+                  <option disabled value={data.cliente[campo]}>{data.cliente[campo]}</option>}
+                {tiposDocumento.map(tipo=><option key={tipo}>{tipo}</option>)}
+              </select>
+            ) : <input type={type} className={input} value={data.cliente?.[campo]??""}
+              onChange={e=>setZona("cliente",campo,e.target.value)}/>}
           </label>
         )}
       </div></section>
 
       <section className="rounded-xl bg-white dark:bg-slate-900 p-4"><h3 className="mb-3 font-semibold">Domicilio</h3><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
+        {!data.domicilio ? <p>Sin datos vinculados.</p> : [
           ["Calle / número","calle_nro"],
           ["Entre calles","entre_calles"],
           ["Piso","piso"],
@@ -246,31 +196,28 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
         const esLineaNueva=tipo==="LINEA_NUEVA" || tipo==="FWA"
         const esFwa=tipo==="FWA" || original?.es_fwa===true || esPlanFwa(p.producto_snapshot,p.plan_snapshot)
         const opciones=data.opciones[id]
-        const catalogo=catalogoVisible(tipo==="BAF" ? data.catalogo : data.catalogo.filter((c:any)=>
-          opciones?.ids.includes(Number(c.id)) && (tipo!=="PORTA" || origenCompatible(detalle?.compania_actual,c.origen))
-        ),tipo)
+        if (!detalle || !["PORTA","LINEA_NUEVA","FWA","BAF"].includes(tipo))
+          return <p key={id}>{tipo} #{p.orden} · Sin detalle editable</p>
+        const catalogo=opcionesPlanVenta(tipo==="BAF" ? data.catalogo :
+          data.catalogo.filter((c:any)=>opciones?.ids.includes(Number(c.id))),tipo,detalle.compania_actual)
         const productoSeleccionado=(data.catalogo??[]).find((c:any)=>Number(c.id)===Number(p.producto_id))
         const contratado=base.productos.find((item:any)=>Number(item.id)===id)
         const origen=p.producto_id===contratado.producto_id
           ? opciones?.origen : productoSeleccionado?.origen
         const incompatible=tipo==="PORTA" && !origenCompatible(detalle?.compania_actual,origen)
         return <section key={id} className="rounded-xl bg-white dark:bg-slate-900 p-4">
-          <h3 className="mb-3 font-semibold">{tipo==="BAF"?"Internet":tipo==="PORTA"?"Portabilidad":"Línea Nueva"} #{p.orden}</h3>
+          <h3 className="mb-3 font-semibold">{tipo==="BAF"?"Internet":tipo==="PORTA"?"Portabilidad":esFwa?"FWA":"Línea Nueva"} #{p.orden}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="sm:col-span-2"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Producto / Plan contratado</span>
+            <label className="sm:col-span-2"><span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Plan contratado</span>
               <select disabled={tipo!=="BAF" && !opciones?.segmento} className={input} value={p.producto_id??""} onChange={e=>{
                 const productoId=e.target.value ? Number(e.target.value) : contratado.producto_id
-                const elegido=(data.catalogo??[]).find((c:any)=>Number(c.id)===productoId)
                 setProd(id,"producto_id",productoId)
-                if(tipo==="LINEA_NUEVA" && etiquetaPlanMovil(elegido)==="FWA 5G 400G"){
-                  setDetalle(tipo,id,"tipo_sim","SIMCARD")
-                }
               }}>
-                {!catalogo.some(c=>Number(c.producto.id)===Number(contratado.producto_id)) &&
+                {!catalogo.some(c=>Number(c.value)===Number(contratado.producto_id)) &&
                   <option value={contratado.producto_id??""}>{contratado.plan_snapshot ?? "Plan contratado"} · {opciones?.origen}</option>}
-                {p.producto_id!==contratado.producto_id && !catalogo.some(c=>Number(c.producto.id)===Number(p.producto_id)) &&
+                {p.producto_id!==contratado.producto_id && !catalogo.some(c=>Number(c.value)===Number(p.producto_id)) &&
                   <option disabled value={p.producto_id}>{productoSeleccionado?.plan} · Revisá la selección</option>}
-                {catalogo.map((c:any)=><option key={c.producto.id} value={c.producto.id}>{c.label}</option>)}
+                {catalogo.map((c:any)=><option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
               {tipo!=="BAF" && <small className="block">{opciones?.segmento
                 ? `Segmento ${opciones.segmento}${catalogo.length ? "" : " · Sin planes compatibles disponibles"}`
@@ -316,9 +263,8 @@ export default function EditorDatosVenta({operacionId,sesionToken}:{operacionId:
                       <option value="SIMCARD">SIMCARD</option>
                     ) : (
                       <>
-                        <option value="">Seleccionar...</option>
-                        <option value="SIMCARD">SIMCARD</option>
-                        <option value="ESIM">eSIM</option>
+                        <option disabled value="">Seleccionar...</option>
+                        {tiposSim.map(sim=><option key={sim} value={sim}>{sim}</option>)}
                       </>
                     )}
                   </select>

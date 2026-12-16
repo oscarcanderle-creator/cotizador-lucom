@@ -1,4 +1,5 @@
-import { lineaNueva, opcionesPorta } from '@/lib/camposMovil'
+import { planDisponible } from '@/lib/validarEdicionMovil'
+import { lineaNueva, opcionesPorta, tiposDocumento } from '@/lib/camposMovil'
 import { buscarClientePorDocumento } from './buscarCliente'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../utils/supabase/server'
@@ -25,7 +26,7 @@ export default async function VentasPage(){
    if(!['PORTABILIDAD','LINEA NUEVA'].includes(String(p.producto).trim().toUpperCase()))return true
    const plan=planesPorId.get(Number(p.catalogo_plan_id))
    if(!plan||!plan.activo||plan.negocio!==p.negocio)return false
-   return p.producto.trim().toUpperCase()==='PORTABILIDAD' ? Boolean(plan.disponible_porta)&&!plan.solo_linea_nueva : Boolean(plan.disponible_linea_nueva)
+   return planDisponible(plan,p.producto.trim().toUpperCase()==='PORTABILIDAD')
   })
  const nombreUsuario=profile.nombre?.trim()||user.email||'Usuario';const vendedor=profile.vendedor?.trim()||nombreUsuario
  async function guardarVenta(fd:FormData):Promise<{ok:boolean;mensaje:string;idOperacion?:string}>{'use server'
@@ -42,7 +43,7 @@ export default async function VentasPage(){
   }
   const tipoDoc=texto(fd,'tipo_documento'),dni=digitos(texto(fd,'dni')),nombre=texto(fd,'nombre'),apellido=texto(fd,'apellido'),telefono=texto(fd,'telefono'),telefonoAlternativo=texto(fd,'telefono_alternativo'),email=texto(fd,'email')
   const emailValido=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  if(!['DNI','CUIT','LC','LE'].includes(tipoDoc)||!dni)return{ok:false,mensaje:'Completá correctamente el documento.'};if(!nombre||!apellido||!/^[1-46-9]\d{9}$/.test(telefono))return{ok:false,mensaje:'Completá nombre, apellido y un teléfono válido de 10 dígitos que no comience con 0 ni 5.'};if(telefonoAlternativo&&!/^[1-46-9]\d{9}$/.test(telefonoAlternativo))return{ok:false,mensaje:'El contacto alternativo debe tener 10 dígitos y no comenzar con 0 ni 5.'};if(!emailValido)return{ok:false,mensaje:'Completá Correo Cliente con un email válido.'}
+  if(!tiposDocumento.includes(tipoDoc)||!dni)return{ok:false,mensaje:'Completá correctamente el documento.'};if(!nombre||!apellido||!/^[1-46-9]\d{9}$/.test(telefono))return{ok:false,mensaje:'Completá nombre, apellido y un teléfono válido de 10 dígitos que no comience con 0 ni 5.'};if(telefonoAlternativo&&!/^[1-46-9]\d{9}$/.test(telefonoAlternativo))return{ok:false,mensaje:'El contacto alternativo debe tener 10 dígitos y no comenzar con 0 ni 5.'};if(!emailValido)return{ok:false,mensaje:'Completá Correo Cliente con un email válido.'}
   const domicilio=texto(fd,'domicilio')
   const origenDato=texto(fd,'origen_dato')
  const obs=origenDato.toUpperCase()==='PSR' ? texto(fd,'obs') : ''
@@ -104,9 +105,7 @@ export default async function VentasPage(){
      const producto=mapaProductos.get(servicio.productoId)
      const plan=producto?mapaPlanes.get(Number(producto.catalogo_plan_id)):null
      const tipoEsperado=servicio.tipo==='PORTA'?'PORTABILIDAD':'LINEA NUEVA'
-     const habilitado=servicio.tipo==='PORTA'
-      ? Boolean(plan?.disponible_porta)&&!plan?.solo_linea_nueva
-      : Boolean(plan?.disponible_linea_nueva)
+     const habilitado=planDisponible(plan,servicio.tipo==='PORTA')
      if(!producto?.activo||producto.negocio!==negocioMovil||producto.producto!==tipoEsperado||
         !plan?.activo||plan.negocio!==negocioMovil||!habilitado||
         (servicio.tipo==='PORTA'&&producto.origen!==servicio.compania)){

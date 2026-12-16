@@ -1,6 +1,6 @@
 'use client'
 
-import { lineaNueva, opcionesPorta } from '@/lib/camposMovil'
+import { lineaNueva, opcionesPorta, tiposDocumento, tiposSim, planesBaf, etiquetaPlanMovil, opcionesPlanesMoviles } from '@/lib/camposMovil'
 import { FormEvent, useMemo, useRef, useState, useTransition } from 'react'
 import AppHeader from '../../components/AppHeader'
 
@@ -15,7 +15,6 @@ type OperacionBuscada = { domicilio_venta?:DomicilioBuscado|null; estado_histori
 
 
 const companias=opcionesPorta.compania_actual
-const tiposDocumento=['DNI','CUIT','LC','LE']
 const inputClass='w-full min-h-11 border border-gray-300 dark:border-slate-600 rounded-xl px-3 py-2.5 text-base sm:text-sm bg-white dark:bg-slate-800 text-gray-900 dark:text-slate-100 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100'
 
 function Campo({label,name,type='text',required=false,placeholder,inputMode,maxLength,pattern,defaultValue}:{label:string;name:string;type?:string;required?:boolean;placeholder?:string;inputMode?:'text'|'numeric'|'tel'|'email';maxLength?:number;pattern?:string;defaultValue?:string}){
@@ -66,28 +65,6 @@ function Selector({label,name,opciones,required=false,defaultValue='',value,onCh
  return <label className="block"><span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400 mb-1">{label}{required?' *':''}</span><select className={inputClass} name={name} required={required} {...(controlado?{value,onChange:(e:React.ChangeEvent<HTMLSelectElement>)=>onChange?.(e.target.value)}:{defaultValue})}><option value="">Seleccionar</option>{opciones.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
 }
 const opts=(xs:string[])=>xs.map(x=>({value:x,label:x}))
-
-function etiquetaPlanMovil(p:ProductoCatalogo){
- const todo=`${p.producto ?? ''} ${p.plan ?? ''}`.toUpperCase().replace(/\s+/g,' ').trim()
- if(todo.includes('FWA') && todo.includes('5G') && /400\s*G/.test(todo)) return 'FWA 5G 400G'
-
- const plan=String(p.plan ?? '').toUpperCase().trim()
- const m=plan.match(/(?:^|\D)(2|4|7|10|30|50)\s*(?:GB|GIGAS?|G)\b/)
- return m ? `${m[1]}Gb` : null
-}
-
-function opcionesPlanesMoviles(lista:ProductoCatalogo[]){
- const vistos=new Set<string>()
- const opciones:{value:string;label:string}[]=[]
- for(const p of lista){
-  const label=etiquetaPlanMovil(p)
-  if(!label || vistos.has(label)) continue
-  vistos.add(label)
-  opciones.push({value:String(p.id),label})
- }
- const orden=new Map([['2Gb',1],['4Gb',2],['7Gb',3],['10Gb',4],['30Gb',5],['50Gb',6],['FWA 5G 400G',7]])
- return opciones.sort((a,b)=>(orden.get(a.label)??99)-(orden.get(b.label)??99))
-}
 
 export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestionarVentas,origenes,zonas,tiposDomicilio,productos,guardarVenta,buscarClientePorDocumento}:Props){
   const [tipoBusqueda,setTipoBusqueda]=useState('DNI')
@@ -155,17 +132,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
  const formRef=useRef<HTMLFormElement>(null)
  const itecConfirmadoRef=useRef(false)
  const [guardando,iniciarGuardado]=useTransition(); const [resultado,setResultado]=useState<ResultadoGuardado|null>(null)
- const baf=useMemo(()=>{
-  const vistos=new Set<string>()
-  return productos
-   .filter(p=>p.producto.toUpperCase().includes('INTERNET') || p.origen?.toUpperCase()==='BAF')
-   .filter(p=>{
-    const clave=[p.plan,p.origen].map(x=>String(x??'').trim().toUpperCase()).join('|')
-    if(vistos.has(clave)) return false
-    vistos.add(clave)
-    return true
-   })
- },[productos])
+ const baf=useMemo(()=>planesBaf(productos),[productos])
  const claroTv=useMemo(()=>productos.filter(p=>p.producto.trim().toUpperCase()==='CLARO TV').slice(0,1),[productos])
  const habilitaAnadirTv=existentes.some(s=>s.tipo==='BAF'&&s.modalidad==='2PLAY')
  const porta=useMemo(
@@ -580,7 +547,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
        <input type="hidden" name={`nuevo_sim_${i}`} value="SIMCARD" />
      </div>
    ) : (
-     <Selector label="Tipo SIM" name={`nuevo_sim_${i}`} opciones={opts(['ESIM','SIMCARD'])} required/>
+     <Selector label="Tipo SIM" name={`nuevo_sim_${i}`} opciones={opts(tiposSim)} required/>
    )}
 
     </div>

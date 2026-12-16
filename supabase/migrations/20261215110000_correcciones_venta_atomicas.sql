@@ -47,7 +47,7 @@ begin
       select to_jsonb(t) into strict antes from public.operacion_producto_movil t where producto_operacion_id = identificador for update;
     when 'operacion_productos' then
       producto := identificador;
-      permitidos := array['producto_id', 'producto_snapshot', 'origen_snapshot', 'plan_snapshot', 'precio_lista_snapshot', 'descuento_snapshot', 'precio_cliente_snapshot', 'beneficios_snapshot'];
+      permitidos := array['producto_id', 'producto_snapshot', 'origen_snapshot', 'plan_snapshot'];
       select to_jsonb(t) into strict antes from public.operacion_productos t where id = identificador for update;
     else raise exception 'Destino no permitido';
   end case;
@@ -122,10 +122,6 @@ begin
         producto_snapshot = (jsonb_populate_record(t, cambios)).producto_snapshot,
         origen_snapshot = (jsonb_populate_record(t, cambios)).origen_snapshot,
         plan_snapshot = (jsonb_populate_record(t, cambios)).plan_snapshot,
-        precio_lista_snapshot = (jsonb_populate_record(t, cambios)).precio_lista_snapshot,
-        descuento_snapshot = (jsonb_populate_record(t, cambios)).descuento_snapshot,
-        precio_cliente_snapshot = (jsonb_populate_record(t, cambios)).precio_cliente_snapshot,
-        beneficios_snapshot = (jsonb_populate_record(t, cambios)).beneficios_snapshot,
         updated_by = actor
       where id = identificador returning to_jsonb(t) into strict despues;
   end case;
@@ -197,7 +193,7 @@ begin
   tipo := upper(btrim(contrato.tipo_producto));
   if tipo is null or tipo not in ('BAF','PORTA','LINEA_NUEVA','FWA') or
      jsonb_typeof(detalle) <> 'object' then raise exception 'Producto o detalle inválido'; end if;
-  if solicitud is not null and item->>'grupo' is distinct from
+  if solicitud is not null and item->>'grupo' is distinct from 'producto' and item->>'grupo' is distinct from
     (case when tipo='BAF' then 'baf' else 'movil' end) then raise exception 'Detalle ajeno al servicio'; end if;
   if solicitud is null and item->'contratado' is distinct from to_jsonb(contrato)->'producto_id' then
     raise sqlstate 'PT409' using message = 'Cambió el producto contratado. Actualizá la ficha.';
@@ -205,17 +201,28 @@ begin
   cambia := id_nuevo is not null and id_nuevo is distinct from contrato.producto_id;
   if cambia then
     select * into strict elegido from public.productos where id = id_nuevo and activo for share;
-    -- La oferta enviada sólo se compara. Los importes se toman de la fila bloqueada.
-    if jsonb_typeof(item->'oferta') is distinct from 'object' or exists (
-      select 1 from unnest(array['id','producto','origen','plan','negocio','catalogo_plan_id',
-        'precio_lista','descuento_normal','precio_cliente','beneficios']) as columna
+    -- Verificar identidad del plan, sin volver a cotizar la contratación.
+    if solicitud is not null then
+      if item->>'seleccion' is distinct from concat_ws(' · ',elegido.id,elegido.plan,nullif(elegido.origen,'')) then
+        raise sqlstate 'PT409' using message='El plan seleccionado cambió';
+      end if;
+    elsif jsonb_typeof(item->'oferta') is distinct from 'object' or exists (
+      select 1 from unnest(array['id','producto','origen','plan','negocio','catalogo_plan_id']) as columna
       where coalesce(item->'oferta'->columna,'null'::jsonb) is distinct from to_jsonb(elegido)->columna
-    ) then raise sqlstate 'PT409' using message='La oferta cambió. Volvé a consultar el catálogo.'; end if;
+    ) then raise sqlstate 'PT409' using message='El plan cambió. Volvé a consultar el catálogo.'; end if;
+    if tipo = 'BAF' and upper(btrim(elegido.producto))='CLARO TV' then
+      raise exception 'Producto incompatible con BAF';
+    end if;
     if tipo = 'BAF' and not (upper(coalesce(elegido.producto,'')) like '%INTERNET%' or
         upper(btrim(coalesce(elegido.origen,''))) = 'BAF') then raise exception 'Producto incompatible con BAF'; end if;
   end if;
   if tipo <> 'BAF' then
     select * into strict movil from public.operacion_producto_movil where producto_operacion_id = contrato.id for update;
+    if solicitud is not null and cambia and tipo='PORTA' and elegido.origen is distinct from movil.compania_actual then
+      -- La opción de plan de una solicitud incluye explícitamente la compañía donante.
+      detalle := jsonb_build_object('compania_actual', elegido.origen);
+      item := item || jsonb_build_object('esperados',jsonb_build_object('compania_actual',movil.compania_actual));
+    end if;
     nuevo := jsonb_populate_record(movil, detalle);
     es_fwa := tipo = 'FWA' or movil.es_fwa is true or correccion_privada.fwa(contrato.producto_snapshot,contrato.plan_snapshot);
     if tipo <> 'PORTA' and detalle ?| array['compania_actual','modalidad_actual'] then
@@ -226,7 +233,7 @@ begin
     if nuevo.modalidad_actual is distinct from movil.modalidad_actual and
        coalesce(nuevo.modalidad_actual,'') not in ('PRE','POS') then raise exception 'PRE / POS inválido'; end if;
     if nuevo.tipo_sim is distinct from movil.tipo_sim and
-       (coalesce(nuevo.tipo_sim,'') not in ('','ESIM','SIMCARD') or (es_fwa and nuevo.tipo_sim is distinct from 'SIMCARD'))
+       (coalesce(nuevo.tipo_sim,'') not in ('ESIM','SIMCARD') or (es_fwa and nuevo.tipo_sim is distinct from 'SIMCARD'))
        then raise exception 'Tipo de SIM inválido'; end if;
     if cambia or nuevo.compania_actual is distinct from movil.compania_actual then
       select * into anterior from public.productos where id = contrato.producto_id for share;
@@ -237,6 +244,9 @@ begin
           (case when tipo = 'PORTA' then 'PORTABILIDAD' else 'LINEA NUEVA' end)
           or correccion_privada.fwa(elegido.producto,elegido.plan) <> es_fwa then
           raise exception 'Producto incompatible con el servicio contratado';
+        end if;
+        if not es_fwa and upper(elegido.plan) !~ '(^|[^0-9])(2|4|7|10|30|50)[[:space:]]*(GB|GIGAS?|G)\M' then
+          raise exception 'Plan fuera de las opciones de alta';
         end if;
         segmento := upper(btrim(coalesce(anterior.negocio,'')));
         if segmento not in ('MASIVO','PYME') then raise exception 'No se pudo determinar el segmento contratado'; end if;
@@ -254,7 +264,7 @@ begin
     end if;
     cambia_modem := nuevo.forma_pago_modem is distinct from movil.forma_pago_modem or nuevo.cuotas_modem is distinct from movil.cuotas_modem;
     if cambia_modem and not es_fwa then raise exception 'Módem exclusivo de FWA'; end if;
-    if es_fwa and (cambia or cambia_modem) then
+    if es_fwa and cambia_modem then
       select coalesce(max_cuotas_factura,24) into maximo from public.catalogo_modems_fwa
         where activo order by orden,id limit 1 for share;
       if not found or nuevo.tipo_sim is distinct from 'SIMCARD' or coalesce(nuevo.cuotas_modem,0) not between 1 and
@@ -263,11 +273,18 @@ begin
     end if;
   end if;
 
+  if solicitud is not null and item->>'grupo'='producto' then
+    -- Las solicitudes anteriores al selector sólo guardaban el nombre del plan.
+    if item->>'actual' is null or (item->>'actual' is distinct from contrato.plan_snapshot and
+       item->>'actual' is distinct from concat_ws(' · ',contrato.producto_id,nullif(contrato.plan_snapshot,''),
+         case when tipo='PORTA' then nullif(movil.compania_actual,'') end)) then
+      raise sqlstate 'PT409' using message='El plan de la solicitud ya cambió';
+    end if;
+  end if;
   if cambia then
     cantidad := correccion_privada.aplicar(venta,solicitud,actor,nombre_actor,motivo_actor,'operacion_productos',contrato.id,
       jsonb_build_object('producto_id',elegido.id,'producto_snapshot',elegido.producto,'origen_snapshot',elegido.origen,
-        'plan_snapshot',elegido.plan,'precio_lista_snapshot',elegido.precio_lista,'descuento_snapshot',elegido.descuento_normal,
-        'precio_cliente_snapshot',elegido.precio_cliente,'beneficios_snapshot',elegido.beneficios),null);
+        'plan_snapshot',elegido.plan),null);
   end if;
   cantidad := cantidad + correccion_privada.aplicar(venta,solicitud,actor,nombre_actor,motivo_actor,
     case when tipo='BAF' then 'operacion_producto_baf' else 'operacion_producto_movil' end,
@@ -321,7 +338,12 @@ begin
   campo := partes[cardinality(partes)];
   cambio := jsonb_build_object(campo,valor);
   esperado := jsonb_build_object(campo,s.valor_actual);
-  if cardinality(partes)=2 and partes[1] in ('cliente','domicilio','operacion') then
+  if cardinality(partes)=3 and partes[1]='producto' and campo='plan_snapshot' then
+    if valor is null or valor !~ '^[0-9]+ · .+' then raise exception 'Seleccioná un plan del catálogo'; end if;
+    return jsonb_build_object('productos',jsonb_build_array(jsonb_build_object(
+      'id',partes[2]::bigint,'grupo','producto','actual',s.valor_actual,
+      'producto_id',split_part(valor,' · ',1)::bigint,'seleccion',valor)));
+  elsif cardinality(partes)=2 and partes[1] in ('cliente','domicilio','operacion') then
     return jsonb_build_object(partes[1],cambio,'esperados',jsonb_build_object(partes[1],esperado));
   elsif cardinality(partes)=3 and (partes[1]='baf' or (partes[1]='movil' and
     campo in ('numero_linea','nim','compania_actual','modalidad_actual','tipo_sim'))) then
@@ -416,7 +438,7 @@ begin
     if solicitud is null and (cambios#>>'{esperados,domicilio,id}')::bigint is distinct from op.domicilio_id then
       raise sqlstate 'PT409' using message='Cambió el domicilio'; end if;
     -- Las FK de operaciones son independientes. Verificar también el vínculo entre ambas.
-    perform 1 from public.domicilios where id=op.domicilio_id and cliente_id=op.cliente_id for update;
+    perform 1 from public.domicilios where id=op.domicilio_id and (op.cliente_id is null or cliente_id=op.cliente_id) for update;
     if not found then raise sqlstate 'PT409' using message='El domicilio no corresponde al cliente de la venta'; end if;
     cantidad := cantidad + correccion_privada.aplicar(venta,solicitud,actor_id,nombre_actor,motivo_actor,
       'domicilios',op.domicilio_id,cambios->'domicilio',cambios#>'{esperados,domicilio}');

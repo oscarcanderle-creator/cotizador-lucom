@@ -34,6 +34,10 @@ export function segmentoContratado(producto?: { negocio: string | null } | null)
   return ['MASIVO', 'PYME'].includes(segmento) ? segmento : null
 }
 
+export function planDisponible(plan: Plan | null | undefined, porta: boolean) {
+  return Boolean(plan?.activo && (porta ? plan.disponible_porta && !plan.solo_linea_nueva : plan.disponible_linea_nueva))
+}
+
 export function validarPlan(contrato: Contrato, esFwa: boolean, segmento: string | null,
   elegido: Producto, plan?: Plan | null) {
   const porta = normalizar(contrato.tipo_producto) === 'PORTA'
@@ -49,7 +53,35 @@ export function validarPlan(contrato: Contrato, esFwa: boolean, segmento: string
     return 'El producto no tiene una vinculación válida con el catálogo de planes.'
   if (normalizar(elegido.negocio) !== segmento)
     return `El plan es incompatible con el segmento contratado (${segmento}).`
-  if (!plan.activo || !(porta ? plan.disponible_porta && !plan.solo_linea_nueva : plan.disponible_linea_nueva))
+  if (!planDisponible(plan, porta))
     return 'El plan no está habilitado para este servicio.'
   return null
+}
+
+// Ambas rutas leen también referencias inactivas para determinar el segmento original.
+export async function catalogoCorreccion(admin: any, productos: Contrato[], movil: any[]) {
+    const catalogo = await admin.from('productos').select('id,producto,origen,plan,negocio,catalogo_plan_id')
+      .eq('activo',true).order('orden')
+    if (catalogo.error) throw catalogo.error
+    // El contrato puede apuntar a una referencia técnica o inactiva.
+    const moviles = productos.filter((p: any) => ['PORTA','LINEA_NUEVA','FWA'].includes(normalizar(p.tipo_producto)))
+    const referencias = moviles.map((p: any) => p.producto_id).filter(Boolean)
+    const [originales, planes] = await Promise.all([
+      referencias.length ? admin.from('productos').select('id,negocio,origen').in('id', referencias) : { data: [], error: null },
+      moviles.length ? admin.from('catalogo_planes_porta').select(columnasPlan) : { data: [], error: null },
+    ])
+    if (originales.error) throw originales.error
+    if (planes.error) throw planes.error
+    const porPlan = new Map<number, any>(planes.data.map((p: any) => [Number(p.id), p]))
+    const opciones = moviles.map((contrato: any) => {
+      const original = originales.data.find((p: any) => Number(p.id) === Number(contrato.producto_id))
+      const segmento = segmentoContratado(original)
+      const detalle = movil.find((d: any) => Number(d.producto_operacion_id) === Number(contrato.id))
+      const ids = catalogo.data.filter((p: any) =>
+        !validarPlan(contrato, detalle?.es_fwa === true, segmento, p, porPlan.get(Number(p.catalogo_plan_id)))
+      ).map((p: any) => Number(p.id))
+      return [contrato.id, { segmento, origen: String(contrato.origen_snapshot ?? '').trim() || original?.origen, ids }]
+    })
+
+    return {catalogo: catalogo.data ?? [], opciones: Object.fromEntries(opciones)}
 }

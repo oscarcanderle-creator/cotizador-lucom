@@ -1,6 +1,6 @@
 # Correcciones de venta con integridad transaccional
 
-Rama `feature/correccion-campos-movil`, base `1521329`. Candidata para revisión.
+Rama `feature/correccion-campos-movil`, base `8dac130`. Candidata para revisión.
 Las pruebas usan datos sintéticos. La migración no se ha aplicado a Supabase.
 
 ## Cambios propuestos
@@ -35,14 +35,16 @@ el COMMIT puede impedir que el navegador reciba el resultado.
   final para nuevas solicitudes se mantiene en la ruta de creación.
 - Se deriva el campo de la solicitud almacenada y se exige PENDIENTE.
   Una resolución contrasta el valor actual con el registrado en la solicitud.
-  Rechazar sólo cierra la solicitud. La ruta alternativa continúa sin permitir
-  un cambio de producto. Un conflicto requiere revisar la solicitud.
+  Rechazar sólo cierra la solicitud. El selector de plan utiliza las mismas
+  opciones de catálogo de la edición directa. La RPC verifica la referencia
+  y la compañía seleccionadas bajo bloqueo y conserva el tipo y el segmento.
 - Las escrituras usan listas de campos y SQL estático. Se leen las filas
   bloqueadas y los valores devueltos por UPDATE RETURNING para auditar
-  diferencias por campo. Se preservan campos omitidos. Los datos económicos
-  proceden del catálogo bloqueado, tras comparar la oferta seleccionada.
+  diferencias por campo. Se preservan campos omitidos. Se conservan
+  precio_lista_snapshot, descuento_snapshot, precio_cliente_snapshot y
+  beneficios_snapshot incluso si el catálogo cambia durante la edición.
   La RPC aplica las reglas de tipo, segmento, origen, disponibilidad, SIM
-  y módem. No se recalculan importes al corregir sólo PRE/POS.
+  y módem. Guardar no requiere generar una propuesta.
 - El bloqueo asesor VENTA por operación coincide con el de la gestión habitual.
   Los bloqueos de fila y la comparación de valores anteriores protegen también
   a clientes compartidos entre varias ventas. Se comprueba el vencimiento al
@@ -55,6 +57,22 @@ el COMMIT puede impedir que el navegador reciba el resultado.
   en memoria. Tras recargar, se debe consultar el estado antes de editar de nuevo.
   No se incluye purga automática. Definir retención antes de eliminar recibos.
 
+## Selección y verificación de datos
+
+Las opciones de documento, SIM, compañía, modalidad y plan se comparten en
+`lib/camposMovil.ts`. El alta conserva su selección de segmento. Las correcciones
+usan el segmento del producto previo aunque esté inactivo. La API filtra por
+naturaleza y disponibilidad antes de agrupar los GB por compañía. El plan de
+origen se conserva si el segmento es desconocido. Los bloques sin datos quedan
+fuera de la edición. Al releer se verifican el identificador, plan, producto y
+origen seleccionados, además de los campos modificados.
+
+La resolución de una solicitud de plan requiere una selección explícita del
+catálogo. El valor sugerido identifica la referencia, plan y origen. Un cambio
+de donante asociado se audita en la misma transacción. Los historiales de
+cliente y domicilio se escriben por cada operación vinculada, incluidas las
+finalizadas. Ver [compatibilidad y SHA-256](compatibilidad-correcciones-pgl.md).
+
 ## Reproducción
 
 Usar Node con soporte para TypeScript nativo y el lockfile del proyecto.
@@ -65,7 +83,7 @@ habituales de Linux o macOS. En Linux se probaron autodetección y ruta explíci
 ```bash
 npm ci
 npx playwright install chromium
-node --test scripts/campos-movil.test.mjs scripts/correcciones-transaccion.test.mjs scripts/editor-datos-venta.test.mjs
+node --test scripts/campos-movil.test.mjs scripts/correcciones-transaccion.test.mjs scripts/editor-datos-venta.test.mjs scripts/correcciones-compatibilidad.test.mjs
 npm run test:vocalcom
 npx tsc --noEmit
 npm run build
@@ -96,11 +114,11 @@ cliente compartido, doble resolución y Venta Validada concurrente.
 
 ## Resultados y límites
 
-- 13 pruebas móviles y 1 de Chromium, 16 transaccionales y 4 escenarios
-  concurrentes agrupados en una prueba de PostgreSQL 17. El contador de Node
-  incluye también la prueba contenedora de concurrencia.
-- 11 fallos inducidos con reversión completa, incluidos auditoría, cierre de
-  solicitud, recibo y BAF posterior a otro producto.
+- 77 pruebas aprobadas en la suite completa, incluidas concurrencia en
+  PostgreSQL 17, reversión de auditorías, privilegios heredados y Chromium.
+- La ruta de sincronización del Cotizador se ejecutó con sesión simulada y datos
+  corregidos en PGlite. Se comprobaron segmento, plan, donante y modalidad.
+  No se generó una propuesta ni se conectó una instancia real.
 - Vocalcom tuvo 8 aprobadas y 3 omitidas por falta de archivos CSV opcionales.
   TypeScript, build de 100 páginas y comprobación de espacios pasaron.
 

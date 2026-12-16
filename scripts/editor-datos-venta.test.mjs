@@ -71,6 +71,9 @@ test('El editor bloquea la gestión pendiente o rechazada y permite volver, guar
       const x = req.postDataJSON().productos[0]
       Object.assign(movil,x.detalle)
       producto.producto_id=x.producto_id
+      producto.plan_snapshot=x.oferta.plan
+      producto.producto_snapshot=x.oferta.producto
+      producto.origen_snapshot=x.oferta.origen
       ficha.opciones[1].origen='MOVISTAR'
     }
     return route.fulfill({json:{ok:true}})
@@ -82,9 +85,16 @@ test('El editor bloquea la gestión pendiente o rechazada y permite volver, guar
   const guardar = ()=>clic('Guardar corrección de datos')
   const abrir = ()=>page.getByRole('checkbox').check()
   await abrir()
+  await page.getByRole("combobox",{name:"Tipo de documento"}).waitFor()
+  const opciones=label=>page.getByRole("combobox",{name:label}).locator('option').evaluateAll(
+    opciones=>opciones.filter(o=>o.value).map(o=>o.value))
+  assert.deepEqual(await opciones('Tipo de documento'),['DNI','CUIT','LC','LE'])
+  assert.deepEqual(await opciones('Tipo SIM'),['ESIM','SIMCARD'])
+  assert.deepEqual(await opciones('Compañía actual'),['PERSONAL','MOVISTAR','TUENTI'])
+  assert.deepEqual(await opciones('PRE / POS'),['POS','PRE'])
   await page.getByLabel('Compañía actual').selectOption('MOVISTAR')
   await page.getByLabel('PRE / POS').selectOption('POS')
-  const selector = page.getByLabel('Producto / Plan contratado')
+  const selector = page.getByLabel('Plan contratado')
   await selector.selectOption({label:'7Gb'})
   assert.equal(await selector.inputValue(),'3')
   await validar()
