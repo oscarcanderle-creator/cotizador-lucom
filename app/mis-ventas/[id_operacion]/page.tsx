@@ -1,3 +1,4 @@
+import { lineaNueva } from '@/lib/camposMovil'
 import { notFound, redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
@@ -715,8 +716,8 @@ export default async function DetalleVentaPage({
                         ) : (
                           <>
                             <Campo label="NIM" value={detalle?.nim} />
-                            <Campo label="Compañía actual" value={detalle?.compania_actual} />
-                            <Campo label="PRE / POS" value={detalle?.prepago_pospago} />
+                            <Campo label="Compañía actual" value={producto.tipo_producto === 'LINEA_NUEVA' ? lineaNueva.compania_actual : detalle?.compania_actual} />
+                            <Campo label="PRE / POS" value={producto.tipo_producto === 'LINEA_NUEVA' ? lineaNueva.modalidad_actual : detalle?.modalidad_actual} />
                             <Campo label="Tipo SIM" value={detalle?.tipo_sim} />
                           </>
                         )}
@@ -1069,11 +1070,11 @@ export default async function DetalleVentaPage({
                 />
                 <Campo
                   label="Compañía actual"
-                  value={porta?.compania_actual}
+                  value={porta?.es_linea_nueva ? lineaNueva.compania_actual : porta?.compania_actual}
                 />
                 <Campo
                   label="PRE / POS"
-                  value={porta?.prepago_pospago}
+                  value={porta?.es_linea_nueva ? lineaNueva.modalidad_actual : porta?.prepago_pospago}
                 />
                 <Campo
                   label="Línea Nueva"

@@ -1,3 +1,4 @@
+import { liberarBloqueoVenta } from '@/lib/liberarBloqueoVenta'
 import { NextResponse } from 'next/server'
 
 import { createAdminClient } from '../../../../utils/supabase/admin'
@@ -189,6 +190,8 @@ export async function POST(request: Request) {
   // Si llega producto_operacion_id, la gestión se resuelve por producto y
   // NO por operaciones.tipo. El flujo legacy queda intacto más abajo.
   // ================================================================
+  // Guardar y liberar son dos RPC distintas. No repetir un guardado confirmado.
+  let bloqueoLiberado = false
   const productoOperacionId = Number(body.producto_operacion_id ?? 0)
 
   if (Number.isInteger(productoOperacionId) && productoOperacionId > 0) {
@@ -269,13 +272,7 @@ export async function POST(request: Request) {
     }
 
     const liberarBloqueoProducto = async () => {
-      const { error } = await supabase.rpc('liberar_bloqueo_gestion', {
-        p_tipo_recurso: 'VENTA',
-        p_recurso_clave: recursoClaveCanonicoProducto,
-        p_sesion_token: sesionTokenProducto,
-        p_motivo: 'GUARDADO',
-      })
-      if (error) console.error('La venta multiproducto se guardó pero no se pudo liberar el bloqueo:', error)
+      bloqueoLiberado = await liberarBloqueoVenta(supabase, recursoClaveCanonicoProducto, sesionTokenProducto, 'GUARDADO')
     }
 
     const rolActor = String(actorProducto.rol ?? '')
@@ -991,7 +988,7 @@ export async function POST(request: Request) {
 
     if (cantidadCambiosGestion === 0) {
       await liberarBloqueoProducto()
-      return NextResponse.json({ ok: true, cambios: 0, notificacion: 'NO_CAMBIOS' })
+      return NextResponse.json({ ok: true, bloqueoLiberado, cambios: 0, notificacion: 'NO_CAMBIOS' })
     }
 
     // El email de Venta se dispara exclusivamente por una transición real de estado
@@ -1002,7 +999,7 @@ export async function POST(request: Request) {
     if (!huboCambioEstado || !vendedorId || user.id === vendedorId) {
       await liberarBloqueoProducto()
       return NextResponse.json({
-        ok: true,
+        ok: true, bloqueoLiberado,
         cambios: cantidadCambiosGestion,
         notificacion: 'NO_REQUERIDA',
       })
@@ -1069,7 +1066,7 @@ export async function POST(request: Request) {
       console.error('Gestión guardada, pero no se pudo registrar la notificación:', notificacionError)
       await liberarBloqueoProducto()
       return NextResponse.json({
-        ok: true,
+        ok: true, bloqueoLiberado,
         cambios: cantidadCambiosGestion,
         notificacion: 'ERROR',
         aviso: 'La gestión se guardó, pero no se pudo registrar la notificación.',
@@ -1079,7 +1076,7 @@ export async function POST(request: Request) {
     if (errorDestinatario || !destinatario) {
       await liberarBloqueoProducto()
       return NextResponse.json({
-        ok: true,
+        ok: true, bloqueoLiberado,
         cambios: cantidadCambiosGestion,
         notificacion: 'ERROR',
         aviso: errorDestinatario || 'No hay destinatario para la notificación.',
@@ -1104,7 +1101,7 @@ export async function POST(request: Request) {
         liberarBloqueoProducto(),
       ])
       return NextResponse.json({
-        ok: true,
+        ok: true, bloqueoLiberado,
         cambios: cantidadCambiosGestion,
         notificacion: 'ENVIADA',
       })
@@ -1123,7 +1120,7 @@ export async function POST(request: Request) {
         liberarBloqueoProducto(),
       ])
       return NextResponse.json({
-        ok: true,
+        ok: true, bloqueoLiberado,
         cambios: cantidadCambiosGestion,
         notificacion: 'ERROR',
         aviso: 'La gestión se guardó, pero no se pudo enviar el email.',
@@ -1191,13 +1188,7 @@ export async function POST(request: Request) {
   }
 
   const liberarBloqueo = async () => {
-    const { error } = await supabase.rpc('liberar_bloqueo_gestion', {
-      p_tipo_recurso: 'VENTA',
-      p_recurso_clave: recursoClaveCanonico,
-      p_sesion_token: sesionToken,
-      p_motivo: 'GUARDADO',
-    })
-    if (error) console.error('La venta se guardó pero no se pudo liberar el bloqueo:', error)
+    bloqueoLiberado = await liberarBloqueoVenta(supabase, recursoClaveCanonico, sesionToken, 'GUARDADO')
   }
 
   const { data: actorProfilePermisos, error: actorProfilePermisosError } = await adminClient
@@ -1369,7 +1360,7 @@ export async function POST(request: Request) {
 
       await liberarBloqueo()
       return NextResponse.json({
-        ok: true,
+        ok: true, bloqueoLiberado,
         cambios: 0,
         notificacion: 'ERROR',
         aviso: 'La gestión se guardó, pero no se pudo generar la notificación.',
@@ -1541,7 +1532,7 @@ export async function POST(request: Request) {
 
       await liberarBloqueo()
       return NextResponse.json({
-        ok: true,
+        ok: true, bloqueoLiberado,
         cambios: 0,
         notificacion: 'ERROR',
         aviso: 'La gestión se guardó, pero no se pudo generar la notificación.',
@@ -1770,7 +1761,7 @@ export async function POST(request: Request) {
   if (cambios.length === 0) {
     await liberarBloqueo()
     return NextResponse.json({
-      ok: true,
+      ok: true, bloqueoLiberado,
       cambios: 0,
       notificacion: 'NO_CAMBIOS',
     })
@@ -1805,7 +1796,7 @@ export async function POST(request: Request) {
 
     await liberarBloqueo()
     return NextResponse.json({
-      ok: true,
+      ok: true, bloqueoLiberado,
       cambios: cambios.length,
       notificacion: 'ERROR',
       aviso: 'La gestión se guardó, pero no se pudo identificar al Vendedor.',
@@ -1894,7 +1885,7 @@ export async function POST(request: Request) {
 
     await liberarBloqueo()
     return NextResponse.json({
-      ok: true,
+      ok: true, bloqueoLiberado,
       cambios: cambios.length,
       notificacion: 'ERROR',
       aviso: 'La gestión se guardó, pero no se pudo registrar la notificación.',
@@ -1904,7 +1895,7 @@ export async function POST(request: Request) {
   if (errorDestinatario || !destinatario) {
     await liberarBloqueo()
     return NextResponse.json({
-      ok: true,
+      ok: true, bloqueoLiberado,
       cambios: cambios.length,
       notificacion: 'ERROR',
       aviso: errorDestinatario
@@ -1943,7 +1934,7 @@ export async function POST(request: Request) {
 
     await liberarBloqueo()
     return NextResponse.json({
-      ok: true,
+      ok: true, bloqueoLiberado,
       cambios: cambios.length,
       notificacion: 'ENVIADA',
     })
@@ -1970,7 +1961,7 @@ export async function POST(request: Request) {
 
     await liberarBloqueo()
     return NextResponse.json({
-      ok: true,
+      ok: true, bloqueoLiberado,
       cambios: cambios.length,
       notificacion: 'ERROR',
       aviso: 'La gestión se guardó, pero no se pudo enviar el email.',

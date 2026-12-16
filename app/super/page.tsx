@@ -1,3 +1,4 @@
+import { lineaNueva } from '@/lib/camposMovil'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../utils/supabase/server'
 import { createAdminClient } from '../../utils/supabase/admin'
@@ -633,7 +634,7 @@ export default async function SuperVentasPage({
   const companias = Array.from(
     new Set(
       (portaResultado.data ?? [])
-        .map((p: any) => String(p.compania_actual ?? '').trim())
+        .map((p: any) => p.es_linea_nueva ? lineaNueva.compania_actual : String(p.compania_actual ?? '').trim())
         .filter(Boolean)
     )
   ) as string[]
@@ -756,7 +757,7 @@ export default async function SuperVentasPage({
       case 'tipo_sim':
         return porta?.tipo_sim === 'ESIM' ? 'eSIM' : String(porta?.tipo_sim ?? '')
       case 'compania_actual':
-        return String(porta?.compania_actual ?? '')
+        return porta?.es_linea_nueva ? lineaNueva.compania_actual : String(porta?.compania_actual ?? '')
       case 'fecha_carga_stl':
         return fechaSoloDiaArgentina(gestionPorta?.fecha_carga_stl)
       case 'fecha_porta':
@@ -855,7 +856,7 @@ export default async function SuperVentasPage({
         case 'tipo': return tipoVisible(operacion)
         case 'responsable': return nombreResponsable(operacion)
         case 'numero_linea': return valoresMoviles((p) => p.detalle?.numero_linea)
-        case 'compania_actual': return valoresMoviles((p) => p.detalle?.compania_actual)
+        case 'compania_actual': return valoresMoviles((p) => (p.tipo_producto === 'LINEA_NUEVA' ? lineaNueva.compania_actual : p.detalle?.compania_actual))
         case 'tipo_sim': return valoresMoviles((p) => p.detalle?.tipo_sim === 'ESIM' ? 'eSIM' : p.detalle?.tipo_sim)
         case 'plan_acordado': return valoresMoviles((p) => p.plan_snapshot)
         case 'plan_cargado': return valoresMoviles((p) => p.gestion?.plan_cargado)
@@ -893,7 +894,7 @@ export default async function SuperVentasPage({
       case 'numero_linea':
         return operacion.tipo === 'PORTA' ? porta?.numero_linea || '-' : '-'
       case 'compania_actual':
-        return operacion.tipo === 'PORTA' ? porta?.compania_actual || '-' : '-'
+        return operacion.tipo === 'PORTA' ? (porta?.es_linea_nueva ? lineaNueva.compania_actual : porta?.compania_actual || '-') : '-'
       case 'tipo_sim':
         if (operacion.tipo !== 'PORTA') return '-'
         return porta?.tipo_sim === 'ESIM' ? 'eSIM' : porta?.tipo_sim || '-'
@@ -1039,7 +1040,7 @@ export default async function SuperVentasPage({
       productoVisible(operacion),
       estadoVisible(operacion),
       productoVisible(operacion),
-      ...(operacion.productos_nuevos ?? []).flatMap((p: any) => [p.tipo_producto, p.plan_snapshot, p.producto_snapshot, p.detalle?.nim, p.detalle?.numero_linea, p.detalle?.compania_actual]),
+      ...(operacion.productos_nuevos ?? []).flatMap((p: any) => [p.tipo_producto, p.plan_snapshot, p.producto_snapshot, p.detalle?.nim, p.detalle?.numero_linea, (p.tipo_producto === 'LINEA_NUEVA' ? lineaNueva.compania_actual : p.detalle?.compania_actual)]),
     ]
       .filter(Boolean)
       .join(' ')

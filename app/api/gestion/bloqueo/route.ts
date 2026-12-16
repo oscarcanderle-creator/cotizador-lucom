@@ -1,3 +1,4 @@
+import { liberarBloqueoVenta } from '@/lib/liberarBloqueoVenta'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '../../../../utils/supabase/admin'
 import { createClient } from '../../../../utils/supabase/server'
@@ -42,18 +43,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Parámetros de bloqueo inválidos.' }, { status: 400 })
   }
 
-  const funcion = accion === 'ADQUIRIR'
-    ? 'adquirir_bloqueo_gestion'
-    : accion === 'RENOVAR'
-      ? 'renovar_bloqueo_gestion'
-      : 'liberar_bloqueo_gestion'
+  if (accion === 'LIBERAR') {
+    const liberado = await liberarBloqueoVenta(supabase, recursoClave, sesionToken, String(body?.motivo ?? 'CANCELADO'))
+    return liberado
+      ? NextResponse.json({ liberado })
+      : NextResponse.json({ error: 'No se pudo confirmar la liberación. Volvé a intentarlo.' }, { status: 503 })
+  }
+
+  const funcion = accion === 'ADQUIRIR' ? 'adquirir_bloqueo_gestion' : 'renovar_bloqueo_gestion'
 
   const parametros: any = {
     p_tipo_recurso: tipoRecurso,
     p_recurso_clave: recursoClave,
     p_sesion_token: sesionToken,
   }
-  if (accion === 'LIBERAR') parametros.p_motivo = String(body?.motivo ?? 'CANCELADO')
 
   const { data, error } = await supabase.rpc(funcion, parametros)
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })

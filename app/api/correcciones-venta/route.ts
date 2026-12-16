@@ -1,3 +1,6 @@
+import { catalogoCorreccion } from '@/lib/validarEdicionMovil'
+import { esPlanFwa, opcionesPlanVenta, opcionesPorta, tiposDocumento, tiposSim } from '@/lib/camposMovil'
+import { enviarCorreccion } from '@/lib/rpcCorreccionVenta'
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "../../../utils/supabase/server"
 import { createAdminClient } from "../../../utils/supabase/admin"
@@ -93,6 +96,50 @@ async function tieneEstadoFinal(admin: any, operacionId: string) {
   return false
 }
 
+async function planesSolicitud(admin: any, operacionId: string, consultar = true) {
+    const { data: productosDetalle, error: productosDetalleError } = await admin
+      .from("operacion_productos")
+      .select(`
+        id, tipo_producto, orden, producto_id, producto_snapshot, origen_snapshot, plan_snapshot,
+        baf:operacion_producto_baf (
+          modalidad_plan, tv, cantidad_decos, horario_contacto
+        ),
+        movil:operacion_producto_movil (
+          producto_operacion_id, es_fwa, numero_linea, nim, compania_actual, modalidad_actual, tipo_sim
+        )
+      `)
+      .eq("operacion_id", operacionId)
+      .eq("activo", true)
+      .order("orden", { ascending: true })
+
+    if (productosDetalleError) throw productosDetalleError
+
+    const productos = productosDetalle ?? []
+    const planes = new Map<string,{actual:string; valores:string[]}>()
+    if (!consultar) return {productosDetalle:productos, planes}
+    const movil = productos.flatMap((p:any) => p.movil ?? [])
+    const {catalogo, opciones} = await catalogoCorreccion(admin, productos, movil)
+    for (const p of productos) {
+      const tipo = normalizar(p.tipo_producto)
+      if (!['BAF','PORTA','LINEA_NUEVA','FWA'].includes(tipo)) continue
+      const detalle = movil.find((m:any)=>m.producto_operacion_id===p.id)
+      if (tipo==='BAF' ? !(Array.isArray(p.baf) ? p.baf.length : p.baf) : !detalle) continue
+      const lista = tipo==='BAF' ? catalogo : catalogo.filter((c:any)=>opciones[p.id]?.ids.includes(Number(c.id)))
+      const origenes = tipo==='PORTA' ? opcionesPorta.compania_actual : ['']
+      const valores = origenes.flatMap(origen=>opcionesPlanVenta(lista,tipo,origen))
+        .filter(o=>o.value!==String(p.producto_id))
+        .map(o=>{
+          const c=lista.find((x:any)=>String(x.id)===o.value)
+          return [o.value,c.plan,c.origen].filter(Boolean).join(' · ')
+        })
+      planes.set(`producto.${p.id}.plan_snapshot`,{
+        actual:[p.producto_id,p.plan_snapshot,tipo==='PORTA' ? detalle.compania_actual : null].filter(Boolean).join(' · '),
+        valores
+      })
+    }
+    return {productosDetalle:productos, planes}
+}
+
 export async function GET(req: NextRequest) {
   try {
     const operacionId = String(req.nextUrl.searchParams.get("operacion_id") ?? "").trim()
@@ -138,33 +185,20 @@ export async function GET(req: NextRequest) {
 
     if (opDetalleError) throw opDetalleError
 
-    const { data: productosDetalle, error: productosDetalleError } = await ctx.admin
-      .from("operacion_productos")
-      .select(`
-        id, tipo_producto, orden, plan_snapshot,
-        baf:operacion_producto_baf (
-          modalidad_plan, tv, cantidad_decos, horario_contacto
-        ),
-        movil:operacion_producto_movil (
-          numero_linea, nim, compania_actual, modalidad_actual, tipo_sim
-        )
-      `)
-      .eq("operacion_id", operacionId)
-      .eq("activo", true)
-      .order("orden", { ascending: true })
-
-    if (productosDetalleError) throw productosDetalleError
-
-    const campos: Array<{ clave: string; etiqueta: string; valor_actual: string }> = []
-    const agregar = (clave: string, etiqueta: string, valor: unknown) => {
-      campos.push({ clave, etiqueta, valor_actual: valor == null ? "" : String(valor) })
+    const necesitaPlanes = puedeSolicitar || solicitudes?.some((s:any) =>
+      s.estado === "PENDIENTE" && s.campo_referido?.endsWith(".plan_snapshot"))
+    const { productosDetalle, planes } = await planesSolicitud(ctx.admin, operacionId, Boolean(necesitaPlanes))
+    const campos: Array<{ clave: string; etiqueta: string; valor_actual: string; opciones?: string[] }> = []
+    const agregar = (clave: string, etiqueta: string, valor: unknown, opciones?: string[]) => {
+      if ((clave.startsWith("cliente.") && !cliente) || (clave.startsWith("domicilio.") && !domicilio)) return
+      campos.push({ clave, etiqueta, opciones, valor_actual: valor == null ? "" : String(valor) })
     }
 
     const od: any = opDetalle
     const cliente: any = Array.isArray(od?.cliente) ? od.cliente[0] : od?.cliente
     const domicilio: any = Array.isArray(od?.domicilio) ? od.domicilio[0] : od?.domicilio
 
-    agregar("cliente.tipo_documento", "Cliente — Tipo de documento", cliente?.tipo_documento)
+    agregar("cliente.tipo_documento", "Cliente — Tipo de documento", cliente?.tipo_documento, tiposDocumento)
     agregar("cliente.dni", "Cliente — DNI", cliente?.dni)
     agregar("cliente.nombre", "Cliente — Nombre", cliente?.nombre)
     agregar("cliente.apellido", "Cliente — Apellido", cliente?.apellido)
@@ -190,23 +224,30 @@ export async function GET(req: NextRequest) {
         tipo === "BAF" ? `Internet #${nro}` :
         tipo === "PORTA" ? `Portabilidad #${nro}` : `Línea Nueva #${nro}`
 
-      agregar(`producto.${x.id}.plan_snapshot`, `${prefijo} — Plan`, x.plan_snapshot)
+      const clavePlan = `producto.${x.id}.plan_snapshot`
+      const plan = planes.get(clavePlan)
+      if (plan?.valores.length || (plan && pendiente))
+        agregar(clavePlan, `${prefijo} — Plan contratado${tipo==="PORTA" ? " y compañía" : ""}`, plan.actual, plan.valores)
 
       if (tipo === "BAF") {
         const b: any = Array.isArray(x.baf) ? x.baf[0] : x.baf
+        if (!b) continue
         agregar(`baf.${x.id}.modalidad_plan`, `${prefijo} — Modalidad`, b?.modalidad_plan)
         agregar(`baf.${x.id}.tv`, `${prefijo} — TV`, b?.tv)
         agregar(`baf.${x.id}.cantidad_decos`, `${prefijo} — Cantidad de decos`, b?.cantidad_decos)
         agregar(`baf.${x.id}.horario_contacto`, `${prefijo} — Horario de contacto`, b?.horario_contacto)
       }
 
-      if (tipo === "PORTA" || tipo === "LINEA_NUEVA") {
+      if (tipo === "PORTA" || tipo === "LINEA_NUEVA" || tipo === "FWA") {
         const m: any = Array.isArray(x.movil) ? x.movil[0] : x.movil
+        if (!m) continue
         agregar(`movil.${x.id}.numero_linea`, `${prefijo} — Número de línea`, m?.numero_linea)
         agregar(`movil.${x.id}.nim`, `${prefijo} — NIM`, m?.nim)
-        agregar(`movil.${x.id}.compania_actual`, `${prefijo} — Compañía actual`, m?.compania_actual)
-        agregar(`movil.${x.id}.modalidad_actual`, `${prefijo} — Modalidad actual`, m?.modalidad_actual)
-        agregar(`movil.${x.id}.tipo_sim`, `${prefijo} — Tipo SIM`, m?.tipo_sim)
+        if (tipo === "PORTA") {
+          agregar(`movil.${x.id}.compania_actual`, `${prefijo} — Compañía actual`, m?.compania_actual, opcionesPorta.compania_actual)
+          agregar(`movil.${x.id}.modalidad_actual`, `${prefijo} — PRE / POS`, m?.modalidad_actual, opcionesPorta.modalidad_actual)
+        }
+        agregar(`movil.${x.id}.tipo_sim`, `${prefijo} — Tipo SIM`, m?.tipo_sim, m?.es_fwa || tipo==="FWA" || esPlanFwa(x.producto_snapshot,x.plan_snapshot) ? ["SIMCARD"] : tiposSim)
       }
     }
 
@@ -241,99 +282,12 @@ export async function PATCH(req: NextRequest) {
     if (!operacionId || !solicitudId || !["RESOLVER", "RECHAZAR"].includes(accion))
       return NextResponse.json({ error: "Solicitud o acción inválida." }, { status: 400 })
 
-    const ctx: any = await contexto(req, operacionId)
-    if (ctx.error) return ctx.error
-    if (!ctx.esGestor) return NextResponse.json({ error: "No tenés permiso para resolver correcciones." }, { status: 403 })
-
-    const { data: solicitud, error: solError } = await ctx.admin.from("solicitudes_correccion_venta").select("*").eq("id", solicitudId).eq("operacion_id", operacionId).maybeSingle()
-    if (solError) throw solError
-    if (!solicitud) return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 })
-    if (solicitud.estado !== "PENDIENTE") return NextResponse.json({ error: "La solicitud ya fue procesada." }, { status: 409 })
-
-    const nombre = String(ctx.profile?.vendedor ?? "").trim() || String(ctx.profile?.nombre ?? "").trim() || ctx.user.email || "Usuario"
-    if (accion === "RECHAZAR") {
-      const { error } = await ctx.admin.from("solicitudes_correccion_venta").update({
-        estado: "RECHAZADA", resuelto_por: ctx.user.id, resuelto_por_nombre: nombre,
-        resolucion_observacion: motivo || null, resolved_at: new Date().toISOString(),
-      }).eq("id", solicitudId).eq("estado", "PENDIENTE")
-      if (error) throw error
-      return NextResponse.json({ ok: true })
-    }
-
-    const valorNuevo = String(body?.valor_nuevo ?? solicitud.valor_sugerido ?? "").trim()
-    if (!valorNuevo) return NextResponse.json({ error: "Falta el valor corregido." }, { status: 400 })
-
-    let campo = String(solicitud.campo_referido ?? "").trim()
-    const etiquetas: Record<string,string> = {
-      "Cliente — Tipo de documento":"cliente.tipo_documento", "Cliente — DNI":"cliente.dni",
-      "Cliente — Nombre":"cliente.nombre", "Cliente — Apellido":"cliente.apellido",
-      "Cliente — Fecha de nacimiento":"cliente.fecha_nacimiento", "Cliente — Correo electrónico":"cliente.email",
-      "Cliente — Teléfono":"cliente.telefono", "Cliente — Teléfono alternativo":"cliente.telefono_alternativo",
-      "Domicilio — Calle / número":"domicilio.calle_nro", "Domicilio — Piso":"domicilio.piso",
-      "Domicilio — Departamento":"domicilio.dpto", "Domicilio — Entre calles":"domicilio.entre_calles",
-      "Domicilio — Barrio":"domicilio.barrio", "Domicilio — Localidad":"domicilio.localidad",
-      "Domicilio — Coordenadas":"domicilio.coordenadas", "Domicilio — Datos adicionales":"domicilio.datos_extras",
-      "Operación — Origen del dato":"operacion.origen_dato",
-    }
-    campo = etiquetas[campo] || campo
-
-    const simples: Record<string,{tabla:string,columna:string}> = {
-      "cliente.tipo_documento":{tabla:"clientes",columna:"tipo_documento"}, "cliente.dni":{tabla:"clientes",columna:"dni"},
-      "cliente.nombre":{tabla:"clientes",columna:"nombre"}, "cliente.apellido":{tabla:"clientes",columna:"apellido"},
-      "cliente.fecha_nacimiento":{tabla:"clientes",columna:"fecha_nacimiento"}, "cliente.email":{tabla:"clientes",columna:"email"},
-      "cliente.telefono":{tabla:"clientes",columna:"telefono"}, "cliente.telefono_alternativo":{tabla:"clientes",columna:"telefono_alternativo"},
-      "domicilio.calle_nro":{tabla:"domicilios",columna:"calle_nro"}, "domicilio.piso":{tabla:"domicilios",columna:"piso"},
-      "domicilio.dpto":{tabla:"domicilios",columna:"dpto"}, "domicilio.entre_calles":{tabla:"domicilios",columna:"entre_calles"},
-      "domicilio.barrio":{tabla:"domicilios",columna:"barrio"}, "domicilio.localidad":{tabla:"domicilios",columna:"localidad"},
-      "domicilio.coordenadas":{tabla:"domicilios",columna:"coordenadas"}, "domicilio.datos_extras":{tabla:"domicilios",columna:"datos_extras"},
-      "operacion.origen_dato":{tabla:"operaciones",columna:"origen_dato"},
-    }
-
-    let tabla="", columna="", filtroColumna="", filtroValor:string|number=""
-    let productoId:number|null=null
-    if (simples[campo]) {
-      tabla=simples[campo].tabla; columna=simples[campo].columna
-      if (tabla === "operaciones") { filtroColumna="id_operacion"; filtroValor=operacionId }
-      else {
-        const { data: op, error: opError } = await ctx.admin.from("operaciones").select("cliente_id, domicilio_id").eq("id_operacion", operacionId).single()
-        if (opError) throw opError
-        filtroColumna="id"; filtroValor=tabla === "clientes" ? op.cliente_id : op.domicilio_id
-      }
-    } else {
-      const partes=campo.split(".")
-      if (partes.length !== 3) return NextResponse.json({ error:"El campo solicitado no es editable por este circuito." },{status:400})
-      const [grupo,idTxt,col]=partes; productoId=Number(idTxt)
-      const permitidos:Record<string,string[]>={baf:["modalidad_plan","tv","cantidad_decos","horario_contacto"],movil:["numero_linea","nim","compania_actual","modalidad_actual","tipo_sim"]}
-      if (!productoId || !permitidos[grupo]?.includes(col)) return NextResponse.json({ error:"Ese campo todavía no está habilitado para edición directa." },{status:400})
-      const { data: prod, error: prodError } = await ctx.admin.from("operacion_productos").select("id").eq("id",productoId).eq("operacion_id",operacionId).eq("activo",true).maybeSingle()
-      if (prodError) throw prodError
-      if (!prod) return NextResponse.json({ error:"El producto no pertenece a esta venta." },{status:403})
-      tabla=grupo === "baf" ? "operacion_producto_baf" : "operacion_producto_movil"; columna=col; filtroColumna="producto_operacion_id"; filtroValor=productoId
-    }
-
-    const { data: actual, error: actualError } = await ctx.admin.from(tabla).select(columna).eq(filtroColumna,filtroValor).maybeSingle()
-    if (actualError) throw actualError
-    if (!actual) return NextResponse.json({ error:"No se encontró el registro a corregir." },{status:404})
-    const valorAnterior=(actual as any)[columna]
-    if (String(valorAnterior ?? "") === valorNuevo) return NextResponse.json({ error:"El valor nuevo es igual al valor actual." },{status:409})
-
-    const { error: updateError } = await ctx.admin.from(tabla).update({[columna]:valorNuevo}).eq(filtroColumna,filtroValor)
-    if (updateError) throw updateError
-    const { error: histError } = await ctx.admin.from("historial_correcciones_venta").insert({
-      operacion_id:operacionId, producto_operacion_id:productoId, solicitud_id:solicitudId,
-      tabla_origen:tabla, campo:columna, valor_anterior:valorAnterior == null ? null : String(valorAnterior), valor_nuevo:valorNuevo,
-      modificado_por:ctx.user.id, modificado_por_nombre:nombre, motivo:motivo || solicitud.observacion || "Corrección solicitada por vendedor",
+    return await enviarCorreccion(await createClient(), 'resolver_correccion_venta', {
+      p_operacion_id: operacionId, p_clave: body.clave, p_solicitud_id: solicitudId,
+      p_datos: { accion, motivo, valor_nuevo: body.valor_nuevo ?? null },
     })
-    if (histError) { await ctx.admin.from(tabla).update({[columna]:valorAnterior}).eq(filtroColumna,filtroValor); throw histError }
-
-    const { error: resolverError } = await ctx.admin.from("solicitudes_correccion_venta").update({
-      estado:"RESUELTA", resuelto_por:ctx.user.id, resuelto_por_nombre:nombre,
-      resolucion_observacion:motivo || null, resolved_at:new Date().toISOString(),
-    }).eq("id",solicitudId).eq("estado","PENDIENTE")
-    if (resolverError) throw resolverError
-    return NextResponse.json({ok:true})
-  } catch(e:any) {
-    return NextResponse.json({error:e?.message || "No se pudo procesar la corrección."},{status:500})
+  } catch {
+    return NextResponse.json({ error: "No se pudo confirmar la resolución." }, { status: 500 })
   }
 }
 
@@ -373,6 +327,13 @@ export async function POST(req: NextRequest) {
     if (errorPendiente) throw errorPendiente
     if ((yaPendiente ?? []).length) {
       return NextResponse.json({ error: "Ya existe una solicitud pendiente para esta venta." }, { status: 409 })
+    }
+
+    if (campo.startsWith("producto.")) {
+      const {planes} = await planesSolicitud(ctx.admin, operacionId)
+      const plan = planes.get(campo)
+      if (!plan || plan.actual !== valorActual || !plan.valores.includes(valorSugerido))
+        return NextResponse.json({error:"El plan cambió o no es compatible. Actualizá la ficha."},{status:409})
     }
 
     const nombre = String(ctx.profile?.vendedor ?? "").trim() || String(ctx.profile?.nombre ?? "").trim() || ctx.user.email || "Vendedor"

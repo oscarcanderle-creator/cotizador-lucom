@@ -16,6 +16,96 @@ type Props = {
   basePath?: string
   listPath?: string
   autoAsignarGestion?: boolean
+  controlarSalida?: boolean
+}
+
+// Se mantiene sólo en este documento. Copiar la URL o duplicar la pestaña
+// no otorga control sobre el bloqueo adquirido por otra pestaña.
+let propia: { clave: string; token: string } | null = null
+
+export function VolverGestionVentas({ editando }: { editando: boolean }) {
+  const clase = 'text-sm font-medium text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-white'
+  return editando ? (
+    <button type="button" className={clase} onClick={() =>
+      window.alert('Antes de volver a Gestión de Ventas, debés guardar o cancelar la edición actual')
+    }>Volver a Gestión de Ventas</button>
+  ) : <a href="/gestion-ventas" className={clase}>Volver a Gestión de Ventas</a>
+}
+
+function abandonar(clave: string, token: string) {
+  if (propia?.token !== token || propia.clave !== clave) return
+  propia = null
+  const url = '/api/gestion/bloqueo'
+  const body = JSON.stringify({
+    accion: 'LIBERAR', tipo_recurso: 'VENTA', recurso_clave: clave,
+    sesion_token: token, motivo: 'CANCELADO',
+  })
+  try {
+    if (navigator.sendBeacon?.(url, new Blob([body], { type: 'application/json' }))) return
+  } catch {
+    // El navegador puede rechazar el envío durante la descarga.
+  }
+  void fetch(url, { method: 'POST', body, keepalive: true,
+    headers: { 'Content-Type': 'application/json' } }).catch(() => {
+    // Sin conexión queda el vencimiento de cinco minutos.
+  })
+}
+
+type SesionProps = {
+  token: string | null
+  recursoClave: string
+  idOperacion: string
+  liberacionPendiente: boolean
+  children: React.ReactNode
+}
+
+export function SesionGestionVenta({ token, recursoClave, idOperacion, liberacionPendiente, children }: SesionProps) {
+  const [confirmada, setConfirmada] = useState<string | null>(null)
+  useEffect(() => {
+    if (!token) {
+      setConfirmada(null)
+      return
+    }
+    const consulta = '/gestion-ventas/' + encodeURIComponent(idOperacion)
+    if (propia?.token !== token || propia.clave !== recursoClave) {
+      window.location.replace(consulta)
+      return
+    }
+    setConfirmada(token)
+    const avisar = (e: BeforeUnloadEvent) => {
+      if (propia?.token !== token) return
+      e.preventDefault()
+      e.returnValue = true
+    }
+    const salir = () => abandonar(recursoClave, token)
+    const cambioRuta = () => {
+      if (new URLSearchParams(location.search).get('lock') !== token) salir()
+    }
+    const restaurar = (e: PageTransitionEvent) => {
+      if (e.persisted) window.location.replace(consulta)
+    }
+    window.addEventListener('beforeunload', avisar)
+    window.addEventListener('pagehide', salir)
+    window.addEventListener('popstate', cambioRuta)
+    window.addEventListener('pageshow', restaurar)
+    return () => {
+      window.removeEventListener('beforeunload', avisar)
+      window.removeEventListener('pagehide', salir)
+      window.removeEventListener('popstate', cambioRuta)
+      window.removeEventListener('pageshow', restaurar)
+      // Next también desmonta efectos al refrescar la ficha tras una corrección.
+      // Liberar sólo si la navegación efectivamente abandonó la sesión.
+      window.setTimeout(cambioRuta, 0)
+    }
+  }, [token, recursoClave, idOperacion])
+
+  if (token && confirmada !== token) return <p role="status">Verificando sesión de gestión…</p>
+  return <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
+    {liberacionPendiente && <p role="alert" className="bg-amber-100 p-4 text-amber-950">
+      La gestión se guardó. No se pudo confirmar la liberación del bloqueo. Actualizá la ficha antes de volver a gestionar.
+    </p>}
+    {children}
+  </main>
 }
 
 export default function GestionBloqueoControls(props: Props) {
@@ -39,7 +129,10 @@ export default function GestionBloqueoControls(props: Props) {
   useEffect(() => {
     if (!props.editando || !props.sesionToken) return
 
+    let activo = true
+    let retorno: number | undefined
     const renovar = async () => {
+      if (!activo || (props.controlarSalida && propia?.token !== props.sesionToken)) return
       try {
         const response = await fetch('/api/gestion/bloqueo', {
           method: 'POST',
@@ -52,9 +145,10 @@ export default function GestionBloqueoControls(props: Props) {
           }),
         })
         const data = await response.json().catch(() => null)
+        if (!activo || (props.controlarSalida && propia?.token !== props.sesionToken)) return
         if (!response.ok || data?.renovado !== true) {
           setMensaje('El bloqueo de edición ya no pertenece a esta sesión. La pantalla volverá a modo consulta.')
-          window.setTimeout(volverConsulta, 1800)
+          retorno = window.setTimeout(volverConsulta, 1800)
         }
       } catch {
         // Una interrupción breve de red no libera inmediatamente el bloqueo.
@@ -63,8 +157,12 @@ export default function GestionBloqueoControls(props: Props) {
     }
 
     const timer = window.setInterval(renovar, 60_000)
-    return () => window.clearInterval(timer)
-  }, [props.editando, props.sesionToken, props.tipoRecurso, props.recursoClave, props.idOperacion])
+    return () => {
+      activo = false
+      window.clearInterval(timer)
+      window.clearTimeout(retorno)
+    }
+  }, [props.editando, props.sesionToken, props.tipoRecurso, props.recursoClave, props.idOperacion, props.controlarSalida])
 
   async function gestionar() {
     if (ocupado) return
@@ -102,10 +200,11 @@ export default function GestionBloqueoControls(props: Props) {
         return
       }
 
+      if (props.controlarSalida) propia = { clave: props.recursoClave, token }
       router.replace(
         `${basePath}/${encodeURIComponent(props.idOperacion)}?editar=1&lock=${encodeURIComponent(token)}#gestion`
       )
-      router.refresh()
+      if (!props.controlarSalida) router.refresh()
     } catch {
       setMensaje('No se pudo comunicar con el servidor para iniciar la gestión.')
     } finally {
@@ -115,7 +214,11 @@ export default function GestionBloqueoControls(props: Props) {
 
   async function cancelar() {
     if (!props.sesionToken || ocupado) return
-    if (!window.confirm('¿Cancelar la edición y liberar esta venta sin guardar los cambios?')) return
+    if (props.controlarSalida && propia?.token !== props.sesionToken) return
+    const aviso = props.controlarSalida
+      ? '¿Cancelar la gestión y liberar la venta? Se descartarán los cambios pendientes. Las correcciones ya guardadas se conservarán.'
+      : '¿Cancelar la edición y liberar esta venta sin guardar los cambios?'
+    if (!window.confirm(aviso)) return
 
     setOcupado(true)
     setMensaje(null)
@@ -139,6 +242,7 @@ export default function GestionBloqueoControls(props: Props) {
         return
       }
 
+      if (propia?.token === props.sesionToken) propia = null
       volverListado()
     } catch {
       setMensaje('No se pudo comunicar con el servidor para cancelar la edición.')
@@ -183,7 +287,7 @@ export default function GestionBloqueoControls(props: Props) {
         <div className="flex gap-2">
           {props.editando ? (
             <button type="button" onClick={cancelar} disabled={ocupado} className="rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700 disabled:opacity-50">
-              Cancelar edición
+              {props.controlarSalida ? 'Cancelar gestión' : 'Cancelar edición'}
             </button>
           ) : !props.bloqueado ? (
             <button type="button" onClick={gestionar} disabled={ocupado} className="rounded-lg bg-red-600 px-5 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50">

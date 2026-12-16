@@ -1,3 +1,5 @@
+import { catalogoCorreccion } from '@/lib/validarEdicionMovil'
+import { enviarCorreccion } from '@/lib/rpcCorreccionVenta'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '../../../../utils/supabase/admin'
 import { createClient } from '../../../../utils/supabase/server'
@@ -6,11 +8,6 @@ export const runtime = 'nodejs'
 
 const txt = (v: unknown) => String(v ?? '').trim()
 const norm = (v: unknown) => txt(v).toUpperCase()
-const nul = (v: unknown) => {
-  const s = txt(v)
-  return s === '' ? null : s
-}
-
 async function contexto(body: any) {
   const supabase = await createClient()
   const admin = createAdminClient()
@@ -43,7 +40,7 @@ async function contexto(body: any) {
 
   const { data: productos, error: pe } = await admin
     .from('operacion_productos')
-    .select('id,tipo_producto')
+    .select('id,tipo_producto,producto_id,origen_snapshot,producto_snapshot,plan_snapshot')
     .eq('operacion_id', operacionId)
     .eq('activo', true)
   if (pe) throw pe
@@ -75,24 +72,25 @@ export async function GET(request: Request) {
     if (c.error) return c.error
     const ids = c.productos.map((p: any) => Number(p.id))
 
-    const [cliente, domicilio, productos, baf, movil, catalogo] = await Promise.all([
-      c.admin.from('clientes').select('*').eq('id', c.operacion.cliente_id).single(),
-      c.admin.from('domicilios').select('*').eq('id', c.operacion.domicilio_id).single(),
+    const [cliente, domicilio, productos, baf, movil] = await Promise.all([
+      c.operacion.cliente_id == null ? {data:null} : c.admin.from('clientes').select('*').eq('id', c.operacion.cliente_id).maybeSingle(),
+      c.operacion.domicilio_id == null ? {data:null} : c.admin.from('domicilios').select('*').eq('id', c.operacion.domicilio_id).maybeSingle(),
       c.admin.from('operacion_productos').select('*').eq('operacion_id', body.operacion_id).eq('activo', true).order('orden'),
       ids.length ? c.admin.from('operacion_producto_baf').select('*').in('producto_operacion_id', ids) : Promise.resolve({ data: [], error: null }),
       ids.length ? c.admin.from('operacion_producto_movil').select('*').in('producto_operacion_id', ids) : Promise.resolve({ data: [], error: null }),
-      c.admin.from('productos').select('id,producto,origen,plan,precio_lista,descuento_normal,precio_cliente,beneficios').eq('activo', true).order('orden'),
     ])
-    for (const r of [cliente, domicilio, productos, baf, movil, catalogo])
+    for (const r of [cliente, domicilio, productos, baf, movil])
       if ((r as any).error) throw (r as any).error
 
+    const {catalogo, opciones} = await catalogoCorreccion(c.admin, productos.data ?? [], movil.data ?? [])
     return NextResponse.json({
+      opciones,
       cliente: cliente.data,
       domicilio: domicilio.data,
       productos: productos.data ?? [],
       baf: baf.data ?? [],
       movil: movil.data ?? [],
-      catalogo: catalogo.data ?? [],
+      catalogo,
     })
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || 'No se pudieron cargar los datos originales.' }, { status: 500 })
@@ -102,132 +100,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json()
-    const c: any = await contexto(body)
-    if (c.error) return c.error
-
-    const nombre = txt(c.profile.vendedor) || txt(c.profile.nombre) || c.user.email || 'Usuario'
-    let cantidad = 0
-
-    async function auditar(tabla: string, campo: string, anterior: any, nuevo: any, productoId: number | null) {
-      if (String(anterior ?? '') === String(nuevo ?? '')) return
-      const { error } = await c.admin.from('historial_correcciones_venta').insert({
-        operacion_id: body.operacion_id,
-        producto_operacion_id: productoId,
-        solicitud_id: null,
-        tabla_origen: tabla,
-        campo,
-        valor_anterior: anterior == null ? null : String(anterior),
-        valor_nuevo: nuevo == null ? null : String(nuevo),
-        modificado_por: c.user.id,
-        modificado_por_nombre: nombre,
-        motivo: ['ADMIN', 'SUPERVISOR'].includes(String(c.profile.rol))
-          ? `Corrección directa por ${c.profile.rol}`
-          : 'Corrección directa por Vendedor Gestor',
-      })
-      if (error) throw error
-      cantidad++
-    }
-
-    async function actualizar(tabla: string, idCol: string, id: any, permitidos: string[], nuevos: any, productoId: number | null) {
-      const { data: anterior, error } = await c.admin.from(tabla).select('*').eq(idCol, id).single()
-      if (error) throw error
-      const payload: Record<string, any> = {}
-      for (const campo of permitidos) {
-        if (!Object.prototype.hasOwnProperty.call(nuevos ?? {}, campo)) continue
-        let nv: any = (nuevos ?? {})[campo]
-        const av = (anterior as any)[campo]
-        if (typeof av === 'boolean') nv = nv === true || norm(nv) === 'SI' || norm(nv) === 'TRUE'
-        else if (typeof av === 'number' && txt(nv) !== '') nv = Number(nv)
-        else nv = nul(nv)
-        if (String(av ?? '') !== String(nv ?? '')) payload[campo] = nv
-      }
-      if (!Object.keys(payload).length) return
-      const { error: ue } = await c.admin.from(tabla).update(payload).eq(idCol, id)
-      if (ue) throw ue
-      for (const [campo, nv] of Object.entries(payload))
-        await auditar(tabla, campo, (anterior as any)[campo], nv, productoId)
-    }
-
-    await actualizar('clientes', 'id', c.operacion.cliente_id,
-      ['tipo_documento','dni','nombre','apellido','fecha_nacimiento','email','telefono','telefono_alternativo'],
-      body.cliente, null)
-
-    await actualizar('domicilios', 'id', c.operacion.domicilio_id,
-      ['calle_nro','piso','dpto','entre_calles','barrio','localidad','coordenadas','datos_extras'],
-      body.domicilio, null)
-
-    for (const x of body.productos ?? []) {
-      const pid = Number(x.id)
-      const original = c.productos.find((p: any) => Number(p.id) === pid)
-      if (!original) throw new Error('Uno de los productos no pertenece a esta venta.')
-
-      if (x.producto_id) {
-        const { data: cat, error: ce } = await c.admin
-          .from('productos')
-          .select('id,producto,origen,plan,precio_lista,descuento_normal,precio_cliente,beneficios')
-          .eq('id', Number(x.producto_id))
-          .eq('activo', true)
-          .single()
-        if (ce) throw ce
-
-        const { data: ant, error: ae } = await c.admin.from('operacion_productos').select('*').eq('id', pid).single()
-        if (ae) throw ae
-        const payload: Record<string, any> = {
-          producto_id: cat.id,
-          producto_snapshot: cat.producto,
-          origen_snapshot: cat.origen,
-          plan_snapshot: cat.plan,
-          precio_lista_snapshot: cat.precio_lista,
-          descuento_snapshot: cat.descuento_normal,
-          precio_cliente_snapshot: cat.precio_cliente,
-          beneficios_snapshot: cat.beneficios,
-          updated_by: c.user.id,
-        }
-        const { error: ue } = await c.admin.from('operacion_productos').update(payload).eq('id', pid)
-        if (ue) throw ue
-        for (const campo of ['producto_id','producto_snapshot','origen_snapshot','plan_snapshot','precio_lista_snapshot','descuento_snapshot','precio_cliente_snapshot','beneficios_snapshot'])
-          await auditar('operacion_productos', campo, (ant as any)[campo], payload[campo], pid)
-      }
-
-      const tipo = norm(original.tipo_producto)
-      if (tipo === 'BAF')
-        await actualizar('operacion_producto_baf', 'producto_operacion_id', pid,
-          ['modalidad_plan','tv','cantidad_decos','horario_contacto'], x.detalle, pid)
-
-      if (tipo === 'PORTA' || tipo === 'LINEA_NUEVA') {
-        const { data: productoSim, error: errorProductoSim } = await c.admin
-          .from('productos')
-          .select('producto,plan')
-          .eq('id', Number(x.producto_id || original.producto_id))
-          .single()
-        if (errorProductoSim) throw errorProductoSim
-
-        const textoPlan = norm(
-          `${productoSim?.producto ?? ''} ${productoSim?.plan ?? ''}`
-        )
-        const esFwa =
-          tipo === 'LINEA_NUEVA' &&
-          textoPlan.includes('FWA') &&
-          textoPlan.includes('5G') &&
-          /400\s*G/.test(textoPlan)
-
-        const tipoSim = esFwa ? 'SIMCARD' : norm(x.detalle?.tipo_sim)
-
-        if (tipoSim && !['SIMCARD', 'ESIM'].includes(tipoSim)) {
-          throw new Error('Tipo de SIM inválido. Debe ser SIMCARD o ESIM.')
-        }
-
-        if (x.detalle) {
-          x.detalle.tipo_sim = tipoSim || null
-        }
-
-        await actualizar('operacion_producto_movil', 'producto_operacion_id', pid,
-          ['numero_linea','nim','compania_actual','modalidad_actual','tipo_sim','linea_titular','forma_pago_modem','cuotas_modem'], x.detalle, pid)
-      }
-    }
-
-    return NextResponse.json({ ok: true, cambios: cantidad })
-  } catch (e: any) {
-    return NextResponse.json({ error: e?.message || 'No se pudieron guardar los datos originales.' }, { status: 500 })
+    const { operacion_id, sesion_token, clave, ...datos } = body
+    return await enviarCorreccion(await createClient(), 'corregir_datos_venta', {
+      p_operacion_id: txt(operacion_id), p_sesion_token: sesion_token, p_clave: clave, p_datos: datos,
+    })
+  } catch {
+    return NextResponse.json({ error: 'No se pudo confirmar la corrección.' }, { status: 500 })
   }
 }

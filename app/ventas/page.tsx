@@ -1,3 +1,5 @@
+import { planDisponible } from '@/lib/validarEdicionMovil'
+import { lineaNueva, opcionesPorta, tiposDocumento } from '@/lib/camposMovil'
 import { buscarClientePorDocumento } from './buscarCliente'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../utils/supabase/server'
@@ -24,7 +26,7 @@ export default async function VentasPage(){
    if(!['PORTABILIDAD','LINEA NUEVA'].includes(String(p.producto).trim().toUpperCase()))return true
    const plan=planesPorId.get(Number(p.catalogo_plan_id))
    if(!plan||!plan.activo||plan.negocio!==p.negocio)return false
-   return p.producto.trim().toUpperCase()==='PORTABILIDAD' ? Boolean(plan.disponible_porta)&&!plan.solo_linea_nueva : Boolean(plan.disponible_linea_nueva)
+   return planDisponible(plan,p.producto.trim().toUpperCase()==='PORTABILIDAD')
   })
  const nombreUsuario=profile.nombre?.trim()||user.email||'Usuario';const vendedor=profile.vendedor?.trim()||nombreUsuario
  async function guardarVenta(fd:FormData):Promise<{ok:boolean;mensaje:string;idOperacion?:string}>{'use server'
@@ -41,7 +43,7 @@ export default async function VentasPage(){
   }
   const tipoDoc=texto(fd,'tipo_documento'),dni=digitos(texto(fd,'dni')),nombre=texto(fd,'nombre'),apellido=texto(fd,'apellido'),telefono=texto(fd,'telefono'),telefonoAlternativo=texto(fd,'telefono_alternativo'),email=texto(fd,'email')
   const emailValido=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  if(!['DNI','CUIT','LC','LE'].includes(tipoDoc)||!dni)return{ok:false,mensaje:'Completá correctamente el documento.'};if(!nombre||!apellido||!/^[1-46-9]\d{9}$/.test(telefono))return{ok:false,mensaje:'Completá nombre, apellido y un teléfono válido de 10 dígitos que no comience con 0 ni 5.'};if(telefonoAlternativo&&!/^[1-46-9]\d{9}$/.test(telefonoAlternativo))return{ok:false,mensaje:'El contacto alternativo debe tener 10 dígitos y no comenzar con 0 ni 5.'};if(!emailValido)return{ok:false,mensaje:'Completá Correo Cliente con un email válido.'}
+  if(!tiposDocumento.includes(tipoDoc)||!dni)return{ok:false,mensaje:'Completá correctamente el documento.'};if(!nombre||!apellido||!/^[1-46-9]\d{9}$/.test(telefono))return{ok:false,mensaje:'Completá nombre, apellido y un teléfono válido de 10 dígitos que no comience con 0 ni 5.'};if(telefonoAlternativo&&!/^[1-46-9]\d{9}$/.test(telefonoAlternativo))return{ok:false,mensaje:'El contacto alternativo debe tener 10 dígitos y no comenzar con 0 ni 5.'};if(!emailValido)return{ok:false,mensaje:'Completá Correo Cliente con un email válido.'}
   const domicilio=texto(fd,'domicilio')
   const origenDato=texto(fd,'origen_dato')
  const obs=origenDato.toUpperCase()==='PSR' ? texto(fd,'obs') : ''
@@ -75,7 +77,7 @@ export default async function VentasPage(){
    }
    if(s.tipo==='PORTA'){
     if(!/^[1-46-9]\d{9}$/.test(s.nim))return{ok:false,mensaje:`El NIM de la Portabilidad ${i+1} debe tener 10 dígitos y no comenzar con 0 ni 5.`}
-    if(!s.compania||!s.modalidadActual)return{ok:false,mensaje:`Completá Compañía actual y PRE / POS de la Portabilidad ${i+1}.`}
+    if(!opcionesPorta.compania_actual.includes(s.compania)||!opcionesPorta.modalidad_actual.includes(s.modalidadActual))return{ok:false,mensaje:`Completá Compañía actual y PRE / POS de la Portabilidad ${i+1}.`}
    }
   }
   for(const [i,s] of existentes.entries()){
@@ -103,9 +105,7 @@ export default async function VentasPage(){
      const producto=mapaProductos.get(servicio.productoId)
      const plan=producto?mapaPlanes.get(Number(producto.catalogo_plan_id)):null
      const tipoEsperado=servicio.tipo==='PORTA'?'PORTABILIDAD':'LINEA NUEVA'
-     const habilitado=servicio.tipo==='PORTA'
-      ? Boolean(plan?.disponible_porta)&&!plan?.solo_linea_nueva
-      : Boolean(plan?.disponible_linea_nueva)
+     const habilitado=planDisponible(plan,servicio.tipo==='PORTA')
      if(!producto?.activo||producto.negocio!==negocioMovil||producto.producto!==tipoEsperado||
         !plan?.activo||plan.negocio!==negocioMovil||!habilitado||
         (servicio.tipo==='PORTA'&&producto.origen!==servicio.compania)){
@@ -196,7 +196,7 @@ export default async function VentasPage(){
       if(s.pagoModem==='EFECTIVO'&&Number(s.cuotasModem)!==1)throw new Error('El pago en efectivo del Módem FWA 5G debe registrarse en un solo pago.')
       if(s.pagoModem==='TARJETA'&&Number(s.cuotasModem)>60)throw new Error('La cantidad de cuotas con tarjeta no es válida.')
      }
-     const {error}=await admin.from('operacion_producto_movil').insert({producto_operacion_id:op.id,numero_linea:s.tipo==='PORTA'?s.nim:null,nim:s.tipo==='PORTA'?s.nim:null,compania_actual:s.tipo==='PORTA'?s.compania:null,modalidad_actual:s.tipo==='PORTA'?s.modalidadActual:null,tipo_sim:esFwa?'SIMCARD':s.sim||null,linea_titular:s.tipo==='PORTA'?s.lineaTitular:false,es_fwa:esFwa,forma_pago_modem:esFwa?s.pagoModem:null,cuotas_modem:esFwa?s.cuotasModem:null,precio_modem_snapshot:esFwa?precioModemActual:null});if(error)throw error;const {error:eg}=await admin.from('gestion_producto_movil').insert({producto_operacion_id:op.id,responsable_id:null});if(eg)throw eg
+     const {error}=await admin.from('operacion_producto_movil').insert({producto_operacion_id:op.id,numero_linea:s.tipo==='PORTA'?s.nim:null,nim:s.tipo==='PORTA'?s.nim:null,compania_actual:s.tipo==='PORTA'?s.compania:lineaNueva.compania_actual,modalidad_actual:s.tipo==='PORTA'?s.modalidadActual:lineaNueva.modalidad_actual,tipo_sim:esFwa?'SIMCARD':s.sim||null,linea_titular:s.tipo==='PORTA'?s.lineaTitular:false,es_fwa:esFwa,forma_pago_modem:esFwa?s.pagoModem:null,cuotas_modem:esFwa?s.cuotasModem:null,precio_modem_snapshot:esFwa?precioModemActual:null});if(error)throw error;const {error:eg}=await admin.from('gestion_producto_movil').insert({producto_operacion_id:op.id,responsable_id:null});if(eg)throw eg
 
      productosMovilesCreados.push({
        indice:i,
