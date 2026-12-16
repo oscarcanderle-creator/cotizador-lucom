@@ -58,9 +58,24 @@ para verificar las funciones dentro de la transacción. No ejecutarlo fuera
 del contenedor BEGIN/ROLLBACK. No ejecutar la migración original con COMMIT
 hasta superar las pruebas y aprobar la coordinación con el frontend.
 
-## Pendiente
+## Pantallas
 
-Esta etapa no instala las pantallas ni modifica el Dashboard. Primero se
-valida el SQL contra la estructura real de Supabase; después se desarrolla
-ADMIN → Administrador de Estados → Auditoría y REPORTES → Gestión
-Cancelaciones con los componentes de PGL existentes.
+- ADMIN → Administrador de Estados → Estados de Auditoría: utiliza el maestro
+  común y las acciones autenticadas para crear, renombrar, ordenar y habilitar
+  estados. El código interno permanece inmutable.
+- REPORTES → Gestión Cancelaciones: disponible para los tres roles autorizados.
+  Filtros por fecha de cierre, estado, motivo de cierre exacto y búsqueda;
+  paginación y formulario por OT. Un estado ya establecido se muestra como
+  solo lectura. El acceso y guardado vuelven a verificarse en la RPC
+  autenticada, sin usar service_role.
+- Confirmar resultado exige aceptación explícita del usuario; después pueden
+  complementarse los textos. Se advierte al cerrar si hay cambios pendientes.
+
+La migración debe estar instalada para probar las pantallas. Validar primero
+TypeScript y las pruebas de contrato, después aplicar solo esta migración
+coordinada, no ejecutar un db push general con migraciones históricas
+pendientes.
+
+La integración de indicadores y resultados específicos de auditoría en el
+Dashboard queda para la siguiente etapa. Los indicadores existentes no se
+modifican.

@@ -73,6 +73,20 @@ export default async function ReportesPage() {
             </div>
           </Link>
 
+          {['ADMIN', 'SUPERVISOR', 'BBOO'].includes(profile.rol) && (
+            <Link
+              href="/reportes/gestion-cancelaciones"
+              className="rounded-xl border border-gray-200 bg-white p-5 transition hover:border-red-300 hover:bg-red-50 hover:shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:hover:border-red-500 dark:hover:bg-gray-700"
+            >
+              <div className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                Gestión Cancelaciones
+              </div>
+              <div className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                Auditoría de órdenes BAF canceladas informadas por WFM.
+              </div>
+            </Link>
+          )}
+
           {puedeDashboard && (
           <Link
             href="/reportes/dashboard"
