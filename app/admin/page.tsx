@@ -185,7 +185,7 @@ export default async function AdminPage() {
               Administrador de Estados
             </div>
             <div className="text-sm text-gray-500 dark:text-slate-400 mt-2">
-              Administrá los estados de BBOO, PORTA y BAF desde un único lugar.
+              Administrá los estados de BBOO, PORTA, BAF y Auditoría desde un único lugar.
             </div>
           </a>
 

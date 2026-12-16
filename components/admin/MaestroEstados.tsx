@@ -1,5 +1,5 @@
 type Estado = { id: number; codigo: string; nombre: string; orden: number | null; activo: boolean; notificar_bboo?: boolean }
-type Maestro = 'BBOO' | 'PORTA' | 'BAF'
+type Maestro = 'BBOO' | 'PORTA' | 'BAF' | 'AUDITORIA'
 const campo = 'w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100'
 const boton = 'rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700'
 export default function MaestroEstados({ tipo, descripcion, estados, crearEstado, actualizarEstado }: {
@@ -10,15 +10,16 @@ export default function MaestroEstados({ tipo, descripcion, estados, crearEstado
   actualizarEstado: (data: FormData) => Promise<void>
 }) {
   const activos = estados.filter(e => e.activo).length
+  const etiqueta = (t: Maestro) => t === 'AUDITORIA' ? 'de Auditoría' : t
   return (
     <div className="pgl-contenedor max-w-7xl mx-auto px-4 py-4 sm:px-6">
       <nav aria-label="Maestros de estados" className="mb-4 flex flex-wrap gap-2 border-b border-gray-200 pb-3 dark:border-slate-700">
-        {(['BBOO', 'PORTA', 'BAF'] as const).map(t => (
-          <a key={t} href={'/admin/estados-' + t.toLowerCase()} aria-current={t === tipo ? 'page' : undefined} className={t === tipo ? 'rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white' : 'rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200'}>Estados {t}</a>
+        {(['BBOO', 'PORTA', 'BAF', 'AUDITORIA'] as const).map(t => (
+          <a key={t} href={'/admin/estados-' + t.toLowerCase()} aria-current={t === tipo ? 'page' : undefined} className={t === tipo ? 'rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white' : 'rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200'}>Estados {etiqueta(t)}</a>
         ))}
       </nav>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">Estados {tipo}</h1><p className="mt-1 text-sm text-gray-500 dark:text-slate-400">{descripcion}</p></div>
+        <div><h1 className="text-2xl font-semibold text-gray-900 dark:text-slate-100">Estados {etiqueta(tipo)}</h1><p className="mt-1 text-sm text-gray-500 dark:text-slate-400">{descripcion}</p></div>
         <a href="/admin" className="text-sm text-gray-600 hover:underline dark:text-slate-300">Volver al administrador</a>
       </div>
       <div className="mb-4 grid grid-cols-3 gap-2">
@@ -27,7 +28,7 @@ export default function MaestroEstados({ tipo, descripcion, estados, crearEstado
         ))}
       </div>
       <form action={crearEstado} className="mb-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
-        <h2 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Nuevo estado {tipo}</h2>
+        <h2 className="mb-3 text-sm font-semibold text-gray-900 dark:text-white">Nuevo estado {etiqueta(tipo)}</h2>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_90px_auto] sm:items-end">
           <label className="text-xs text-gray-600 dark:text-slate-300">Código<input className={campo + ' mt-1'} name="codigo" required placeholder="CODIGO_ESTADO" /></label>
           <label className="text-xs text-gray-600 dark:text-slate-300">Nombre visible<input className={campo + ' mt-1'} name="nombre" required /></label>
