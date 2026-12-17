@@ -2633,7 +2633,7 @@ export default async function GestionVentasPage({
   medirEtapa('construccion_filtros_orden')
   if (process.env.NODE_ENV === 'development' || process.env.PGL_PERF_GESTION === '1') {
     console.info('[PGL PERF GestionVentas]', JSON.stringify({
-      fuente_busqueda: usarMotorSql ? 'rpc_v4' : 'legacy',
+      fuente_busqueda: usarMotorSql ? 'rpc_v8' : 'legacy',
       total_coincidencias: paginaSql?.total ?? null,
       opciones: { vendedores: vendedores.length, responsables: responsables.length, estados: estados.length, companias: companias.length, bboo: bbooAsignados.length },
       fuente_relaciones: (await relacionesRpcPendientes) ? 'rpc' : 'legacy',
