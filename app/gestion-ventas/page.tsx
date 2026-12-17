@@ -1,3 +1,4 @@
+import { perfGestion } from '@/lib/perfGestion'
 import { lineaNueva } from '@/lib/camposMovil'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../utils/supabase/server'
@@ -254,7 +255,8 @@ export default async function GestionVentasPage({
     perfAnterior = ahora
   }
 
-  const supabase = await createClient()
+  const perf = perfGestion('listado')
+  const supabase = await createClient(perf.fetch)
 
   const {
     data: { user },
@@ -293,7 +295,7 @@ export default async function GestionVentasPage({
    * datos PORTA/LN y demás información necesaria en el listado.
    */
 
-  const admin = createAdminClient()
+  const admin = createAdminClient(perf.fetch)
 
   const rolVista =
     profile.rol === 'BBOO'
@@ -310,7 +312,7 @@ export default async function GestionVentasPage({
     admin.from('estados_bboo').select('id, nombre').limit(1000),
   ])
 
-  const vistasPendientes = Promise.all([
+  const vistasPendientes = perf.tramo('vistas', Promise.all([
     admin
     .from('vistas_gestion_ventas')
     .select('campo, etiqueta, visible, orden, ancho')
@@ -325,7 +327,7 @@ export default async function GestionVentasPage({
     .eq('usuario_id', user.id)
     .order('nombre', { ascending: true })
 
-  ])
+  ]))
 
   const params = await searchParams
   const q = String(params?.q ?? '').trim().toLowerCase()
@@ -378,7 +380,7 @@ export default async function GestionVentasPage({
 
   const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
   const opcionesPendientes = usarMotorSql
-    ? Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor }))
+    ? perf.tramo('opciones', Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor })))
     : Promise.resolve(null)
   void opcionesPendientes.catch(() => {})
   const paginaSolicitada = Math.max(1, Math.min(1000000, Math.floor(Number(params?.pagina) || 1)))
@@ -426,7 +428,7 @@ export default async function GestionVentasPage({
     if (filtroNumericoInvalido) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v8', {
+      const { data, error } = await perf.tramo('busqueda_v8', admin.rpc('gestion_ventas_busqueda_v8', {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
@@ -437,7 +439,7 @@ export default async function GestionVentasPage({
         p_estado_bboo: filtroEstadoBboo,
         p_sds: filtroSds,
         p_orden_ultima_gestion: ordenUltimaGestion,
-      })
+      }))
       if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
       if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
       paginaSql = data
@@ -457,7 +459,7 @@ export default async function GestionVentasPage({
   `
 
 
-    const [ventasResultado, consultasResultado] = await Promise.all([
+    const [ventasResultado, consultasResultado] = await perf.tramo('filas_pagina', Promise.all([
       idsVentas.length ? admin.from('operaciones').select(columnasOperaciones).in('tipo', ['BAF', 'PORTA']).in('id_operacion', idsVentas) : Promise.resolve({ data: [], error: null }),
       idsConsultas.length ? admin.from('consultas').select(`
           id,
@@ -482,7 +484,7 @@ export default async function GestionVentasPage({
           operacion_id
         `)
         .in('id', idsConsultas) : Promise.resolve({ data: [], error: null }),
-    ])
+    ]))
     if (ventasResultado.error) throw new Error(ventasResultado.error.message)
     if (consultasResultado.error) throw new Error(consultasResultado.error.message)
     operacionesBase = ventasResultado.data ?? []
@@ -2645,6 +2647,7 @@ export default async function GestionVentasPage({
     }))
   }
 
+  perf.finalizar()
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader

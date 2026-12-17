@@ -1,3 +1,4 @@
+import { perfGestion } from '@/lib/perfGestion'
 import MovimientoBboo from '@/components/MovimientoBboo'
 import { ventaValidada, pinCerrado } from '@/lib/gestionMovil'
 import { lineaNueva } from '@/lib/camposMovil'
@@ -511,7 +512,8 @@ export default async function DetalleVentaPage({
   params: Params
   searchParams: SearchParams
 }) {
-  const supabase = await createClient()
+  const perf = perfGestion('ficha')
+  const supabase = await createClient(perf.fetch)
 
   const {
     data: { user },
@@ -541,7 +543,8 @@ export default async function DetalleVentaPage({
   // El acceso se valida con la sesión del usuario. Los datos relacionados se
   // leen con el cliente admin para evitar que las RLS de tablas hijas oculten
   // Cliente, Domicilio u operaciones_porta al Vendedor Gestor autorizado.
-  const admin = createAdminClient()
+  perf.hito('autorizacion')
+  const admin = createAdminClient(perf.fetch)
 
   const { id_operacion } = await params
   const id = decodeURIComponent(id_operacion)
@@ -724,6 +727,7 @@ export default async function DetalleVentaPage({
   const { data: planesPorta, error: planesPortaError } = planesPortaResult
   const { data: mediosDespacho, error: mediosDespachoError } = mediosDespachoResult
   const { data: usuariosBboo, error: usuariosBbooError } = usuariosBbooResult
+  perf.hito('operacion_catalogos_perfiles')
   const { data: perfilesVisualizacion, error: perfilesVisualizacionError } = perfilesVisualizacionResult
   if (perfilesVisualizacionError) {
     throw new Error(`No se pudieron cargar los perfiles asignados: ${perfilesVisualizacionError.message}`)
@@ -856,6 +860,7 @@ export default async function DetalleVentaPage({
 
   // Debe coincidir con la clave usada al adquirir, renovar y guardar.
   const recursoClave = productosMultiproducto?.length ? String(op.id_operacion) : claveLegacy
+  perf.hito('productos')
   const { data: bloqueoActual, error: bloqueoError } = await supabase.rpc(
     'obtener_bloqueo_gestion',
     {
@@ -890,6 +895,7 @@ export default async function DetalleVentaPage({
     usuarioBloqueo = perfilBloqueo?.nombre || perfilBloqueo?.vendedor || null
   }
 
+  perf.hito('bloqueo')
   const { data: gestionEntregaActual, error: gestionEntregaError } = await admin
     .from('gestiones_entrega')
     .select('id,codigo_gestion,estado_entrega_id,medio_despacho_chip_id,fecha_lista_entrega,fecha_primera_distribucion,updated_at')
@@ -1007,6 +1013,7 @@ export default async function DetalleVentaPage({
   }
 
   // ================================================================
+  perf.hito('logistica')
   // NUEVA ARQUITECTURA MULTIPRODUCTO
   // Si la operación posee operacion_productos, esta rama es la fuente de verdad.
   // Las ventas históricas continúan por el flujo legacy de más abajo.
@@ -1073,6 +1080,7 @@ export default async function DetalleVentaPage({
       historialProducto.filter(esCampoMedioHistorial).flatMap((h: any) => [h.valor_anterior, h.valor_nuevo])
         .map((v: unknown) => String(v ?? '').trim()).filter((v: string) => /^\d+$/.test(v))
     ))
+    perf.hito('detalles_gestiones_historial')
     const [perfilesHistorialResult, mediosHistorialResult] = await Promise.all([
       idsActoresHistorial.length
         ? admin.from('profiles').select('id,nombre,vendedor').in('id', idsActoresHistorial)
@@ -1115,6 +1123,7 @@ export default async function DetalleVentaPage({
       historialPorProducto.set(productoId, eventos)
     }
 
+    perf.hito('referencias_historial')
     const habilitaciones = new Map<number, any>()
     const productosMoviles = productos.filter((producto: any) =>
       ['PORTA', 'LINEA_NUEVA'].includes(String(producto.tipo_producto))
@@ -1153,6 +1162,7 @@ export default async function DetalleVentaPage({
       puedeCorregirCargaOriginal && puedeEditar &&
       (!esVendedorGestor || !cargaOriginalBloqueadaPorValidacion)
 
+    perf.hito('habilitaciones')
     const [transferenciasComerciales, transferenciasBboo, destinosBboo] = await Promise.all([
       admin.from('transferencias_gestion_producto').select('producto_operacion_id,responsable_anterior_id,responsable_nuevo_id').in('producto_operacion_id', productos.map((p: any) => p.id)).order('id'),
       admin.from('transferencias_bboo_producto').select('producto_operacion_id,bboo_anterior_id,bboo_nuevo_id').in('producto_operacion_id', productos.map((p: any) => p.id)).order('id'),
@@ -1182,6 +1192,7 @@ export default async function DetalleVentaPage({
       return r?.nombre || r?.vendedor || 'Usuario BBOO no disponible'
     }
 
+    perf.finalizar()
     return (
       <SesionGestionVenta
         token={puedeEditar ? sesionTokenSolicitado : null}
@@ -1973,6 +1984,7 @@ export default async function DetalleVentaPage({
     (responsable: any) => responsable.id === responsableActualId
   )
 
+  perf.finalizar()
   return (
     <SesionGestionVenta
       token={puedeEditar ? sesionTokenSolicitado : null}

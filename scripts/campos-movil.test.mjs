@@ -151,6 +151,7 @@ function entorno(tipo = 'PORTA', fwa = false) {
   }
   const dependencias = {
     'next/server': { NextResponse: Response }, '@/lib/camposMovil': campos,
+    '@/lib/perfGestion': cargar('lib/perfGestion.ts', {}),
     '@/lib/validarEdicionMovil': edicion, '@/lib/rpcCorreccionVenta': rpc,
   }
   for (const prefijo of ['../../../', '../../../../']) {
@@ -468,6 +469,7 @@ test('La API de solicitudes ofrece, valida y resuelve el plan elegido por refere
       }}
     }}
   const {GET,POST,PATCH}=cargar('app/api/correcciones-venta/route.ts',{
+    '@/lib/perfGestion': cargar('lib/perfGestion.ts', {}),
     'next/server':{NextResponse:Response},'@/lib/camposMovil':campos,'@/lib/validarEdicionMovil':edicion,
     '@/lib/rpcCorreccionVenta':rpc,'../../../utils/supabase/admin':{createAdminClient:()=>cliente},
     '../../../utils/supabase/server':{createClient:()=>cliente}

@@ -1,3 +1,4 @@
+import { perfGestion } from '@/lib/perfGestion'
 import { catalogoCorreccion } from '@/lib/validarEdicionMovil'
 import { esPlanFwa, opcionesPlanVenta, opcionesPorta, tiposDocumento, tiposSim } from '@/lib/camposMovil'
 import { enviarCorreccion } from '@/lib/rpcCorreccionVenta'
@@ -9,8 +10,8 @@ function normalizar(v: unknown) {
   return String(v ?? "").trim().toUpperCase()
 }
 
-async function contexto(req: NextRequest, operacionId: string) {
-  const supabase = await createClient()
+async function contexto(req: NextRequest, operacionId: string, fetchMedido?: typeof fetch) {
+  const supabase = await createClient(fetchMedido)
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) return { error: NextResponse.json({ error: "Sesión no válida." }, { status: 401 }) }
@@ -23,7 +24,7 @@ async function contexto(req: NextRequest, operacionId: string) {
 
   if (!profile?.activo) return { error: NextResponse.json({ error: "Usuario no habilitado." }, { status: 403 }) }
 
-  const admin = createAdminClient()
+  const admin = createAdminClient(fetchMedido)
   const { data: operacion } = await admin
     .from("operaciones")
     .select("id_operacion, usuario_id")
@@ -141,11 +142,20 @@ async function planesSolicitud(admin: any, operacionId: string, consultar = true
 }
 
 export async function GET(req: NextRequest) {
+  const perf = perfGestion('correcciones')
+  try {
+    return await consultar(req, perf.fetch)
+  } finally {
+    perf.finalizar()
+  }
+}
+
+async function consultar(req: NextRequest, fetchMedido?: typeof fetch) {
   try {
     const operacionId = String(req.nextUrl.searchParams.get("operacion_id") ?? "").trim()
     if (!operacionId) return NextResponse.json({ error: "Falta la operación." }, { status: 400 })
 
-    const ctx: any = await contexto(req, operacionId)
+    const ctx: any = await contexto(req, operacionId, fetchMedido)
     if (ctx.error) return ctx.error
 
     const { data: solicitudes, error } = await ctx.admin
