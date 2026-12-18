@@ -333,7 +333,16 @@ export default async function GestionVentasPage({
 
   ]))
 
-  const params = await searchParams
+  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
+  const usarV9 = usarMotorSql && process.env.PGL_GESTION_BUSQUEDA_V9 === '1'
+  const params = { ...(await searchParams) }
+  // Los enlaces y bandejas de V8 pueden incluir controles individuales ocultos en V9.
+  if (usarV9) {
+    delete params.dni
+    delete params.telefono
+    delete params.sds
+  }
+
   const q = String(params?.q ?? '').trim().toLowerCase()
   const filtroRegistro = String(params?.registro ?? '').trim().toUpperCase()
   const filtroTipo = String(params?.tipo ?? '').trim().toUpperCase()
@@ -381,9 +390,6 @@ export default async function GestionVentasPage({
     })
     .filter((filtro) => filtro.campo && filtro.condicion)
 
-
-  const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
-  const usarV9 = usarMotorSql && process.env.PGL_GESTION_BUSQUEDA_V9 === '1'
   // Los enlaces anteriores con q y sin selector siguen siendo búsquedas generales.
   const modalidadInvalida = usarV9 && (
     (params?.buscar_por !== undefined && !esCampoBusqueda(params.buscar_por)) ||
@@ -2738,43 +2744,45 @@ export default async function GestionVentasPage({
               valor={params?.q ?? ''}
             />
           ) : (
-            <div className="md:col-span-2 xl:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
-                Buscar
-              </label>
-              <input
-                type="text"
-                name="q"
-                defaultValue={params?.q ?? ''}
-                placeholder="ID, GE, cliente, domicilio, DNI, teléfono, NIM, línea, SDS, vendedor..."
-                className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
-              />
-            </div>
+            <>
+              <div className="md:col-span-2 xl:col-span-2">
+                <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
+                  Buscar
+                </label>
+                <input
+                  type="text"
+                  name="q"
+                  defaultValue={params?.q ?? ''}
+                  placeholder="ID, GE, cliente, domicilio, DNI, teléfono, NIM, línea, SDS, vendedor..."
+                  className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">DNI</label>
+                <input
+                  type="text"
+                  name="dni"
+                  inputMode="numeric"
+                  defaultValue={filtroDni}
+                  placeholder="Buscar DNI..."
+                  className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Teléfono</label>
+                <input
+                  type="text"
+                  name="telefono"
+                  inputMode="tel"
+                  defaultValue={filtroTelefono}
+                  placeholder="Buscar teléfono..."
+                  className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+                />
+              </div>
+            </>
           )}
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">DNI</label>
-            <input
-              type="text"
-              name="dni"
-              inputMode="numeric"
-              defaultValue={filtroDni}
-              placeholder="Buscar DNI..."
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">Teléfono</label>
-            <input
-              type="text"
-              name="telefono"
-              inputMode="tel"
-              defaultValue={filtroTelefono}
-              placeholder="Buscar teléfono..."
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
-            />
-          </div>
 
           {!esBboo && (
             <div>
@@ -2883,16 +2891,18 @@ export default async function GestionVentasPage({
             </select>
           </div>
 
-          <div className="flex flex-col justify-end">
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">SDS</label>
-            <input
-              type="text"
-              name="sds"
-              defaultValue={filtroSds}
-              placeholder="Buscar SDS..."
-              className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100"
-            />
-          </div>
+          {!usarV9 && (
+            <div className="flex flex-col justify-end">
+              <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">SDS</label>
+              <input
+                type="text"
+                name="sds"
+                defaultValue={filtroSds}
+                placeholder="Buscar SDS..."
+                className="h-10 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-gray-900 dark:text-slate-100"
+              />
+            </div>
+          )}
 
           {filtroEstado && <input type="hidden" name="estado" value={filtroEstado} />}
 

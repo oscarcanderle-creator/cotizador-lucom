@@ -10,7 +10,7 @@ type Props = {
   exacta: boolean
 }
 
-const control = 'w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100'
+const control = 'h-10 min-w-0 w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100'
 const etiqueta = 'mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400'
 
 function suscribir(actualizar: () => void) {
@@ -38,8 +38,8 @@ export default function BuscadorGestionVentas({ usuario, campoInicial, valor, ex
   const modo = eleccionModo ?? (campoInicial ? (exacta ? 'exacta' : 'contiene') : modoInicial(campo))
 
   return (
-    <div className="grid gap-3 md:col-span-2 md:grid-cols-4 xl:col-span-6">
-      <label>
+    <div className="col-span-full grid min-w-0 items-end gap-3 sm:grid-cols-2 lg:flex">
+      <label className="min-w-0 lg:w-60 lg:shrink-0">
         <span className={etiqueta}>Buscar por</span>
         <select className={control} name="buscar_por" value={campo} onChange={e => {
           const seleccionado = e.target.value
@@ -52,7 +52,7 @@ export default function BuscadorGestionVentas({ usuario, campoInicial, valor, ex
         </select>
       </label>
       {campo !== 'general' && (
-        <label>
+        <label className="min-w-0 lg:w-36 lg:shrink-0">
           <span className={etiqueta}>Coincidencia</span>
           <select className={control} name="coincidencia" value={modo} onChange={e => cambiarModo(e.target.value)}>
             <option value="exacta">Exacta</option>
@@ -60,9 +60,9 @@ export default function BuscadorGestionVentas({ usuario, campoInicial, valor, ex
           </select>
         </label>
       )}
-      <div className={campo === 'general' ? 'md:col-span-3' : 'md:col-span-2'}>
+      <div className="col-span-full min-w-0 lg:flex-1">
         <label className={etiqueta} htmlFor="gestion-busqueda">Valor de búsqueda</label>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
           <input id="gestion-busqueda" ref={entrada} type="search" name="q" defaultValue={valor}
             placeholder={camposBusqueda[campo]} className={control} />
           <button type="button" className="shrink-0 text-sm font-semibold text-red-600 dark:text-red-400"

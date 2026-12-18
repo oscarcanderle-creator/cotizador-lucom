@@ -196,3 +196,23 @@ test('3B: permisos, activación, enlaces anteriores y reversión sin doble RPC',
   await assert.rejects(error.pagina, /motor/)
   assert.equal(error.solicitudes(v8).length, 0)
 })
+
+test('V9 ignora filtros individuales heredados y V8 conserva sus controles y valores', async () => {
+  const anteriores = { dni: '11112222', telefono: '55556666', sds: 'SDS-anterior' }
+  const params = { ...anteriores, buscar_por: 'dni', q: '98765432', coincidencia: 'exacta' }
+  const dirigido = escenario({ v9: '1', params })
+  const paginaV9 = JSON.stringify(await dirigido.pagina)
+  const [args] = dirigido.solicitudes('gestion_ventas_busqueda_v9')
+  assert.deepEqual([args.p_campo, args.p_q, args.p_exacta], ['dni', '98765432', true])
+
+  const anterior = escenario({ v9: '0', params: anteriores })
+  const paginaV8 = JSON.stringify(await anterior.pagina)
+  const [argsV8] = anterior.solicitudes('gestion_ventas_busqueda_v8')
+  for (const [campo, valor] of Object.entries(anteriores)) {
+    assert.equal(args['p_' + campo], '')
+    assert.ok(!paginaV9.includes('"name":"' + campo + '"'))
+    assert.ok(!paginaV9.includes(valor))
+    assert.equal(argsV8['p_' + campo], valor)
+    assert.ok(paginaV8.includes('"name":"' + campo + '"'))
+  }
+})
