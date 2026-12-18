@@ -34,3 +34,44 @@ Ficha multiproducto. Tras el bloqueo principal se solapan las seis lecturas de d
 En pruebas sintéticas con bloqueo, historial y entrega con medio, contando Auth, BAF pasó de 28 a 24 y PORTA/LN de 29 a 25. Con referencias ausentes fueron 28 a 27 y 29 a 28. El árbol React serializado y el JSON del GET coincidieron frente a la base en los seis escenarios. No extrapolar esos totales a las fichas del iMac. Comparar total_ms y duraciones_ms de detalles_gestiones_historial, habilitaciones y transferencias. Los hitos acumulados de 2A incluyen ahora trabajo simultáneo. Revisar especialmente picos de concurrencia en ventas con varias líneas. Las lecturas HTTP independientes no garantizan una instantánea transaccional.
 
 Listado sin cambios funcionales. En app/gestion-ventas/page.tsx, relaciones devuelve productos activos (1010–1039) y sus IDs móviles son necesarios para habilitaciones. La RPC eSIM (942) solo necesita IDs de operaciones. El constructor PostgREST es diferido hasta el await (1492), posterior a habilitaciones (1407). La aplicación de eSIM requiere conocer las entregas físicas para no sobrescribirlas. La consulta final gestion_ventas_ultima_gestion_v1 (2227–2242), antes sin etiqueta, solo necesita la columna visible y los IDs de operaciones en lotes de 200. Puede evaluarse adelantar ambas lecturas tras disponer de los IDs, respetando los filtros y midiendo concurrencia. Confirmar la etiqueta en la próxima captura, pues “otra” no identifica retrospectivamente una URL. También se etiquetan tipos_consulta y estados_consulta.
+
+## Etapa 2C · Listado frente a 8580015
+
+Antes, tras validar el acceso, las filas y la configuración, el listado construía la RPC eSIM.
+El cliente PostgREST difería el envío hasta el `await` posterior a las entregas físicas.
+Última gestión comenzaba después de resolver las opciones globales.
+
+Ahora, con esos mismos requisitos cumplidos, se inicia la lectura de eSIM mediante
+`Promise.resolve` y la de última gestión mediante una función asíncrona. Ambas pueden
+solaparse con entregas, relaciones y catálogos. Se conserva la instrumentación de 2A.
+Cada consumidor espera su promesa en la posición original, con la misma prioridad de errores.
+La entrega física sigue prevaleciendo. Un fallo de otra lectura puede encontrar ya iniciadas
+RPC que antes no se habrían alcanzado. No se reintentan ni se duplican al esperarlas.
+
+Para N operaciones se mantiene una solicitud eSIM si N > 0. Con la columna visible se suman
+ceil(U / 200) para U identificadores únicos de última gestión. Sus lotes son secuenciales
+y se detienen ante el primer error. La búsqueda logística legacy con IDs nulos es independiente
+de la lectura por página y queda intacta.
+
+### Verificación local
+
+Ejecutar `node --test scripts/gestion-etapa2c.test.mjs`. El simulador consume consultas
+diferidas y retiene respuestas para comprobar dependencias sin depender de tiempos de reloj.
+Comparación adicional de la página contra 8580015 con las mismas entradas sintéticas,
+incluyendo autenticación y perfil en el conteo. Coincidieron el JSX serializado y las
+llamadas registradas, independientemente de su orden de inicio.
+
+| Caso | Antes | Después |
+| --- | ---: | ---: |
+| V8, cuatro operaciones con BAF, PORTA, Línea Nueva y multiproducto | 21 | 21 |
+| Misma página sin última gestión visible | 20 | 20 |
+| V8 sin filas | 14 | 14 |
+| Legacy con cuatro operaciones | 19 | 19 |
+| Legacy con 401 identificadores | 25 | 25 |
+
+En el escenario mixto se simularon 60 ms para relaciones, 40 ms para eSIM y 30 ms para
+última gestión. En siete ejecuciones por versión, tras una de calentamiento y alternando
+el orden, la mediana local hasta el retorno de la página pasó de 136 ms (135–146) a
+66 ms (65–67). Los 70 ms corresponden a esas demoras artificiales. El ahorro real depende
+de la latencia, las opciones pendientes y la contención. Para medirlo, comparar el registro
+de 2A en condiciones equivalentes, revisando inicios de las RPC, total_ms y solicitudes_supabase.

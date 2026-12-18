@@ -939,9 +939,44 @@ export default async function GestionVentasPage({
       .select('id, codigo, nombre')
   )
 
+  // El builder de PostgREST es diferido. Resolverlo aquí inicia la lectura una sola vez.
   const entregasEsimPendientes = idsOperaciones.length > 0
-    ? admin.rpc('operaciones_esim_entregadas', { p_operacion_ids: idsOperaciones })
+    ? Promise.resolve(admin.rpc('operaciones_esim_entregadas', { p_operacion_ids: idsOperaciones }))
     : Promise.resolve({ data: [], error: null })
+
+  async function cargarUltimaGestion() {
+    const ultimaGestionPorOperacion = new Map<string, string>()
+    if (!columnasVista.some((c: any) => c.campo === 'ultima_gestion')) return ultimaGestionPorOperacion
+
+    const ids = Array.from(new Set<string>(idsOperaciones.map(String)))
+    // Un solo lote en vuelo. Si falla, no solicitar los siguientes.
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await admin.rpc(
+        'gestion_ventas_ultima_gestion_v1',
+        { p_operacion_ids: ids.slice(i, i + 200) }
+      )
+
+      if (error) {
+        throw new Error(
+          `No se pudo consultar la última gestión: ${error.message}`
+        )
+      }
+
+      for (const fila of data ?? []) {
+        ultimaGestionPorOperacion.set(
+          String(fila.operacion_id),
+          fila.ultima_gestion
+        )
+      }
+    }
+    return ultimaGestionPorOperacion
+  }
+
+  const ultimaGestionPendiente = cargarUltimaGestion()
+  // Observar rechazos tempranos sin sustituir las promesas originales. Cada await
+  // conserva la prioridad de los errores respecto de relaciones, logística y opciones.
+  void entregasEsimPendientes.catch(() => {})
+  void ultimaGestionPendiente.catch(() => {})
 
   const entregasPendientes = idsOperaciones.length > 0
     ? consultarPorLotes(
@@ -2224,35 +2259,7 @@ export default async function GestionVentasPage({
     }).format(fecha)
   }
 
-  const ultimaGestionPorOperacion = new Map<string, string>()
-
-  if (columnasVista.some((c: any) => c.campo === 'ultima_gestion')) {
-    const ids = Array.from(
-      new Set<string>(
-        operaciones.map((o: any) => String(o.id_operacion))
-      )
-    )
-
-    for (let i = 0; i < ids.length; i += 200) {
-      const { data, error } = await admin.rpc(
-        'gestion_ventas_ultima_gestion_v1',
-        { p_operacion_ids: ids.slice(i, i + 200) }
-      )
-
-      if (error) {
-        throw new Error(
-          `No se pudo consultar la última gestión: ${error.message}`
-        )
-      }
-
-      for (const fila of data ?? []) {
-        ultimaGestionPorOperacion.set(
-          String(fila.operacion_id),
-          fila.ultima_gestion
-        )
-      }
-    }
-  }
+  const ultimaGestionPorOperacion = await ultimaGestionPendiente
 
   const valorColumna = (operacion: any, campo: string) => {
     if (campo === 'ultima_gestion') {
