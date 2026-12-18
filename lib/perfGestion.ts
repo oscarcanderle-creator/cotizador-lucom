@@ -1,7 +1,7 @@
 // Solo etiquetas conocidas. Nunca registrar URL, filtros, cabeceras ni respuestas.
 const recursos = new Set(`
   operaciones_esim_entregadas lote_despacho_gestiones evidencias_entrega clientes domicilios operaciones_baf operaciones_porta
-  user profiles operaciones consultas gestion_ventas_busqueda_v8 gestion_ventas_opciones_v1
+  user profiles operaciones consultas gestion_ventas_busqueda_v8 gestion_ventas_busqueda_v9 gestion_ventas_opciones_v1
   vistas_gestion_ventas bandejas_gestion_ventas gestion_ventas_relaciones_v1 gestion_ventas_ultima_gestion_v1 tipos_consulta estados_consulta
   operacion_productos operacion_producto_baf operacion_producto_movil operacion_contexto_comercial
   gestion_producto_baf gestion_producto_movil obtener_bloqueo_gestion

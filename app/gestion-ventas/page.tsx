@@ -1,3 +1,5 @@
+import BuscadorGestionVentas from '../../components/BuscadorGestionVentas'
+import { esCampoBusqueda, modoInicial } from '@/lib/busquedaGestion'
 import { perfGestion } from '@/lib/perfGestion'
 import { lineaNueva } from '@/lib/camposMovil'
 import { redirect } from 'next/navigation'
@@ -13,6 +15,8 @@ import MarcoGestionVentas from '../../components/MarcoGestionVentas'
 
 type SearchParams = Promise<{
   q?: string
+  buscar_por?: string
+  coincidencia?: string
   pagina?: string
   por_pagina?: string
 
@@ -379,6 +383,15 @@ export default async function GestionVentasPage({
 
 
   const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
+  const usarV9 = usarMotorSql && process.env.PGL_GESTION_BUSQUEDA_V9 === '1'
+  // Los enlaces anteriores con q y sin selector siguen siendo búsquedas generales.
+  const modalidadInvalida = usarV9 && (
+    (params?.buscar_por !== undefined && !esCampoBusqueda(params.buscar_por)) ||
+    (params?.coincidencia !== undefined && !['exacta', 'contiene'].includes(params.coincidencia))
+  )
+  const campo = usarV9 && esCampoBusqueda(params?.buscar_por) ? params.buscar_por : 'general'
+  const exacta = usarV9 && campo !== 'general' &&
+    (params?.coincidencia ?? modoInicial(campo)) === 'exacta'
   const opcionesPendientes = usarMotorSql
     ? perf.tramo('opciones', Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor })))
     : Promise.resolve(null)
@@ -425,10 +438,10 @@ export default async function GestionVentasPage({
   let consultasBase: any[] = []
   if (usarMotorSql) {
     const filtroNumericoInvalido = [filtroDni, filtroTelefono].some(v => v && !/[0-9]/.test(v))
-    if (filtroNumericoInvalido) {
+    if (filtroNumericoInvalido || modalidadInvalida) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await perf.tramo('busqueda_v8', admin.rpc('gestion_ventas_busqueda_v8', {
+      const parametrosBusqueda = {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
@@ -439,7 +452,12 @@ export default async function GestionVentasPage({
         p_estado_bboo: filtroEstadoBboo,
         p_sds: filtroSds,
         p_orden_ultima_gestion: ordenUltimaGestion,
-      }))
+      }
+      const { data, error } = usarV9
+        ? await perf.tramo('busqueda_v9', admin.rpc('gestion_ventas_busqueda_v9', {
+            ...parametrosBusqueda, p_campo: campo, p_exacta: exacta,
+          }))
+        : await perf.tramo('busqueda_v8', admin.rpc('gestion_ventas_busqueda_v8', parametrosBusqueda))
       if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
       if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
       paginaSql = data
@@ -2642,7 +2660,7 @@ export default async function GestionVentasPage({
   medirEtapa('construccion_filtros_orden')
   if (process.env.NODE_ENV === 'development' || process.env.PGL_PERF_GESTION === '1') {
     console.info('[PGL PERF GestionVentas]', JSON.stringify({
-      fuente_busqueda: usarMotorSql ? 'rpc_v8' : 'legacy',
+      fuente_busqueda: usarV9 ? 'rpc_v9' : usarMotorSql ? 'rpc_v8' : 'legacy',
       total_coincidencias: paginaSql?.total ?? null,
       opciones: { vendedores: vendedores.length, responsables: responsables.length, estados: estados.length, companias: companias.length, bboo: bbooAsignados.length },
       fuente_relaciones: (await relacionesRpcPendientes) ? 'rpc' : 'legacy',
@@ -2711,18 +2729,28 @@ export default async function GestionVentasPage({
               value={ordenUltimaGestion}
             />
           )}
-          <div className="md:col-span-2 xl:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
-              Buscar
-            </label>
-            <input
-              type="text"
-              name="q"
-              defaultValue={params?.q ?? ''}
-              placeholder="ID, GE, cliente, domicilio, DNI, teléfono, NIM, línea, SDS, vendedor..."
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+          {usarV9 ? (
+            <BuscadorGestionVentas
+              key={JSON.stringify([user.id, params?.buscar_por, exacta, params?.q])}
+              usuario={user.id}
+              campoInicial={params?.buscar_por || q ? campo : null}
+              exacta={exacta}
+              valor={params?.q ?? ''}
             />
-          </div>
+          ) : (
+            <div className="md:col-span-2 xl:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
+                Buscar
+              </label>
+              <input
+                type="text"
+                name="q"
+                defaultValue={params?.q ?? ''}
+                placeholder="ID, GE, cliente, domicilio, DNI, teléfono, NIM, línea, SDS, vendedor..."
+                className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+              />
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">DNI</label>
