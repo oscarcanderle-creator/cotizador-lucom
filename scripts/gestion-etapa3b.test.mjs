@@ -9,7 +9,7 @@ const hist = 'HIST-MOVIL-009539'
 const nativo = '20260401-120000-123-12345678'
 const baf = 'HIST-BAF-000123'
 
-async function preparar(db) {
+async function preparar(db, antesDeV9) {
   await db.exec(leer('./fixtures/gestion-v9.sql'))
   const base = migracion('03013210_gestion_ventas_filtros_estados')
   await db.exec(base.slice(base.indexOf('CREATE OR REPLACE FUNCTION public.gestion_ventas_avanzados_ids_v7'), base.lastIndexOf('COMMIT')))
@@ -21,6 +21,7 @@ async function preparar(db) {
     await db.exec(migracion(archivo))
   }
   const definicion = async () => (await db.query("select pg_get_functiondef(oid) as ddl from pg_proc where proname='gestion_ventas_busqueda_v8'")).rows[0].ddl
+  if (antesDeV9) await antesDeV9()
   const antes = await definicion()
   await db.exec(migracion('19100000_gestion_ventas_busqueda_v9'))
   assert.equal(await definicion(), antes)
@@ -169,4 +170,69 @@ test('V9 sobre las migraciones V5–V8 con PostgreSQL en memoria', async t => {
       await assert.rejects(db.query("select * from gestion_ventas_candidatos_v9('id','x',true,true,true)"), /permission denied/)
     }
   })
+})
+
+test('Etapa 3B: comprobaciones y protocolo de Nano en PGlite aislado', async t => {
+  const db = new PGlite()
+  t.after(() => db.close())
+  const sql = nombre => leer('../docs/sql/etapa3b/' + nombre + '.sql')
+  const previo = async () => (await db.exec(sql('01_preinstalacion')))[2].rows
+  let huella
+  await preparar(db, async () => {
+    const incompleto = await previo()
+    assert.ok(incompleto.some(r => r.objeto.startsWith('simple_completa') && r.estado === 'BLOQUEO'))
+    assert.ok(incompleto.some(r => r.estado === 'REVISAR' && r.detalle.includes('PUBLIC=t')))
+    // Completar solo las firmas y permisos que faltan en la base de prueba.
+    for (const nombre of ['movil_v1','movil_productos_v2','logistica_v1']) {
+      await db.exec(`create function gestion_ventas_${nombre}() returns table(operacion_id text)
+        language sql stable as $$select null::text where false$$`)
+    }
+    await db.exec(`create function gestion_ventas_base_v1() returns table(operacion_id text,servicios text,estado text,
+        vendedor text,responsable text,dni text,telefono text)
+        language sql stable as $$select '','','','','','','' where false$$;
+      create function gestion_ventas_estados_fuente_v1() returns table(operacion_id text,estado text)
+        language sql stable as $$select '','' where false$$;
+      create function gestion_ventas_simple_completa_v2(boolean,text,text,text,text,text,text,text,integer,integer)
+      returns jsonb language sql stable as $$select '{}'::jsonb$$;
+      revoke execute on all functions in schema public from public;
+      grant execute on all functions in schema public to service_role`)
+    const correcto = await previo()
+    assert.equal(correcto[0].estado, 'OK', JSON.stringify(correcto.filter(r => r.estado === 'BLOQUEO' || r.estado === 'REVISAR')))
+    assert.equal(correcto.filter(r => r.grupo === '02 ancla').length, 7)
+    huella = correcto.find(r => r.objeto === 'SHA256_V8').detalle
+    assert.match(huella, /^[0-9a-f]{64}$/)
+    const ddl = correcto.find(r => r.objeto === 'DDL_V8').detalle
+    const ancla = '-- RUTA 1: Sin filtros.'
+    for (const cambio of ['', ancla + '\n' + ancla]) {
+      await db.exec(ddl.replace(ancla, cambio))
+      const alterado = await previo()
+      assert.ok(alterado.some(r => r.grupo === '02 ancla' && r.estado === 'BLOQUEO'))
+      assert.notEqual(alterado.find(r => r.objeto === 'SHA256_V8').detalle, huella)
+    }
+    await db.exec(ddl)
+    await db.exec('alter table clientes rename column apellido to oculta')
+    assert.ok((await previo()).some(r => r.objeto === 'clientes.apellido' && r.estado === 'BLOQUEO'))
+    await db.exec('alter table clientes rename column oculta to apellido')
+    await db.exec('alter table clientes alter column apellido type integer using null::integer')
+    assert.ok((await previo()).some(r => r.objeto === 'clientes.apellido' && r.estado === 'REVISAR'))
+    await db.exec('alter table clientes alter column apellido type text')
+    await db.exec('revoke execute on function gestion_ventas_sds_v1() from service_role')
+    assert.ok((await previo()).some(r => r.objeto === 'sds_v1()' && r.estado === 'BLOQUEO'))
+    await db.exec('grant execute on function gestion_ventas_sds_v1() to service_role')
+  })
+  assert.equal((await previo()).filter(r => r.grupo === '06 colisión' && r.estado === 'BLOQUEO').length, 3)
+  const rendimiento = sql('02_rendimiento')
+  assert.equal(rendimiento.match(/EXPLAIN \(ANALYZE, BUFFERS, TIMING OFF, SUMMARY ON\)/g).length, 7)
+  for (let ronda = 1; ronda <= 3; ronda++) {
+    const planes = (await db.exec(rendimiento)).filter(r => r.rows.length)
+    assert.equal(planes.length, 7)
+    for (const plan of planes) assert.match(JSON.stringify(plan.rows), /Execution Time/)
+  }
+  const posterior = sql('03_postinstalacion')
+  const filas = (await db.exec(posterior.replace('PEGAR_SHA256_V8', huella))).flatMap(r => r.rows)
+  assert.equal(filas.length, 10)
+  for (const r of filas) assert.equal(r.estado, 'OK', JSON.stringify(r))
+  const bloqueA = posterior.split('-- Bloque B')[0]
+  assert.equal((await db.exec(bloqueA))[2].rows[0].estado, 'FALTA HUELLA PREVIA')
+  assert.equal((await db.exec(bloqueA.replace('PEGAR_SHA256_V8', '0'.repeat(64))))[2].rows[0].estado, 'BLOQUEO')
 })
