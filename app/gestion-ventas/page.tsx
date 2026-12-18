@@ -1,3 +1,6 @@
+import BuscadorGestionVentas from '../../components/BuscadorGestionVentas'
+import { esCampoBusqueda, modoInicial } from '@/lib/busquedaGestion'
+import { perfGestion } from '@/lib/perfGestion'
 import { lineaNueva } from '@/lib/camposMovil'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../utils/supabase/server'
@@ -12,6 +15,8 @@ import MarcoGestionVentas from '../../components/MarcoGestionVentas'
 
 type SearchParams = Promise<{
   q?: string
+  buscar_por?: string
+  coincidencia?: string
   pagina?: string
   por_pagina?: string
 
@@ -254,7 +259,8 @@ export default async function GestionVentasPage({
     perfAnterior = ahora
   }
 
-  const supabase = await createClient()
+  const perf = perfGestion('listado')
+  const supabase = await createClient(perf.fetch)
 
   const {
     data: { user },
@@ -293,7 +299,7 @@ export default async function GestionVentasPage({
    * datos PORTA/LN y demás información necesaria en el listado.
    */
 
-  const admin = createAdminClient()
+  const admin = createAdminClient(perf.fetch)
 
   const rolVista =
     profile.rol === 'BBOO'
@@ -310,7 +316,7 @@ export default async function GestionVentasPage({
     admin.from('estados_bboo').select('id, nombre').limit(1000),
   ])
 
-  const vistasPendientes = Promise.all([
+  const vistasPendientes = perf.tramo('vistas', Promise.all([
     admin
     .from('vistas_gestion_ventas')
     .select('campo, etiqueta, visible, orden, ancho')
@@ -325,7 +331,7 @@ export default async function GestionVentasPage({
     .eq('usuario_id', user.id)
     .order('nombre', { ascending: true })
 
-  ])
+  ]))
 
   const params = await searchParams
   const q = String(params?.q ?? '').trim().toLowerCase()
@@ -377,8 +383,17 @@ export default async function GestionVentasPage({
 
 
   const usarMotorSql = process.env.PGL_GESTION_MOTOR_SQL === '1'
+  const usarV9 = usarMotorSql && process.env.PGL_GESTION_BUSQUEDA_V9 === '1'
+  // Los enlaces anteriores con q y sin selector siguen siendo búsquedas generales.
+  const modalidadInvalida = usarV9 && (
+    (params?.buscar_por !== undefined && !esCampoBusqueda(params.buscar_por)) ||
+    (params?.coincidencia !== undefined && !['exacta', 'contiene'].includes(params.coincidencia))
+  )
+  const campo = usarV9 && esCampoBusqueda(params?.buscar_por) ? params.buscar_por : 'general'
+  const exacta = usarV9 && campo !== 'general' &&
+    (params?.coincidencia ?? modoInicial(campo)) === 'exacta'
   const opcionesPendientes = usarMotorSql
-    ? Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor }))
+    ? perf.tramo('opciones', Promise.resolve(admin.rpc('gestion_ventas_opciones_v1', { p_incluir_consultas: esVendedorGestor })))
     : Promise.resolve(null)
   void opcionesPendientes.catch(() => {})
   const paginaSolicitada = Math.max(1, Math.min(1000000, Math.floor(Number(params?.pagina) || 1)))
@@ -423,10 +438,10 @@ export default async function GestionVentasPage({
   let consultasBase: any[] = []
   if (usarMotorSql) {
     const filtroNumericoInvalido = [filtroDni, filtroTelefono].some(v => v && !/[0-9]/.test(v))
-    if (filtroNumericoInvalido) {
+    if (filtroNumericoInvalido || modalidadInvalida) {
       paginaSql = { total: 0, pagina: paginaSolicitada, por_pagina: porPagina, total_paginas: 0, registros: [] }
     } else {
-      const { data, error } = await admin.rpc('gestion_ventas_busqueda_v8', {
+      const parametrosBusqueda = {
         p_incluir_consultas: esVendedorGestor,
         p_registro: filtroRegistro, p_tipo: filtroTipo, p_vendedor: filtroVendedor,
         p_responsable: filtroResponsable, p_estado: filtroEstado,
@@ -437,7 +452,12 @@ export default async function GestionVentasPage({
         p_estado_bboo: filtroEstadoBboo,
         p_sds: filtroSds,
         p_orden_ultima_gestion: ordenUltimaGestion,
-      })
+      }
+      const { data, error } = usarV9
+        ? await perf.tramo('busqueda_v9', admin.rpc('gestion_ventas_busqueda_v9', {
+            ...parametrosBusqueda, p_campo: campo, p_exacta: exacta,
+          }))
+        : await perf.tramo('busqueda_v8', admin.rpc('gestion_ventas_busqueda_v8', parametrosBusqueda))
       if (error) throw new Error('No se pudo ejecutar la búsqueda de ventas: ' + error.message)
       if (!data || !Array.isArray(data.registros) || !Number.isSafeInteger(data.total)) throw new Error('Respuesta inválida del motor de búsqueda')
       paginaSql = data
@@ -457,7 +477,7 @@ export default async function GestionVentasPage({
   `
 
 
-    const [ventasResultado, consultasResultado] = await Promise.all([
+    const [ventasResultado, consultasResultado] = await perf.tramo('filas_pagina', Promise.all([
       idsVentas.length ? admin.from('operaciones').select(columnasOperaciones).in('tipo', ['BAF', 'PORTA']).in('id_operacion', idsVentas) : Promise.resolve({ data: [], error: null }),
       idsConsultas.length ? admin.from('consultas').select(`
           id,
@@ -482,7 +502,7 @@ export default async function GestionVentasPage({
           operacion_id
         `)
         .in('id', idsConsultas) : Promise.resolve({ data: [], error: null }),
-    ])
+    ]))
     if (ventasResultado.error) throw new Error(ventasResultado.error.message)
     if (consultasResultado.error) throw new Error(consultasResultado.error.message)
     operacionesBase = ventasResultado.data ?? []
@@ -937,9 +957,44 @@ export default async function GestionVentasPage({
       .select('id, codigo, nombre')
   )
 
+  // El builder de PostgREST es diferido. Resolverlo aquí inicia la lectura una sola vez.
   const entregasEsimPendientes = idsOperaciones.length > 0
-    ? admin.rpc('operaciones_esim_entregadas', { p_operacion_ids: idsOperaciones })
+    ? Promise.resolve(admin.rpc('operaciones_esim_entregadas', { p_operacion_ids: idsOperaciones }))
     : Promise.resolve({ data: [], error: null })
+
+  async function cargarUltimaGestion() {
+    const ultimaGestionPorOperacion = new Map<string, string>()
+    if (!columnasVista.some((c: any) => c.campo === 'ultima_gestion')) return ultimaGestionPorOperacion
+
+    const ids = Array.from(new Set<string>(idsOperaciones.map(String)))
+    // Un solo lote en vuelo. Si falla, no solicitar los siguientes.
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await admin.rpc(
+        'gestion_ventas_ultima_gestion_v1',
+        { p_operacion_ids: ids.slice(i, i + 200) }
+      )
+
+      if (error) {
+        throw new Error(
+          `No se pudo consultar la última gestión: ${error.message}`
+        )
+      }
+
+      for (const fila of data ?? []) {
+        ultimaGestionPorOperacion.set(
+          String(fila.operacion_id),
+          fila.ultima_gestion
+        )
+      }
+    }
+    return ultimaGestionPorOperacion
+  }
+
+  const ultimaGestionPendiente = cargarUltimaGestion()
+  // Observar rechazos tempranos sin sustituir las promesas originales. Cada await
+  // conserva la prioridad de los errores respecto de relaciones, logística y opciones.
+  void entregasEsimPendientes.catch(() => {})
+  void ultimaGestionPendiente.catch(() => {})
 
   const entregasPendientes = idsOperaciones.length > 0
     ? consultarPorLotes(
@@ -2222,35 +2277,7 @@ export default async function GestionVentasPage({
     }).format(fecha)
   }
 
-  const ultimaGestionPorOperacion = new Map<string, string>()
-
-  if (columnasVista.some((c: any) => c.campo === 'ultima_gestion')) {
-    const ids = Array.from(
-      new Set<string>(
-        operaciones.map((o: any) => String(o.id_operacion))
-      )
-    )
-
-    for (let i = 0; i < ids.length; i += 200) {
-      const { data, error } = await admin.rpc(
-        'gestion_ventas_ultima_gestion_v1',
-        { p_operacion_ids: ids.slice(i, i + 200) }
-      )
-
-      if (error) {
-        throw new Error(
-          `No se pudo consultar la última gestión: ${error.message}`
-        )
-      }
-
-      for (const fila of data ?? []) {
-        ultimaGestionPorOperacion.set(
-          String(fila.operacion_id),
-          fila.ultima_gestion
-        )
-      }
-    }
-  }
+  const ultimaGestionPorOperacion = await ultimaGestionPendiente
 
   const valorColumna = (operacion: any, campo: string) => {
     if (campo === 'ultima_gestion') {
@@ -2633,7 +2660,7 @@ export default async function GestionVentasPage({
   medirEtapa('construccion_filtros_orden')
   if (process.env.NODE_ENV === 'development' || process.env.PGL_PERF_GESTION === '1') {
     console.info('[PGL PERF GestionVentas]', JSON.stringify({
-      fuente_busqueda: usarMotorSql ? 'rpc_v8' : 'legacy',
+      fuente_busqueda: usarV9 ? 'rpc_v9' : usarMotorSql ? 'rpc_v8' : 'legacy',
       total_coincidencias: paginaSql?.total ?? null,
       opciones: { vendedores: vendedores.length, responsables: responsables.length, estados: estados.length, companias: companias.length, bboo: bbooAsignados.length },
       fuente_relaciones: (await relacionesRpcPendientes) ? 'rpc' : 'legacy',
@@ -2645,6 +2672,7 @@ export default async function GestionVentasPage({
     }))
   }
 
+  perf.finalizar()
   return (
     <main className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <AppHeader
@@ -2701,18 +2729,28 @@ export default async function GestionVentasPage({
               value={ordenUltimaGestion}
             />
           )}
-          <div className="md:col-span-2 xl:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
-              Buscar
-            </label>
-            <input
-              type="text"
-              name="q"
-              defaultValue={params?.q ?? ''}
-              placeholder="ID, GE, cliente, domicilio, DNI, teléfono, NIM, línea, SDS, vendedor..."
-              className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+          {usarV9 ? (
+            <BuscadorGestionVentas
+              key={JSON.stringify([user.id, params?.buscar_por, exacta, params?.q])}
+              usuario={user.id}
+              campoInicial={params?.buscar_por || q ? campo : null}
+              exacta={exacta}
+              valor={params?.q ?? ''}
             />
-          </div>
+          ) : (
+            <div className="md:col-span-2 xl:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">
+                Buscar
+              </label>
+              <input
+                type="text"
+                name="q"
+                defaultValue={params?.q ?? ''}
+                placeholder="ID, GE, cliente, domicilio, DNI, teléfono, NIM, línea, SDS, vendedor..."
+                className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-gray-900 dark:text-slate-100"
+              />
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-slate-400">DNI</label>

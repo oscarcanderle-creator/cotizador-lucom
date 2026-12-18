@@ -1,3 +1,4 @@
+import { perfGestion } from '@/lib/perfGestion'
 import { catalogoCorreccion } from '@/lib/validarEdicionMovil'
 import { esPlanFwa, opcionesPlanVenta, opcionesPorta, tiposDocumento, tiposSim } from '@/lib/camposMovil'
 import { enviarCorreccion } from '@/lib/rpcCorreccionVenta'
@@ -9,8 +10,8 @@ function normalizar(v: unknown) {
   return String(v ?? "").trim().toUpperCase()
 }
 
-async function contexto(req: NextRequest, operacionId: string) {
-  const supabase = await createClient()
+async function contexto(detalle: boolean, operacionId: string, fetchMedido?: typeof fetch) {
+  const supabase = await createClient(fetchMedido)
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) return { error: NextResponse.json({ error: "Sesión no válida." }, { status: 401 }) }
@@ -23,13 +24,26 @@ async function contexto(req: NextRequest, operacionId: string) {
 
   if (!profile?.activo) return { error: NextResponse.json({ error: "Usuario no habilitado." }, { status: 403 }) }
 
-  const admin = createAdminClient()
-  const { data: operacion } = await admin
-    .from("operaciones")
-    .select("id_operacion, usuario_id")
+  const admin = createAdminClient(fetchMedido)
+  const operaciones = admin.from("operaciones")
+  const consulta = detalle
+    ? operaciones.select(`
+        id_operacion, usuario_id, origen_dato,
+        cliente:clientes (
+          tipo_documento, dni, nombre, apellido, fecha_nacimiento,
+          email, telefono, telefono_alternativo
+        ),
+        domicilio:domicilios (
+          calle_nro, piso, dpto, entre_calles, barrio, localidad,
+          coordenadas, datos_extras
+        )
+      `)
+    : operaciones.select("id_operacion, usuario_id")
+  const { data: operacion, error: errorOperacion } = await consulta
     .eq("id_operacion", operacionId)
     .maybeSingle()
 
+  if (detalle && errorOperacion) throw errorOperacion
   if (!operacion) return { error: NextResponse.json({ error: "Venta no encontrada." }, { status: 404 }) }
 
   const esGestor =
@@ -53,7 +67,11 @@ async function tieneEstadoFinal(admin: any, operacionId: string) {
 
   if (error) throw error
 
-  const ids = (productos ?? []).map((p: any) => Number(p.id)).filter(Boolean)
+  return estadoFinalProductos(admin, productos ?? [])
+}
+
+async function estadoFinalProductos(admin: any, productos: any[]) {
+  const ids = (productos).map((p: any) => Number(p.id)).filter(Boolean)
   if (!ids.length) return false
 
   const [gb, gm, eb, ep] = await Promise.all([
@@ -96,7 +114,7 @@ async function tieneEstadoFinal(admin: any, operacionId: string) {
   return false
 }
 
-async function planesSolicitud(admin: any, operacionId: string, consultar = true) {
+async function leerProductos(admin: any, operacionId: string) {
     const { data: productosDetalle, error: productosDetalleError } = await admin
       .from("operacion_productos")
       .select(`
@@ -114,7 +132,10 @@ async function planesSolicitud(admin: any, operacionId: string, consultar = true
 
     if (productosDetalleError) throw productosDetalleError
 
-    const productos = productosDetalle ?? []
+    return productosDetalle ?? []
+}
+
+async function planesSolicitud(admin: any, productos: any[], consultar = true) {
     const planes = new Map<string,{actual:string; valores:string[]}>()
     if (!consultar) return {productosDetalle:productos, planes}
     const movil = productos.flatMap((p:any) => p.movil ?? [])
@@ -141,19 +162,32 @@ async function planesSolicitud(admin: any, operacionId: string, consultar = true
 }
 
 export async function GET(req: NextRequest) {
+  const perf = perfGestion('correcciones')
+  try {
+    return await consultar(req, perf.fetch)
+  } finally {
+    perf.finalizar()
+  }
+}
+
+async function consultar(req: NextRequest, fetchMedido?: typeof fetch) {
   try {
     const operacionId = String(req.nextUrl.searchParams.get("operacion_id") ?? "").trim()
     if (!operacionId) return NextResponse.json({ error: "Falta la operación." }, { status: 400 })
 
-    const ctx: any = await contexto(req, operacionId)
+    const ctx: any = await contexto(true, operacionId, fetchMedido)
     if (ctx.error) return ctx.error
 
-    const { data: solicitudes, error } = await ctx.admin
-      .from("solicitudes_correccion_venta")
-      .select("*")
-      .eq("operacion_id", operacionId)
-      .order("created_at", { ascending: false })
-
+    // Solo después de comprobar acceso a la operación.
+    const [solicitudesResult, historialResult, productos] = await Promise.all([
+      ctx.admin.from("solicitudes_correccion_venta").select("*")
+        .eq("operacion_id", operacionId).order("created_at", { ascending: false }),
+      ctx.admin.from("historial_correcciones_venta").select("*")
+        .eq("operacion_id", operacionId).order("created_at", { ascending: false }),
+      leerProductos(ctx.admin, operacionId),
+    ])
+    const { data: solicitudes, error } = solicitudesResult
+    const { data: historial, error: historialError } = historialResult
     if (error) throw error
 
     const pendiente = (solicitudes ?? []).some((s: any) => s.estado === "PENDIENTE")
@@ -161,33 +195,16 @@ export async function GET(req: NextRequest) {
     let motivoBloqueo: string | null = null
 
     if (!ctx.esGestor) {
-      const final = await tieneEstadoFinal(ctx.admin, operacionId)
+      const final = await estadoFinalProductos(ctx.admin, productos)
       if (final) motivoBloqueo = "Esta venta ya alcanzó un estado final y ya no admite nuevas solicitudes de corrección."
       else if (pendiente) motivoBloqueo = "Ya existe una solicitud de corrección pendiente."
       else puedeSolicitar = true
     }
 
-    const { data: opDetalle, error: opDetalleError } = await ctx.admin
-      .from("operaciones")
-      .select(`
-        id_operacion, origen_dato,
-        cliente:clientes (
-          tipo_documento, dni, nombre, apellido, fecha_nacimiento,
-          email, telefono, telefono_alternativo
-        ),
-        domicilio:domicilios (
-          calle_nro, piso, dpto, entre_calles, barrio, localidad,
-          coordenadas, datos_extras
-        )
-      `)
-      .eq("id_operacion", operacionId)
-      .maybeSingle()
-
-    if (opDetalleError) throw opDetalleError
-
+    const opDetalle = ctx.operacion
     const necesitaPlanes = puedeSolicitar || solicitudes?.some((s:any) =>
       s.estado === "PENDIENTE" && s.campo_referido?.endsWith(".plan_snapshot"))
-    const { productosDetalle, planes } = await planesSolicitud(ctx.admin, operacionId, Boolean(necesitaPlanes))
+    const { productosDetalle, planes } = await planesSolicitud(ctx.admin, productos, Boolean(necesitaPlanes))
     const campos: Array<{ clave: string; etiqueta: string; valor_actual: string; opciones?: string[] }> = []
     const agregar = (clave: string, etiqueta: string, valor: unknown, opciones?: string[]) => {
       if ((clave.startsWith("cliente.") && !cliente) || (clave.startsWith("domicilio.") && !domicilio)) return
@@ -251,12 +268,6 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const { data: historial, error: historialError } = await ctx.admin
-      .from("historial_correcciones_venta")
-      .select("*")
-      .eq("operacion_id", operacionId)
-      .order("created_at", { ascending: false })
-
     if (historialError) throw historialError
 
     return NextResponse.json({
@@ -304,7 +315,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Completá el campo a corregir y el valor correcto." }, { status: 400 })
     }
 
-    const ctx: any = await contexto(req, operacionId)
+    const ctx: any = await contexto(false, operacionId)
     if (ctx.error) return ctx.error
 
     if (ctx.esGestor) {
@@ -330,7 +341,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (campo.startsWith("producto.")) {
-      const {planes} = await planesSolicitud(ctx.admin, operacionId)
+      const {planes} = await planesSolicitud(ctx.admin, await leerProductos(ctx.admin, operacionId))
       const plan = planes.get(campo)
       if (!plan || plan.actual !== valorActual || !plan.valores.includes(valorSugerido))
         return NextResponse.json({error:"El plan cambió o no es compatible. Actualizá la ficha."},{status:409})

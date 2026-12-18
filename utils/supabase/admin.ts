@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 
-export function createAdminClient() {
+export function createAdminClient(fetchMedido?: typeof fetch) {
   const supabaseUrl =
     process.env.NEXT_PUBLIC_SUPABASE_URL
 
@@ -20,6 +20,7 @@ export function createAdminClient() {
     supabaseUrl,
     supabaseSecretKey,
     {
+      ...(fetchMedido ? { global: { fetch: fetchMedido } } : {}),
       auth: {
         autoRefreshToken: false,
         persistSession: false,

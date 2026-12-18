@@ -1,3 +1,4 @@
+import { perfGestion } from '@/lib/perfGestion'
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '../../../utils/supabase/admin'
 import { createClient } from '../../../utils/supabase/server'
@@ -36,9 +37,9 @@ function extensionArchivo(file: File) {
   return 'jpg'
 }
 
-async function contextoProducto(productoOperacionId: number) {
-  const supabase = await createClient()
-  const admin = createAdminClient()
+async function contextoProducto(productoOperacionId: number, fetchMedido?: typeof fetch) {
+  const supabase = await createClient(fetchMedido)
+  const admin = createAdminClient(fetchMedido)
 
   const {
     data: { user },
@@ -148,6 +149,15 @@ async function contextoProducto(productoOperacionId: number) {
 }
 
 export async function GET(request: Request) {
+  const perf = perfGestion('dni')
+  try {
+    return await consultar(request, perf.fetch)
+  } finally {
+    perf.finalizar()
+  }
+}
+
+async function consultar(request: Request, fetchMedido?: typeof fetch) {
   const url = new URL(request.url)
   const productoOperacionId = Number(
     url.searchParams.get('producto_operacion_id') ?? 0
@@ -163,7 +173,7 @@ export async function GET(request: Request) {
     )
   }
 
-  const contexto = await contextoProducto(productoOperacionId)
+  const contexto = await contextoProducto(productoOperacionId, fetchMedido)
 
   if ('error' in contexto) return contexto.error
 
