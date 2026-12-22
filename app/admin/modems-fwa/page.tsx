@@ -1,3 +1,5 @@
+import { sincronizarCambio } from '../../../lib/preciosSheet'
+import EstadoSheet from '../../../components/EstadoSheet'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '../../../utils/supabase/server'
@@ -52,6 +54,7 @@ async function crearModem(formData: FormData) {
   })
 
   if (error) throw new Error(error.message)
+  await sincronizarCambio()
   revalidatePath('/admin/modems-fwa')
   revalidatePath('/ventas')
   revalidatePath('/cotizador')
@@ -89,6 +92,7 @@ async function actualizarModem(formData: FormData) {
     .eq('id', id)
 
   if (error) throw new Error(error.message)
+  await sincronizarCambio()
   revalidatePath('/admin/modems-fwa')
   revalidatePath('/ventas')
   revalidatePath('/cotizador')
@@ -113,6 +117,7 @@ export default async function ModemsFwaPage() {
       <AppHeader rol={profile.rol} usuario={usuario} actual="ADMIN" />
 
       <div className="pgl-contenedor mx-auto max-w-5xl px-4 py-6 sm:p-8">
+        <EstadoSheet soloError />
         <div className="mb-6">
           <a href="/admin" className="text-sm font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">
             ← Volver a ADMIN

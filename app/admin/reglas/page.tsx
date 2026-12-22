@@ -1,3 +1,5 @@
+import { sincronizarCambio } from '../../../lib/preciosSheet'
+import EstadoSheet from '../../../components/EstadoSheet'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '../../../utils/supabase/server'
@@ -264,6 +266,7 @@ export default async function AdminReglasPage({
       throw new Error('No se pudieron actualizar todas las reglas vinculadas.')
     }
 
+    if (negocio === 'MASIVO' && ['CONVERGENCIA_2', 'CONVERGENCIA_3'].includes(codigoActual)) await sincronizarCambio()
     revalidatePath(
       '/admin/reglas'
     )
@@ -288,6 +291,7 @@ export default async function AdminReglasPage({
           <a href={'/admin/reglas?negocio=' + negocio} aria-current="page" className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white">Reglas Comerciales</a>
           <a href={'/admin/flash'} className="rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200">Promociones Flash</a>
         </nav>
+        {negocio === 'MASIVO' && <EstadoSheet soloError />}
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
 

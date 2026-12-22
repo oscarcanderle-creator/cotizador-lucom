@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 type ResultadoSync = {
@@ -10,12 +11,13 @@ type ResultadoSync = {
 }
 
 export default function SincronizarGoogleSheets() {
+  const router = useRouter()
   const [sincronizando, setSincronizando] = useState(false)
   const [resultado, setResultado] = useState<ResultadoSync | null>(null)
 
   async function sincronizar() {
     const confirmado = window.confirm(
-      'Se escribirán los precios y descuentos actuales de la plataforma en el Spreadsheet de PRUEBA, hoja Price. ¿Continuar?'
+      'Se escribirán los precios y descuentos actuales de la plataforma en el Google Sheet configurado, hoja Precios. ¿Continuar?'
     )
     if (!confirmado) return
 
@@ -43,6 +45,7 @@ export default function SincronizarGoogleSheets() {
       })
     } finally {
       setSincronizando(false)
+      router.refresh()
     }
   }
 

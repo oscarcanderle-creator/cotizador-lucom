@@ -1,3 +1,5 @@
+import { sincronizarCambio } from '../../../lib/preciosSheet'
+import EstadoSheet from '../../../components/EstadoSheet'
 import { MarcasCompartidas, default as MarcaCompania } from '../../../components/admin/MarcaCompania'
 import { redirect } from 'next/navigation'
 
@@ -237,6 +239,7 @@ export default async function AdminPreciosPage({
 
     if (error) throw new Error(error.message)
 
+    if (negocio === 'MASIVO') await sincronizarCambio()
     revalidatePath('/admin/precios')
 
     revalidatePath('/cotizador')
@@ -267,6 +270,7 @@ export default async function AdminPreciosPage({
 
     if (error) throw new Error(error.message)
 
+    if (negocio === 'MASIVO') await sincronizarCambio()
     revalidatePath('/admin/precios')
 
     revalidatePath('/cotizador')
@@ -287,6 +291,7 @@ export default async function AdminPreciosPage({
 
     if (error) throw new Error(error.message)
 
+    if (negocio === 'MASIVO') await sincronizarCambio()
     revalidatePath('/admin/precios')
     revalidatePath('/cotizador')
     revalidatePath('/ventas')
@@ -332,6 +337,7 @@ export default async function AdminPreciosPage({
 
     if (error) throw new Error(error.message)
 
+    if (negocio === 'MASIVO') await sincronizarCambio()
     revalidatePath('/admin/precios')
 
     revalidatePath('/admin/planes-porta')
@@ -364,6 +370,7 @@ export default async function AdminPreciosPage({
 
     if (error) throw new Error(error.message)
 
+    if (negocio === 'MASIVO') await sincronizarCambio()
     revalidatePath('/admin/precios')
 
     revalidatePath('/cotizador')
@@ -402,6 +409,7 @@ export default async function AdminPreciosPage({
 
     if (error) throw new Error(error.message)
 
+    if (negocio === 'MASIVO') await sincronizarCambio()
     revalidatePath('/admin/precios')
 
     revalidatePath('/cotizador')
@@ -587,7 +595,7 @@ export default async function AdminPreciosPage({
 
           <div className="flex flex-wrap items-center gap-3">
 
-            {negocio === 'MASIVO' && <SincronizarGoogleSheets />}
+            {negocio === 'MASIVO' && <div className="space-y-2 sm:text-right"><SincronizarGoogleSheets /><EstadoSheet /></div>}
 
             <a href="/admin" className="text-sm text-gray-600 dark:text-slate-300 hover:text-gray-900 dark:hover:text-slate-100">
 

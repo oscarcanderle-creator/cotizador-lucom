@@ -1,3 +1,5 @@
+import { sincronizarCambio } from '../../../lib/preciosSheet'
+import EstadoSheet from '../../../components/EstadoSheet'
 import { origenComercial } from '../../../lib/cotizador/origenComercial'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -213,6 +215,7 @@ export default async function AdminFlashPage() {
       )
     }
 
+    await sincronizarCambio()
     revalidatePath(
       '/admin/flash'
     )
@@ -259,6 +262,7 @@ export default async function AdminFlashPage() {
       )
     }
 
+    await sincronizarCambio()
     revalidatePath(
       '/admin/flash'
     )
@@ -369,6 +373,7 @@ export default async function AdminFlashPage() {
       )
     }
 
+    await sincronizarCambio()
     revalidatePath(
       '/admin/flash'
     )
@@ -393,6 +398,7 @@ export default async function AdminFlashPage() {
           <a href={'/admin/reglas'} className="rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 dark:border-slate-700 dark:text-slate-200">Reglas Comerciales</a>
           <a href={'/admin/flash'} aria-current="page" className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white">Promociones Flash</a>
         </nav>
+        <EstadoSheet soloError />
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
 
