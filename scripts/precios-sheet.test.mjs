@@ -23,6 +23,7 @@ test('Lista de precios y Flash con PostgreSQL aislado y transporte simulado', as
   t.after(() => pg.close())
   await pg.exec('create role anon; create role authenticated; create role service_role;')
   await pg.exec(leer('supabase/migrations/20261220100000_sincronizacion_precios_sheet.sql'))
+  await pg.exec(leer('supabase/migrations/20261222150000_sincronizacion_precios_sheet_where.sql'))
   await pg.exec('set role service_role')
   const tablas = {
     productos: [], promociones_flash: [], catalogo_modems_fwa: [{ precio: 150 }],
@@ -168,6 +169,7 @@ test('programación por hora con Vault y pg_net simulados, estado y permisos', a
       returns jsonb language sql as 'select jsonb_build_array(url,headers,body,timeout_milliseconds)';
   `)
   await pg.exec(leer('supabase/migrations/20261220100000_sincronizacion_precios_sheet.sql'))
+  await pg.exec(leer('supabase/migrations/20261222150000_sincronizacion_precios_sheet_where.sql'))
   await pg.exec(leer('docs/precios-sheet-cron.sql'))
   const [job] = (await pg.query('select * from cron.job')).rows
   assert.equal(job.schedule,'0 * * * *')
@@ -179,4 +181,70 @@ test('programación por hora con Vault y pg_net simulados, estado y permisos', a
   await pg.exec('set role authenticated')
   await assert.rejects(pg.query('select public.pgl_sheet_consultar()'), /permission denied/)
   await assert.rejects(pg.query('select * from public.pgl_sheet_estado'), /permission denied/)
+})
+
+test('migración correctiva conserva estado, permisos y bloqueo de la sincronización', async t => {
+  const pg = new PGlite()
+  t.after(() => pg.close())
+  await pg.exec('create role anon; create role authenticated; create role service_role;')
+  await pg.exec(leer('supabase/migrations/20261220100000_sincronizacion_precios_sheet.sql'))
+  const a = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const b = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  const leerEstado = async () => (await pg.query('select * from public.pgl_sheet_estado')).rows[0]
+  const permisos = async () => (await pg.query(`
+    select rol, firma,
+      has_function_privilege(rol, firma, 'EXECUTE') as ejecutar,
+      has_table_privilege(rol, 'public.pgl_sheet_estado', 'UPDATE') as actualizar
+    from unnest(array['anon','authenticated','service_role']) as r(rol)
+    cross join unnest(array['public.pgl_sheet_iniciar(uuid,text)',
+      'public.pgl_sheet_finalizar(uuid,text,boolean)', 'public.pgl_sheet_consultar()']) as f(firma)
+    order by rol, firma
+  `)).rows
+  await pg.query(`update public.pgl_sheet_estado set propietario = $1,
+    vence = now() + interval '5 minutes', pendiente = true,
+    origen = 'manual', ultima = now(), exito = now() - interval '1 hour',
+    horario = now() - interval '1 hour' where id = true`, [a])
+  const previo = await leerEstado()
+  const permisosPrevios = await permisos()
+  const migracion = leer('supabase/migrations/20261222150000_sincronizacion_precios_sheet_where.sql')
+  await pg.exec(migracion)
+  await pg.exec(migracion)
+  assert.deepEqual(await leerEstado(), previo)
+  assert.deepEqual(await permisos(), permisosPrevios)
+  for (const fila of permisosPrevios) {
+    assert.equal(fila.ejecutar, fila.rol === 'service_role')
+    assert.equal(fila.actualizar, false)
+  }
+
+  const iniciar = async (token, origen) => (await pg.query(
+    'select public.pgl_sheet_iniciar($1,$2) as resultado', [token, origen])).rows[0].resultado
+  const finalizar = async (token, error, repetir) => (await pg.query(
+    'select public.pgl_sheet_finalizar($1,$2,$3) as resultado', [token,error,repetir])).rows[0].resultado
+  await pg.exec('set role service_role')
+  assert.equal(await iniciar(b,'horaria'), false)
+  await assert.rejects(finalizar(b,null,true), /Bloqueo vencido/)
+  assert.equal(await finalizar(a,null,true), true)
+  assert.equal(await finalizar(a,null,true), false)
+  assert.equal(await iniciar(b,'manual'), true)
+  assert.equal(await finalizar(b,'error de prueba',true), false)
+  await pg.exec('reset role')
+  const fallido = await leerEstado()
+  assert.equal(fallido.pendiente,true)
+  assert.equal(fallido.propietario,null)
+  assert.equal(fallido.error,'error de prueba')
+  assert.ok(fallido.horario > previo.horario)
+  await pg.query(`update public.pgl_sheet_estado set propietario = $1,
+    vence = now() - interval '1 second' where id = true`, [a])
+  await pg.exec('set role service_role')
+  await assert.rejects(finalizar(a,null,true), /Bloqueo vencido/)
+  assert.equal(await iniciar(b,'horaria'), true)
+  assert.equal(await finalizar(b,null,true), false)
+  await pg.exec('reset role')
+  const recuperado = await leerEstado()
+  assert.equal(recuperado.propietario,null)
+  assert.equal(recuperado.vence,null)
+  assert.equal(recuperado.pendiente,false)
+  assert.equal(recuperado.error,null)
+  assert.ok(recuperado.exito >= previo.exito)
+  assert.equal(recuperado.id,true)
 })
