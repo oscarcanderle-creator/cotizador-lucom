@@ -1,3 +1,4 @@
+import SimDespacho from '@/components/SimDespacho'
 import { lineaNueva } from '@/lib/camposMovil'
 import { notFound, redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
@@ -1423,13 +1424,16 @@ export default async function DetalleVentaPage({
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       SIM
                     </label>
-                    <input
+                    <SimDespacho
+                      medioInicial={mediosDespacho?.find(m => String(m.id) === String(gestionPorta?.medio_despacho_chip_id))?.nombre}
+                      esEsim={String(porta?.tipo_sim ?? '').toUpperCase() === 'ESIM' || gestionPorta?.sim === 'ESIM'}
+                    ><input
                       type="text"
                       name="sim"
                       inputMode="numeric"
                       defaultValue={gestionPorta?.sim ?? ''}
                       className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
-                    />
+                    /></SimDespacho>
                   </div>
 
                   <div>

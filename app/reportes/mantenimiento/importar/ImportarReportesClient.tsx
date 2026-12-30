@@ -84,7 +84,7 @@ const REPORTES: {
   {
     value: 'ITEC_FIJA',
     label: 'ITEC FIJA - Ventas BAF',
-    descripcion: 'Importación de ventas BAF desde ITEC FIJA con validación y control de SDS.',
+    descripcion: 'Solo se importan ventas V. Se omiten las preventas PV y se verifican SDS y OT en PGL.',
   },
   {
     value: 'FIJA',
@@ -658,9 +658,7 @@ export default function ImportarReportesClient() {
                   Descartados
                 </div>
                 <div className="mt-1 text-xl font-bold text-gray-900">
-                  {tipoReporte === 'ITEC_FIJA'
-                    ? ((resultado.duplicados_archivo ?? 0) + (resultado.cantidad_pendientes ?? 0))
-                    : resultado.registros_descartados}
+                  {resultado.registros_descartados}
                 </div>
               </div>
             </div>
@@ -792,7 +790,7 @@ export default function ImportarReportesClient() {
                 </div>
                 <div className="mt-1 text-xl font-bold text-gray-900">
                   {tipoReporte === 'ITEC_FIJA'
-                    ? (resultadoImportacion.cantidad_pendientes ?? resultadoImportacion.pendientes?.length ?? 0)
+                    ? resultadoImportacion.descartados - resultadoImportacion.sin_cambios
                     : resultadoImportacion.descartados}
                 </div>
               </div>
@@ -807,7 +805,7 @@ export default function ImportarReportesClient() {
                     ['Existentes', resultadoImportacion.existentes ?? resultadoImportacion.sin_cambios],
                     ['Duplicadas en CSV', resultadoImportacion.duplicados_archivo ?? 0],
                      ['Preventas omitidas', resultadoImportacion.preventas_omitidas ?? 0],
-                    ['No importadas', resultadoImportacion.cantidad_pendientes ?? resultadoImportacion.pendientes?.length ?? 0],
+                    ['Pendientes', resultadoImportacion.cantidad_pendientes ?? resultadoImportacion.pendientes?.length ?? 0],
                   ] as const).map(([titulo, valor]) => (
                     <div key={titulo} className="rounded-lg border border-gray-200 p-3">
                       <div className="text-xs font-semibold text-gray-500">{titulo}</div>

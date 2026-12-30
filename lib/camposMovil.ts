@@ -44,6 +44,30 @@ export function esPlanFwa(producto: unknown, plan: unknown) {
 }
 
 export const tiposDocumento = ['DNI','CUIT','LC','LE']
+
+// Solo para la carga de ventas. Los documentos históricos tienen otras reglas.
+export function validarDocumentoVenta(tipo: unknown, numero: unknown) {
+  if (typeof tipo !== 'string' || !tiposDocumento.includes(tipo)) {
+    return { ok: false, mensaje: 'Seleccioná un tipo de documento válido.' } as const
+  }
+  if (typeof numero !== 'string' || !numero) {
+    return { ok: false, mensaje: 'Ingresá el número de documento.' } as const
+  }
+  if (/[^0-9]/.test(numero)) {
+    return { ok: false, mensaje: 'Ingresá solo números, sin letras, puntos, guiones ni espacios.' } as const
+  }
+  if (/^0+$/.test(numero)) {
+    return { ok: false, mensaje: 'El documento no puede ser cero ni contener solo ceros.' } as const
+  }
+  const minimo = tipo === 'CUIT' ? 11 : tipo === 'DNI' ? 7 : 6
+  const maximo = tipo === 'CUIT' ? 11 : 8
+  if (numero.length < minimo || numero.length > maximo) {
+    const longitud = tipo === 'CUIT' ? '11' : tipo === 'DNI' ? '7 u 8' : 'de 6 a 8'
+    return { ok: false, mensaje: `Para ${tipo} ingresá ${longitud} dígitos.` } as const
+  }
+  return { ok: true, tipo, numero } as const
+}
+
 export const tiposSim = ['ESIM','SIMCARD']
 type PlanSeleccionable = {id:number; producto:string; plan:string; origen:string|null}
 

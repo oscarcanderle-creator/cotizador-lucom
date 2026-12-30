@@ -1,3 +1,4 @@
+import { simDespacho } from '@/lib/simDespacho'
 import { movimientoBboo, pinCerrado, ventaValidada } from '@/lib/gestionMovil'
 import { liberarBloqueoVenta } from '@/lib/liberarBloqueoVenta'
 import { NextResponse } from 'next/server'
@@ -463,26 +464,7 @@ export async function POST(request: Request) {
         .trim()
         .toUpperCase()
 
-      let simEfectivo: string | null = null
-
-      if (tipoSimOriginal === 'ESIM') {
-        simEfectivo = 'ESIM'
-      } else {
-        const validacionSim = await validarSimGestion(
-          adminClient,
-          body.sim,
-          productoOperacionId
-        )
-
-        if (!validacionSim.ok) {
-          return NextResponse.json(
-            { error: validacionSim.error },
-            { status: 409 }
-          )
-        }
-
-        simEfectivo = validacionSim.sim
-      }
+      const esEsim = tipoSimOriginal === 'ESIM' || body.sim?.toUpperCase() === 'ESIM'
 
       const estadoPortaEfectivo =
         rolActor === 'BBOO'
@@ -510,7 +492,7 @@ export async function POST(request: Request) {
         ? body.pin_lnva_nro ?? null
         : anteriorProducto?.pin_lnva_nro ?? null
       // eSIM es exclusivamente virtual: no conserva ni acepta medio físico.
-      medioEfectivo = simEfectivo === 'ESIM'
+      medioEfectivo = esEsim
         ? null
         : puedeEditarPinMedio
           ? body.medio_despacho_chip_id ?? null
@@ -534,6 +516,16 @@ export async function POST(request: Request) {
         }
         nombreMedio = String(medioDb?.nombre ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase()
       }
+
+      const validacionSim = await validarSimGestion(
+        adminClient,
+        simDespacho(esEsim ? 'ESIM' : body.sim, nombreMedio),
+        productoOperacionId
+      )
+      if (!validacionSim.ok) {
+        return NextResponse.json({ error: validacionSim.error }, { status: 409 })
+      }
+      const simEfectivo = validacionSim.sim
 
       const medioPermiteSeguimiento = ['ANDREANI','CADETERIA','LUCOM TERRENO'].includes(nombreMedio)
       const medioGeneraId = ['CADETERIA','LUCOM TERRENO'].includes(nombreMedio)
@@ -1539,12 +1531,22 @@ export async function POST(request: Request) {
     // Se conserva sin cambios hasta decidir su eliminación definitiva.
     const spnEfectivo = anterior?.spn ?? null
 
+    let simLegacy = datos?.sim ?? null
+    if (!soloPin && simLegacy && datos?.medio_despacho_chip_id != null) {
+      const { data: medio, error } = await adminClient.from('medios_despacho_chip')
+        .select('nombre').eq('id', datos.medio_despacho_chip_id).single()
+      if (error || !medio) {
+        return NextResponse.json({ error: 'No se pudo validar el medio de despacho.' }, { status: 400 })
+      }
+      simLegacy = simDespacho(simLegacy, medio.nombre)
+    }
+
     const { error: rpcError } = await supabase.rpc('super_guardar_gestion_porta', {
       p_operacion_id: operacionId,
       p_estado_porta_id: estadoPortaEfectivo,
       p_estado_bboo_id: estadoBbooEfectivo,
       p_bboo_id: bbooIdEfectivo,
-      p_sim: datos?.sim ?? null,
+      p_sim: simLegacy,
       p_plan_cargado: datos?.plan_cargado ?? null,
       p_sds: datos?.sds ?? null,
       p_spn: spnEfectivo,

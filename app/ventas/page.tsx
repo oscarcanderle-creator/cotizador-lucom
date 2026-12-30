@@ -1,5 +1,5 @@
 import { planDisponible } from '@/lib/validarEdicionMovil'
-import { lineaNueva, opcionesPorta, tiposDocumento } from '@/lib/camposMovil'
+import { lineaNueva, opcionesPorta, validarDocumentoVenta } from '@/lib/camposMovil'
 import { buscarClientePorDocumento } from './buscarCliente'
 import { redirect } from 'next/navigation'
 import { createClient } from '../../utils/supabase/server'
@@ -41,9 +41,12 @@ export default async function VentasPage(){
    turno:texto(fd,'itec_turno'),
    ciaCelular:texto(fd,'itec_cia_celular').toUpperCase(),
   }
-  const tipoDoc=texto(fd,'tipo_documento'),dni=digitos(texto(fd,'dni')),nombre=texto(fd,'nombre'),apellido=texto(fd,'apellido'),telefono=texto(fd,'telefono'),telefonoAlternativo=texto(fd,'telefono_alternativo'),email=texto(fd,'email')
+  const documento = validarDocumentoVenta(fd.get('tipo_documento'), fd.get('dni'))
+  if (!documento.ok) return documento
+  const { tipo: tipoDoc, numero: dni } = documento
+  const nombre=texto(fd,'nombre'),apellido=texto(fd,'apellido'),telefono=texto(fd,'telefono'),telefonoAlternativo=texto(fd,'telefono_alternativo'),email=texto(fd,'email')
   const emailValido=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  if(!tiposDocumento.includes(tipoDoc)||!dni)return{ok:false,mensaje:'Completá correctamente el documento.'};if(!nombre||!apellido||!/^[1-46-9]\d{9}$/.test(telefono))return{ok:false,mensaje:'Completá nombre, apellido y un teléfono válido de 10 dígitos que no comience con 0 ni 5.'};if(telefonoAlternativo&&!/^[1-46-9]\d{9}$/.test(telefonoAlternativo))return{ok:false,mensaje:'El contacto alternativo debe tener 10 dígitos y no comenzar con 0 ni 5.'};if(!emailValido)return{ok:false,mensaje:'Completá Correo Cliente con un email válido.'}
+  if(!nombre||!apellido||!/^[1-46-9]\d{9}$/.test(telefono))return{ok:false,mensaje:'Completá nombre, apellido y un teléfono válido de 10 dígitos que no comience con 0 ni 5.'};if(telefonoAlternativo&&!/^[1-46-9]\d{9}$/.test(telefonoAlternativo))return{ok:false,mensaje:'El contacto alternativo debe tener 10 dígitos y no comenzar con 0 ni 5.'};if(!emailValido)return{ok:false,mensaje:'Completá Correo Cliente con un email válido.'}
   const domicilio=texto(fd,'domicilio')
   const origenDato=texto(fd,'origen_dato')
  const obs=origenDato.toUpperCase()==='PSR' ? texto(fd,'obs') : ''
@@ -71,7 +74,7 @@ export default async function VentasPage(){
   for(const [i,s] of nuevos.entries()){
    if(!['BAF','PORTA','LINEA_NUEVA'].includes(s.tipo)||!s.productoId)return{ok:false,mensaje:`Servicio nuevo ${i+1} incompleto.`}
    if(s.tipo==='BAF'){
-    if((!habilitaAnadirTv&&!s.tipoDomicilio)||!s.modalidad||!s.observaciones)return{ok:false,mensaje:'Completá todos los campos obligatorios de Internet / BAF.'}
+    if((!habilitaAnadirTv&&!s.tipoDomicilio)||!s.modalidad)return{ok:false,mensaje:'Completá todos los campos obligatorios de Internet / BAF.'}
     if(!['0','1','2'].includes(String(s.decos)))return{ok:false,mensaje:'La cantidad de decos adicionales no es válida.'}
     if(!s.tv&&s.decos!==0)return{ok:false,mensaje:'Si TV está en NO, Decos adicionales debe ser 0.'}
    }

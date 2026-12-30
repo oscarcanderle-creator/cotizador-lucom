@@ -3,7 +3,7 @@
 import { createClient } from '../../utils/supabase/server'
 import { createAdminClient } from '../../utils/supabase/admin'
 
-type TipoDocumento = 'DNI' | 'LC' | 'LE' | 'CUIT'
+import { validarDocumentoVenta } from '@/lib/camposMovil'
 
 export async function buscarClientePorDocumento(
   tipoDocumento: string,
@@ -35,26 +35,9 @@ export async function buscarClientePorDocumento(
       }
     }
 
-    const tipo = tipoDocumento.trim().toUpperCase() as TipoDocumento
-    const numero = numeroDocumento.replace(/\D/g, '')
-
-    if (!['DNI', 'LC', 'LE', 'CUIT'].includes(tipo)) {
-      return {
-        ok: false,
-        mensaje: 'Seleccioná un tipo de documento válido.'
-      }
-    }
-
-    if (
-      !numero ||
-      (tipo === 'CUIT' && numero.length !== 11) ||
-      (tipo !== 'CUIT' && (numero.length < 5 || numero.length > 8))
-    ) {
-      return {
-        ok: false,
-        mensaje: 'Ingresá un número de documento válido.'
-      }
-    }
+    const documento = validarDocumentoVenta(tipoDocumento, numeroDocumento)
+    if (!documento.ok) return documento
+    const { tipo, numero } = documento
 
     const admin = createAdminClient()
 

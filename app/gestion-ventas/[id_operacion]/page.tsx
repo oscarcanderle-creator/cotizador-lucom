@@ -1,3 +1,4 @@
+import SimDespacho from '@/components/SimDespacho'
 import { perfGestion } from '@/lib/perfGestion'
 import MovimientoBboo from '@/components/MovimientoBboo'
 import { ventaValidada, pinCerrado } from '@/lib/gestionMovil'
@@ -1664,7 +1665,10 @@ export default async function DetalleVentaPage({
                                 </div>
                                 <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">Automática al establecer Estado BBOO = ACTIVA NRO PORTADO.</p>
                               </div>
-                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">SIM</label><GestionInputValidado name="sim" tipo="SIM" esEsim={String(detalle?.tipo_sim ?? '').trim().toUpperCase() === 'ESIM'} defaultValue={gestion?.sim ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></div>
+                              <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">SIM</label><SimDespacho
+                      medioInicial={mediosDespacho?.find(m => String(m.id) === String(gestion?.medio_despacho_chip_id))?.nombre}
+                      esEsim={String(detalle?.tipo_sim ?? '').toUpperCase() === 'ESIM' || gestion?.sim === 'ESIM'}
+                    ><GestionInputValidado name="sim" tipo="SIM" esEsim={String(detalle?.tipo_sim ?? '').trim().toUpperCase() === 'ESIM'} defaultValue={gestion?.sim ?? ''} className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100 opacity-100 disabled:bg-gray-100 dark:disabled:bg-slate-900 disabled:text-gray-700 dark:disabled:text-slate-400 disabled:opacity-100" /></SimDespacho></div>
                               <div>
                                   <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">Plan</label>
                                   {(() => {
@@ -2654,12 +2658,15 @@ export default async function DetalleVentaPage({
                     <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       SIM
                     </label>
-                    <GestionInputValidado
+                    <SimDespacho
+                      medioInicial={mediosDespacho?.find(m => String(m.id) === String(gestionPorta?.medio_despacho_chip_id))?.nombre}
+                      esEsim={String(porta?.tipo_sim ?? '').toUpperCase() === 'ESIM' || gestionPorta?.sim === 'ESIM'}
+                    ><GestionInputValidado
                       name="sim"
                       tipo="SIM"
                       defaultValue={gestionPorta?.sim ?? ''}
                       className="w-full rounded-lg border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-gray-900 dark:text-slate-100"
-                    />
+                    /></SimDespacho>
                   </div>
 
                   <div>

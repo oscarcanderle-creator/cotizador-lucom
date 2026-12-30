@@ -137,6 +137,8 @@ test('Rutas reales con cliente simulado. Tomar, cancelar, guardar, auditar y asi
     }
   }
   const modulos={
+    '@/lib/simDespacho':await import('../lib/simDespacho.ts'),
+    '@/lib/validarSim':await import('../lib/validarSim.ts'),
     'next/server':{NextResponse:Response},
     '@/lib/gestionMovil':{ventaValidada,pinCerrado,movimientoBboo},
     '@/lib/liberarBloqueoVenta':await import('../lib/liberarBloqueoVenta.ts'),
@@ -167,6 +169,11 @@ test('Rutas reales con cliente simulado. Tomar, cancelar, guardar, auditar y asi
   tablas.gestion_producto_movil.bboo_id=null
   assert.equal((await guardar({pin_lnva_nro:'456',estado_bboo_id:3})).status,200)
   assert.equal(tablas.gestion_producto_movil.bboo_id,'actor')
+  tablas.operacion_producto_movil.tipo_sim='SIMCARD'
+  tablas.medios_despacho_chip={nombre:'Andreani'}
+  assert.equal((await guardar({medio_despacho_chip_id:7,sim:'999999999999',estado_bboo_id:3,numero_seguimiento:'ABC'})).status,200)
+  assert.equal(tablas.gestion_producto_movil.sim,null)
+  assert.equal(tablas.gestion_producto_movil.numero_seguimiento,'ABC')
   const legacy={producto_operacion_id:null,pin_lnva_nro:'999'}
   assert.equal((await guardar(legacy)).status,200)
   assert.ok(llamadas.includes('super_guardar_gestion_porta'))

@@ -238,7 +238,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
          <span className="mb-1 block text-xs font-medium">Número de documento</span>
          <input className={inputClass} inputMode="numeric" value={documentoBusqueda}
            onChange={e=>{setDocumentoBusqueda(e.target.value);invalidarBusqueda()}}
-           placeholder="Ingresá el número"/>
+           placeholder="Solo números, sin separadores"/>
        </label>
        <button type="button" onClick={consultarDocumento} disabled={buscandoCliente}
          className="min-h-11 rounded-xl bg-red-600 px-5 font-bold text-white disabled:opacity-50">
@@ -353,7 +353,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
     <Campo label="Nombre" name="nombre" defaultValue={clienteBuscado?.nombre??''} required/>
     <Campo label="Apellido" name="apellido" defaultValue={clienteBuscado?.apellido??''} required/>
     <label className="block"><span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400 mb-1">Documento</span><input className={inputClass} value={tipoBusqueda} readOnly/><input type="hidden" name="tipo_documento" value={tipoBusqueda}/></label>
-    <label className="block"><span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400 mb-1">Número</span><input className={inputClass} value={documentoBusqueda.replace(/\D/g,'')} readOnly/><input type="hidden" name="dni" value={documentoBusqueda.replace(/\D/g,'')}/></label>
+    <label className="block"><span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400 mb-1">Número</span><input className={inputClass} value={documentoBusqueda} readOnly/><input type="hidden" name="dni" value={documentoBusqueda}/></label>
     <Campo label="Fecha nacimiento" name="fecha_nacimiento" type="date" defaultValue={clienteBuscado?.fecha_nacimiento??''}/>
     <CampoTelefono label="Teléfono" name="telefono" defaultValue={clienteBuscado?.telefono??''} required/>
     <CampoTelefono label="Contacto alternativo" name="telefono_alternativo" defaultValue={clienteBuscado?.telefono_alternativo??''}/>
@@ -451,7 +451,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
   if(portas.length===0) setPortaTitularId(null)
   else if(portaTitularId===s.id || portas.length===1) setPortaTitularId(portas[0].id)
  }
-}} className="text-xs text-red-600 dark:text-red-300">Quitar</button></div><input type="hidden" name={`nuevo_tipo_${i}`} value={s.tipo}/>{s.tipo==='BAF'?<>{esAnadirTv?<><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5"><Selector label="Plan" name={`nuevo_producto_${i}`} opciones={lista.map(p=>({value:String(p.id),label:'AÑADIR TV'}))} required/><Selector label="Modalidad" name={`nuevo_modalidad_${i}`} opciones={opts(['Masivo','Cuit Standard','Cuit BAFE'])} required/><Campo label="Observaciones" name={`nuevo_observaciones_${i}`} required/></div><input type="hidden" name={`nuevo_tipo_domicilio_${i}`} value=""/><input type="hidden" name={`nuevo_tv_${i}`} value="SI"/><input type="hidden" name={`nuevo_decos_${i}`} value="0"/><input type="hidden" name={`nuevo_zona_${i}`} value=""/></>:<><div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5"><Selector label="Plan" name={`nuevo_producto_${i}`} opciones={lista.map(p=>({value:String(p.id),label:tituloProducto(p)}))} required/><Selector label="Tipo domicilio" name={`nuevo_tipo_domicilio_${i}`} opciones={tiposDomicilioInternet} required/><Selector label="Modalidad" name={`nuevo_modalidad_${i}`} opciones={opts(['Masivo','Cuit Standard','Cuit BAFE'])} required/><label className="block">
+}} className="text-xs text-red-600 dark:text-red-300">Quitar</button></div><input type="hidden" name={`nuevo_tipo_${i}`} value={s.tipo}/>{s.tipo==='BAF'?<>{esAnadirTv?<><div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5"><Selector label="Plan" name={`nuevo_producto_${i}`} opciones={lista.map(p=>({value:String(p.id),label:'AÑADIR TV'}))} required/><Selector label="Modalidad" name={`nuevo_modalidad_${i}`} opciones={opts(['Masivo','Cuit Standard','Cuit BAFE'])} required/><Campo label="Observaciones" name={`nuevo_observaciones_${i}`}/></div><input type="hidden" name={`nuevo_tipo_domicilio_${i}`} value=""/><input type="hidden" name={`nuevo_tv_${i}`} value="SI"/><input type="hidden" name={`nuevo_decos_${i}`} value="0"/><input type="hidden" name={`nuevo_zona_${i}`} value=""/></>:<><div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5"><Selector label="Plan" name={`nuevo_producto_${i}`} opciones={lista.map(p=>({value:String(p.id),label:tituloProducto(p)}))} required/><Selector label="Tipo domicilio" name={`nuevo_tipo_domicilio_${i}`} opciones={tiposDomicilioInternet} required/><Selector label="Modalidad" name={`nuevo_modalidad_${i}`} opciones={opts(['Masivo','Cuit Standard','Cuit BAFE'])} required/><label className="block">
  <span className="block text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400 mb-1">TV *</span>
  <select className={inputClass} name={`nuevo_tv_${i}`} required value={s.tv}
   onChange={(e)=>{const tv=e.target.value as 'NO'|'SI';setNuevos(a=>a.map(x=>x.id===s.id?{...x,tv,decos:tv==='NO'?'0':x.decos}:x))}}>
@@ -466,7 +466,7 @@ export default function FormularioVentas({nombreUsuario,vendedor,rol,puedeGestio
   <option value="0">0</option><option value="1">1</option><option value="2">2</option>
  </select>
  {s.tv==='NO' && <input type="hidden" name={`nuevo_decos_${i}`} value="0"/>}
-</label><Selector label="Zona" name={`nuevo_zona_${i}`} opciones={opts(zonas)}/><div className="sm:col-span-2"><Campo label="Horario contacto / observaciones" name={`nuevo_observaciones_${i}`} required/></div></div></>}
+</label><Selector label="Zona" name={`nuevo_zona_${i}`} opciones={opts(zonas)}/><div className="sm:col-span-2"><Campo label="Horario contacto / observaciones" name={`nuevo_observaciones_${i}`}/></div></div></>}
      {rol==='TERRENO'&&cargaItec&&!esAnadirTv&&(
       <div className="mt-3 rounded-xl border border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-800 p-3">
        <div className="mb-3">

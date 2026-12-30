@@ -84,11 +84,16 @@ export function SesionGestionVenta({ token, recursoClave, idOperacion, liberacio
     const restaurar = (e: PageTransitionEvent) => {
       if (e.persisted) window.location.replace(consulta)
     }
+    const sesionCerrada = () => {
+      if (propia?.token === token) propia = null
+    }
+    window.addEventListener('pgl:sesion-cerrada', sesionCerrada)
     window.addEventListener('beforeunload', avisar)
     window.addEventListener('pagehide', salir)
     window.addEventListener('popstate', cambioRuta)
     window.addEventListener('pageshow', restaurar)
     return () => {
+      window.removeEventListener('pgl:sesion-cerrada', sesionCerrada)
       window.removeEventListener('beforeunload', avisar)
       window.removeEventListener('pagehide', salir)
       window.removeEventListener('popstate', cambioRuta)
