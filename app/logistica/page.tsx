@@ -1,3 +1,4 @@
+import { puedeRecibirLote } from '../../lib/receptorLote'
 import MarcarGrupoListo from '../../components/MarcarGrupoListo'
 import { grupoMedio, seleccionarGrupo, confirmarTanda, type EntregaPreparada } from '../../lib/listasPorGrupo'
 import { redirect } from 'next/navigation'
@@ -224,6 +225,20 @@ async function entregarLoteTransporte(formData: FormData) {
     redirect('/ventas')
   }
 
+  // Consultar el medio real del lote y la pertenencia vigente antes del despacho.
+  const admin = createAdminClient()
+  const [lote, receptor] = await Promise.all([
+    admin.from('lotes_despacho').select('medio_despacho_chip_id').eq('id', loteDespachoId).single(),
+    admin.from('profiles').select('rol,activo,vendedor').eq('id', recibidoPor).single(),
+  ])
+  if (!lote.data || !receptor.data) redirect('/logistica?bandeja=LISTAS&receptorInvalido=1')
+
+  const { data: medio } = await admin.from('medios_despacho_chip').select('nombre')
+    .eq('id', lote.data.medio_despacho_chip_id).single()
+  if (!puedeRecibirLote(receptor.data, String(medio?.nombre ?? '').trim().toUpperCase())) {
+    redirect('/logistica?bandeja=LISTAS&receptorInvalido=1')
+  }
+
   const { error } = await supabase.rpc('entregar_lote_transporte', {
     p_lote_despacho_id: loteDespachoId,
     p_recibido_por: recibidoPor,
@@ -360,6 +375,7 @@ type SearchParams = Promise<{
   estado?: string
   pagina?: string
   aviso?: string
+  receptorInvalido?: string
 }>
 
 const GRUPOS_DESPACHO = [
@@ -690,7 +706,7 @@ export default async function LogisticaPage({
     medirConsulta('perfiles logísticos',
     admin
       .from('profiles')
-      .select('id, nombre, rol')
+      .select('id, nombre, rol, activo, vendedor')
       .in('rol', ['CADETERIA', 'TERRENO'])
       .eq('activo', true)
       .order('nombre', { ascending: true }),
@@ -784,11 +800,11 @@ export default async function LogisticaPage({
   const perfilesLogisticos = cadetesResultado.data ?? []
 
   const cadetes = perfilesLogisticos.filter(
-    (perfil: any) => String(perfil.rol ?? '').toUpperCase() === 'CADETERIA'
+    perfil => puedeRecibirLote(perfil, 'CADETERIA')
   )
 
   const terreno = perfilesLogisticos.filter(
-    (perfil: any) => String(perfil.rol ?? '').toUpperCase() === 'TERRENO'
+    perfil => puedeRecibirLote(perfil, 'LUCOM TERRENO')
   )
 
   const operacionPorId = new Map(
@@ -1243,6 +1259,11 @@ if (
           </p>
         </div>
 
+        {params?.receptorInvalido === '1' && (
+          <div role="alert" className="mb-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            No se pudo validar el receptor del lote. Revisá la selección y volvé a intentarlo.
+          </div>
+        )}
         {params?.aviso && (
           <div role="alert" className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
             <strong>Datos de entrega incompletos</strong>
