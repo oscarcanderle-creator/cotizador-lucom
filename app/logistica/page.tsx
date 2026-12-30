@@ -1,3 +1,5 @@
+import MarcarGrupoListo from '../../components/MarcarGrupoListo'
+import { grupoMedio, seleccionarGrupo, confirmarTanda, type EntregaPreparada } from '../../lib/listasPorGrupo'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '../../utils/supabase/server'
@@ -360,13 +362,6 @@ type SearchParams = Promise<{
   aviso?: string
 }>
 
-function grupoMedio(nombre: unknown) {
-  const normalizado = String(nombre ?? '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  if (normalizado === 'CADETERIA') return 'CADETERIA'
-  if (normalizado === 'LUCOM TERRENO' || normalizado === 'TERRENO') return 'LUCOM TERRENO'
-  return 'OTROS'
-}
-
 const GRUPOS_DESPACHO = [
   { codigo: 'CADETERIA', titulo: 'CADETERÍA' },
   { codigo: 'LUCOM TERRENO', titulo: 'LUCOM TERRENO' },
@@ -555,6 +550,24 @@ export default async function LogisticaPage({
     }
   }
 
+  const consultaEntregas = () => admin
+      .from('gestiones_entrega')
+      .select(`
+        id,
+        codigo_gestion,
+        operacion_id,
+        estado_entrega_id,
+        medio_despacho_chip_id,
+        fecha_lista_entrega,
+        fecha_primera_distribucion,
+        fecha_reingreso,
+        cantidad_impresiones,
+        fecha_ultima_impresion,
+        created_at,
+        updated_at
+      `)
+      .order('created_at', { ascending: false })
+
   const cargarPreparacion = bandejaActiva === 'PARA_PREPARAR'
 
   const operacionesElegiblesResultado = cargarPreparacion
@@ -635,24 +648,9 @@ export default async function LogisticaPage({
       .select('id, nombre, activo')
     ),
 
-    medirConsulta('gestiones de entrega',
-    admin
-      .from('gestiones_entrega')
-      .select(`
-        id,
-        codigo_gestion,
-        operacion_id,
-        estado_entrega_id,
-        medio_despacho_chip_id,
-        fecha_lista_entrega,
-        fecha_primera_distribucion,
-        fecha_reingreso,
-        cantidad_impresiones,
-        fecha_ultima_impresion,
-        created_at,
-        updated_at
-      `)
-      .order('created_at', { ascending: false })
+    medirConsulta('gestiones de entrega', bandejaActiva === 'EN_PREPARACION'
+      ? consultarTodasLasFilas(() => consultaEntregas().order('id', { ascending: false }))
+      : consultaEntregas()
     ),
 
     medirConsulta('estados de entrega',
@@ -1650,11 +1648,37 @@ if (
             ) : (
               GRUPOS_DESPACHO.filter(grupo => grupo.codigo !== 'OTROS' || registrosGE.some((g: any) => grupoMedio(g.medio?.nombre) === 'OTROS')).map(grupo => {
                 const gestionesGrupo = registrosPagina.filter((g: any) => grupoMedio(g.medio?.nombre) === grupo.codigo)
+                const accionGrupal = bandejaActiva === 'EN_PREPARACION' && grupo.codigo !== 'OTROS'
+                const todas = accionGrupal
+                  ? seleccionarGrupo(registrosGE, grupo.codigo)
+                  : gestionesGrupo
+                const aptas: EntregaPreparada[] = accionGrupal ? todas
+                  .filter(g => !datosFaltantes(g.operacion).length)
+                  .map(({id, estado_entrega_id, medio_despacho_chip_id, updated_at}) =>
+                    ({id, estado_entrega_id, medio_despacho_chip_id, updated_at})) : []
+                const actor = user.id
+
+                // Next cifra la selección de la página. El cliente solo indica el inicio de la tanda.
+                async function confirmarGrupo(inicio: number) {
+                  'use server'
+                  const sesion = await createClient()
+                  const {data: {user: actual}} = await sesion.auth.getUser()
+                  if (!actual || actual.id !== actor) throw new Error('Sesión inválida')
+                  const {data: perfil} = await sesion.from('profiles')
+                    .select('rol,activo').eq('id', actual.id).single()
+                  if (!perfil?.activo || !ROLES_LOGISTICA.includes(perfil.rol)) throw new Error('Sin permisos')
+                  return confirmarTanda(sesion, createAdminClient(), aptas, inicio)
+                }
+
                 return (
                   <div key={grupo.codigo} className="space-y-4">
-                    <div className="flex items-center justify-between rounded-xl bg-gray-900 px-5 py-4 text-white">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-900 px-5 py-4 text-white">
                       <h2 className="text-lg font-semibold">{grupo.titulo}</h2>
-                      <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-semibold">{gestionesGrupo.length} gestiones</span>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="rounded-full bg-white/20 px-3 py-1 text-sm font-semibold">{todas.length} gestiones</span>
+                        {accionGrupal && <MarcarGrupoListo titulo={grupo.titulo} total={todas.length}
+                          aptas={aptas.length} confirmarAction={confirmarGrupo} />}
+                      </div>
                     </div>
                     {gestionesGrupo.map((gestion: any) => {
                 const operacion = gestion.operacion
