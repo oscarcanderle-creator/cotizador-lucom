@@ -1,3 +1,5 @@
+import NormalizarNombres from '../../../components/NormalizarNombres'
+import { nombreUsuario, cambiosDeNombre } from '../../../lib/nombreUsuario'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 
@@ -86,6 +88,28 @@ export default async function AdminUsuariosPage() {
     throw new Error(error.message)
   }
 
+  const cambios = cambiosDeNombre(usuarios ?? [])
+
+  async function aplicarNombres(ids: string[]) {
+    'use server'
+    const { adminClient: admin } = await validarAdmin()
+    if (!Array.isArray(ids) || ids.length > 10) throw new Error('Selección inválida')
+    // El navegador solo selecciona IDs. Los nombres provienen de la vista previa del servidor.
+    const seleccion = cambios.filter(c => ids.includes(c.id))
+    let aplicados = 0
+    for (const {id, anterior, nuevo} of seleccion) {
+      const actual = await admin.from('profiles').select('nombre').eq('id', id).single()
+      if (actual.data?.nombre !== anterior) continue
+      const auth = await admin.auth.admin.updateUserById(id, {user_metadata: {nombre: nuevo}})
+      if (auth.error) continue
+      // Auth puede haber sincronizado el nombre mediante un trigger.
+      const perfil = await admin.from('profiles').update({nombre: nuevo})
+        .eq('id', id).in('nombre', [anterior, nuevo]).select('nombre').single()
+      if (perfil.data?.nombre === nuevo) aplicados++
+    }
+    return aplicados
+  }
+
   /*
    * Traemos el email desde Supabase Auth.
    * La contraseña nunca se lee ni se muestra.
@@ -152,9 +176,7 @@ export default async function AdminUsuariosPage() {
     const { adminClient } =
       await validarAdmin()
 
-    const nombre = String(
-      formData.get('nombre') ?? ''
-    ).trim()
+    const nombre = nombreUsuario(String(formData.get('nombre') ?? ''))
 
     const vendedor = String(
       formData.get('vendedor') ?? ''
@@ -662,6 +684,8 @@ export default async function AdminUsuariosPage() {
             NUEVO USUARIO
         ================================================== */}
 
+        <NormalizarNombres cambios={cambios} aplicarAction={aplicarNombres} />
+
         <form
           action={crearUsuario}
           className="bg-white border border-gray-200 rounded-xl p-5 mb-6 dark:bg-slate-800 dark:border-slate-700"
@@ -679,6 +703,7 @@ export default async function AdminUsuariosPage() {
               <input
                 type="text"
                 name="nombre"
+                placeholder="Oscar Canderle"
                 required
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
               />
