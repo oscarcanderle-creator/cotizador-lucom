@@ -109,53 +109,9 @@ DECLARE
 'domicilios',
 'clientes'];
  t text;
- -- Conteos iniciales del ensayo aprobado en Supabase (columna registros_anteriores).
- -- Nunca sustituir un faltante por cero ni por el conteo de la propia ejecución.
- aprobados CONSTANT jsonb := '{
-   "public.agenda_gestion_historial": 2,
-   "public.agenda_gestion": 1,
-   "public.evidencias_entrega": 4,
-   "public.gestion_entrega_impresiones": 27,
-   "public.gestion_entrega_items": 24,
-   "public.historial_reasignaciones_entrega": 0,
-   "public.lote_despacho_gestiones": 12,
-   "public.lotes_despacho": 7,
-   "public.gestiones_entrega": 22,
-   "public.historial_consultas": 22,
-   "public.historial_estados_consultas": 4,
-   "public.historial_pedidos": 7,
-   "public.historial_estados_pedidos": 1,
-   "public.historial_correcciones_venta": 8,
-   "public.solicitudes_correccion_venta": 0,
-   "public.historial_estados_producto": 43,
-   "public.historial_producto": 183,
-   "public.transferencias_bboo_producto": 1,
-   "public.transferencias_gestion_producto": 6,
-   "public.documentos_producto_movil": 31,
-   "public.historial_estados_operacion": 0,
-   "public.historial_operacion": 0,
-   "public.historial_bloqueos_gestion": 325,
-   "public.bloqueos_gestion": 22,
-   "public.operacion_contexto_comercial": 11,
-   "public.gestion_producto_baf": 6240,
-   "public.gestion_producto_movil": 6139,
-   "public.operacion_producto_baf": 6240,
-   "public.operacion_producto_movil": 6139,
-   "public.gestion_baf": 0,
-   "public.gestion_porta": 0,
-   "public.operaciones_baf": 0,
-   "public.operaciones_porta": 0,
-   "public.operaciones_factibilidad": 0,
-   "public.consultas": 7,
-   "public.pedidos": 2,
-   "public.migracion_historica_registros": 12045,
-   "public.migracion_historica_lotes": 1,
-   "public.operacion_productos": 12379,
-   "public.operaciones": 12369,
-   "public.cliente_servicios": 17,
-   "public.domicilios": 12369,
-   "public.clientes": 8984
- }'::jsonb;
+ -- Sin valores por defecto. Deben proceder del ensayo independiente en el destino.
+ aprobados CONSTANT jsonb := nullif(current_setting('pgl.conteos_aprobados',true),'')::jsonb;
+ respaldo CONSTANT text := current_setting('pgl.restauracion_verificada',true);
  diferencias text;
  v_conteo bigint;
  dependencia record;
@@ -164,6 +120,12 @@ DECLARE
  filtro text;
  v_huella bytea;
 BEGIN
+ IF nullif(trim(respaldo),'') IS NULL OR jsonb_typeof(aprobados) IS DISTINCT FROM 'object' THEN
+   RAISE EXCEPTION 'Falta referencia de restauración verificada o conteos aprobados';
+ END IF;
+ IF (SELECT count(*) FROM jsonb_object_keys(aprobados)) <> cardinality(tablas) THEN
+   RAISE EXCEPTION 'Inventario incompleto o ajeno a esta versión';
+ END IF;
  -- Crear y consumir la tabla temporal dentro del mismo bloque.
  CREATE TEMP TABLE auditoria_preservacion (
   tabla text PRIMARY KEY,

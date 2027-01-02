@@ -1,0 +1,25 @@
+# Control previo obligatorio al corte de Sheets
+
+El ensayo usa --ensayo-local y un catálogo privado. No ejecutar la limpieza en la prueba. Para la carga definitiva, detener las escrituras y la importación de ITEC Fija, respaldar y verificar restauración. Volver a calcular dependencias, inventario, huellas y conteos de las fuentes definitivas. No reutilizar los conteos fijos de limpieza-definitiva.sql.
+
+Antes de importar, vaciar los datos operativos de prueba, incluidas operaciones nativas e históricas, productos de operación, gestiones, clientes, domicilios, servicios asociados, consultas, pedidos y trazas de lotes previos. Revisar dependencias en una transacción y cancelar si el alcance cambia. Confirmar cero operaciones y trazas antes de continuar.
+
+Las ventas de Terreno se ingresaban manualmente. ITEC Fija - Ventas BAF crea operaciones directamente. Deben quedar eliminadas en la limpieza y no se debe reprocesar el histórico de ITEC Fija para el período cubierto por Sheets. Confirmar si existen nuevos destinos de ese importador al corte. Conservar reportes independientes FIJA e ITEC móvil, los demás reportes, usuarios, permisos, productos de catálogo y configuración. Comparar inventario antes y después.
+
+Usar solo Respuestas de formulario 1. El ensayo cubre estados finales. Clasificar por separado las excepciones y estados no finales. Revisar filas críticas, equivalencias, nombres, SDS, OT y teléfono compartido. La auditoría previa a escritura exige fecha Porta, incluso si la réplica local permite nulos. Bloquear el corte ante ventas finales faltantes o datos sin conciliar. Comparar por origen y fila, además de totales, y verificar reejecución sin duplicados. Este documento no ejecuta ninguna acción.
+
+## Secuencia de comprobación
+
+1. En el checkout del migrador, ejecutar `npm run test:migracion` con Node 22.13 o posterior. La prueba de limpieza utiliza exclusivamente PGlite en memoria con registros sintéticos.
+2. Para los Excel de corte, usar las rutas explícitas y una carpeta privada con `base.json` que contenga los catálogos actualizados bajo la clave `catalogos`. Excluir estos datos, las salidas y los archivos fuente de Git. Ejecutar desde la raíz del proyecto.
+
+```sh
+node --max-old-space-size=4600 scripts/migracion-historica/importar.mjs --auditoria-local --base-local "$CATALOGOS" --archivo-baf "$BAF" --archivo-movil "$MOVIL"
+node --max-old-space-size=4600 scripts/migracion-historica/importar.mjs --ensayo-local --base-local "$CATALOGOS" --archivo-baf "$BAF" --archivo-movil "$MOVIL"
+```
+
+3. Comprobar proyecto, versión de función, índices y permisos con `diagnostico-test.sql`. Comparar catálogos con el destino mediante `--auditoria-definitiva` sin modos de escritura. La réplica local no reproduce todos los permisos, triggers ni dependencias. Antes de probar en un destino aislado autorizado, aplicar allí la migración 20270102090000. Verificar la versión de la RPC y que solo service_role entre los roles de aplicación pueda ejecutarla. La huella previa debe coincidir con la definición auditada. No aplicar automáticamente a producción.
+4. Antes de vaciar una base con datos, identificar una copia recuperable con fecha y destino. Restaurarla en un entorno separado, verificar conteos, esquema, vínculos, usuarios, permisos y reportes, y comprobar por separado los archivos vinculados en Storage. Registrar el identificador de la copia y la evidencia de restauración. Los scripts de rollback JSON/Excel solo sirven para comparar cambios. No sustituyen este respaldo.
+5. Con las escrituras detenidas y autorización para la intervención, ejecutar primero `ensayo-limpieza.sql` completo en la copia restaurada. Hace DELETE dentro de una transacción y termina con ROLLBACK. Comprobar ausencia de efectos externos antes de ensayar en el destino. Conservar el JSON de conteos del destino y revisarlo. La limpieza definitiva exige los parámetros de sesión `pgl.conteos_aprobados` (JSON exacto de 43 claves) y `pgl.restauracion_verificada` (referencia documental). Configurarlos solo para la sesión autorizada, en la misma conexión que el script. Cerrar la sesión al terminar. Son requisitos de control, no verifican automáticamente la existencia de una copia remota.
+6. La modalidad --prueba-importacion escribe solo cuatro operaciones reales. Para un ensayo completo, utilizar una base de prueba aislada vacía. No combinar los dos modos sobre la misma base sin restaurar su estado inicial. Una carga se ejecuta por operación. Si se interrumpe, conservar el lote y los mismos archivos para --reanudar-lote. La versión nueva comprueba las huellas y rechaza lotes antiguos o mezclados.
+7. Conciliar por origen y fila. Cada móvil conserva su NIM y su teléfono de venta en datos_origen._migracion.telefono_1, además del alternativo en telefono_2. La ficha única conserva el contacto asignado al crear el cliente. Para igual documento se selecciona un titular sin TT o X2, priorizando la variante más frecuente. Conservar los originales en la traza y revisar posibles homónimos. FWA se guarda como LINEA_NUEVA con es_fwa verdadero. Verificar que las ventas Añadir TV tengan estado Cargado y fecha histórica.

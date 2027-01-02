@@ -165,6 +165,10 @@ BEGIN
      fila.tabla, fila.registros_anteriores, fila.registros_posteriores, fila.resultado;
  END LOOP;
 
+ PERFORM set_config('pgl.propuesta', (
+   SELECT jsonb_object_agg(tabla, registros_anteriores)::text
+   FROM pg_temp.auditoria_preservacion WHERE eliminar
+ ), true);
  -- Pasar únicamente el informe al SELECT del editor, con alcance transaccional.
  PERFORM set_config('pgl.informe_ensayo', (
    SELECT jsonb_agg(to_jsonb(informe))::text
@@ -181,4 +185,6 @@ FROM jsonb_to_recordset(current_setting('pgl.informe_ensayo')::jsonb)
   AS informe(tabla text, registros_anteriores bigint, registros_posteriores bigint, resultado text)
 ORDER BY tabla;
 
+-- No se propaga a la limpieza. Revisar y aprobar por separado.
+SELECT current_setting('pgl.propuesta')::jsonb AS conteos_para_revision;
 ROLLBACK;

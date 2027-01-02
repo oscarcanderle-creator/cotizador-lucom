@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:migracion": "node --test scripts/reglas-migracion.test.mjs scripts/limpieza-migracion.test.mjs",
     "test:vocalcom": "node --test scripts/vocalcom.test.mjs"
   },
   "dependencies": {

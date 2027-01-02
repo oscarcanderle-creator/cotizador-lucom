@@ -1,3 +1,7 @@
+import {destinoFila, homologar, ajustarVendedor, equivalenciaAprobada, documento, instalacion, compania} from './reglas.mjs'
+const auditoriaLocal = process.argv.includes('--auditoria-local')
+const ensayoLocal = process.argv.includes('--ensayo-local') || auditoriaLocal
+if (ensayoLocal && ['--prueba-importacion','--importar','--reanudar-lote'].some(k=>process.argv.includes(k))) throw new Error('Ensayo local incompatible con escritura')
 import ExcelJS from 'exceljs'
 import dotenv from 'dotenv'
 import { createClient } from '@supabase/supabase-js'
@@ -7,18 +11,18 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
-dotenv.config({ path: '.env.local' })
+if (!ensayoLocal) dotenv.config({ path: '.env.local' })
 
 const {
   NEXT_PUBLIC_SUPABASE_URL,
   SUPABASE_SECRET_KEY,
 } = process.env
 
-if (!NEXT_PUBLIC_SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+if (!ensayoLocal && (!NEXT_PUBLIC_SUPABASE_URL || !SUPABASE_SECRET_KEY)) {
   throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SECRET_KEY en .env.local')
 }
 
-const supabase = createClient(
+const supabase = ensayoLocal ? null : createClient(
   NEXT_PUBLIC_SUPABASE_URL,
   SUPABASE_SECRET_KEY,
   {
@@ -58,6 +62,8 @@ function texto(v) {
   if (v instanceof Date) return v
 
   if (typeof v === 'object') {
+    if (v.hyperlink && Number.isFinite(v.text)) return String(v.text)
+    if (Array.isArray(v.text?.richText)) return texto(v.text)
     if (Array.isArray(v.richText)) {
       return v.richText.map(x => x.text ?? '').join('').trim()
     }
@@ -122,16 +128,6 @@ function fechaReal(v) {
 }
 
 // Preserve unexpected values for review rather than silently deleting letters.
-function documentoHistorico(v) {
-  const original = String(texto(v)).trim()
-  if (!original) return null
-  const identificado = original.match(/^(?:CUIT|CUIL|DNI|LE|LC)\s*[:.]?\s*([\d.\s-]+)$/i)
-  const numero = identificado ? identificado[1] : original
-  return /^[\d.\s-]+$/.test(numero)
-    ? numero.replace(/[.\s-]/g, '')
-    : original
-}
-
 function telefonoHistorico(v) {
   const original = String(texto(v)).trim()
   if (!original) return null
@@ -142,12 +138,6 @@ function telefonoHistorico(v) {
 
 function digitos(v) {
   return String(texto(v)).replace(/\D/g, '')
-}
-
-function tipoDocumento(v) {
-  const d = digitos(v)
-  if (d.length === 11) return 'CUIT'
-  return 'DNI'
 }
 
 function negocioDocumento(v) {
@@ -502,7 +492,7 @@ function resolverProductoMovil(catalogos, tipo, row, planInfo) {
 
 function resolverProductoBaf(catalogos, row) {
   const planOriginal = texto(row.getCell(12).value)
-  const planRaw = row.number === 6374 && normalizar(planOriginal) === '200'
+  const planRaw = normalizar(row.getCell(30).value).startsWith('MASTV') ? 'ANADIR TV' : normalizar(planOriginal) === '200'
     ? '200M RESIDENCIAL'
     : normalizar(planOriginal)
 
@@ -950,9 +940,9 @@ function resolverResponsableHistorico(catalogos, valor) {
 
   if (!clave) return { original, perfil: null, metodo: 'VACIO' }
 
+  const asignacion = equivalenciaAprobada(catalogos.profiles, original, 'responsable')
+  if (asignacion) return { original, ...asignacion }
   if ([
-    'BAFLUCOM',
-    'CALLPORTA',
     'NO ES PROSPECTO',
     'BOT VOCALCOM',
     '10171636',
@@ -975,6 +965,8 @@ function resolverBbooHistorico(catalogos, valor) {
   const original = texto(valor)
   const clave = normalizar(original)
 
+  const asignacion = equivalenciaAprobada(catalogos.profiles, original, 'bboo')
+  if (asignacion) return { original, ...asignacion }
   const mapa = new Map([
     ['EMANUEL', 'e3ac27c8-ba07-40c2-861a-436850907d04'],
     ['YANINA O', '1265dca5-1a9b-4514-8225-73981103560e'],
@@ -1147,7 +1139,21 @@ function nombreApellidoHistorico(v) {
 // Source identity is independent of the downloaded filename.
 const fuentesHistoricas = new Map()
 
+function claseFila(movil, row) {
+  return destinoFila(movil, i => texto(row.getCell(i).value))
+}
+
+let titulares
 async function identificarFuentesActivas(baf, movil) {
+  const clientes = []
+  for (const [esMovil, hoja] of [[false,baf],[true,movil]]) {
+    hoja.eachRow((row, i) => {
+      if (i === 1 || claseFila(esMovil,row) !== 'FINAL') return
+      const doc = documento(texto(row.getCell(esMovil ? 6 : 4).value))
+      clientes.push([doc?.numero, String(texto(row.getCell(5).value))])
+    })
+  }
+  titulares = homologar(clientes)
   for (const [origen, archivo] of [['BAF', ARCHIVO_BAF], ['MOVIL', ARCHIVO_MOVIL]]) {
     const sha256 = createHash('sha256').update(await readFile(archivo)).digest('hex')
     fuentesHistoricas.set(origen, {
@@ -1162,8 +1168,6 @@ async function identificarFuentesActivas(baf, movil) {
 
 function datosOrigenConTrazabilidad(row, columnas, origen, fila) {
   const datos = filaOrigenJson(row, columnas)
-  const correcciones = origen === 'BAF' ? (correccionesAplicadas.get(fila) || []) : []
-  for (const cambio of correcciones) datos[String(cambio.columna)] = cambio.anterior
   const fuente = fuentesHistoricas.get(origen)
   if (!fuente) throw new Error('Fuente no identificada: ' + origen)
   return {
@@ -1173,7 +1177,7 @@ function datosOrigenConTrazabilidad(row, columnas, origen, fila) {
       ...fuente,
       fila,
       clave: fuente.clase + ':' + origen + ':' + fila,
-      correcciones,
+      correcciones: [],
       hash_fila: createHash('sha256').update(JSON.stringify(datos)).digest('hex'),
     },
   }
@@ -1183,6 +1187,7 @@ function filaOrigenJson(row, maxColumna) {
   const datos = {}
 
   for (let i = 1; i <= maxColumna; i++) {
+    if (maxColumna === 39 && i >= 31 && i <= 34) continue
     const valor = row.getCell(i).value
 
     if (valor instanceof Date) {
@@ -1425,8 +1430,6 @@ function construirRegistroBaf(
     producto_id: producto?.id ?? null,
     tipo_producto: tipoProducto,
 
-    dni: documentoHistorico(row.getCell(4).value),
-    tipo_documento: tipoDocumento(row.getCell(4).value),
 
     nombre: nombres.nombre,
     apellido: nombres.apellido,
@@ -1621,6 +1624,7 @@ function construirRegistroBaf(
     },
   }
 
+  aplicarReglas(payload, row, catalogos)
   return payload
 }
 
@@ -1732,7 +1736,7 @@ function construirRegistroMovil(
 
   if (
     texto(row.getCell(24).value) &&
-    !bboo.perfil
+    !bboo.perfil && bboo.metodo !== 'HISTORICO_AUTORIZADO'
   ) {
     advertencias.push('BBOO_SIN_PERFIL')
   }
@@ -1777,8 +1781,6 @@ function construirRegistroMovil(
     producto_id: producto?.id ?? null,
     tipo_producto: tipo,
 
-    dni: documentoHistorico(row.getCell(6).value),
-    tipo_documento: tipoDocumento(row.getCell(6).value),
 
     nombre: nombres.nombre,
     apellido: nombres.apellido,
@@ -1786,11 +1788,8 @@ function construirRegistroMovil(
 
     email: texto(row.getCell(9).value) || null,
 
-    /*
-     * El archivo móvil no posee un teléfono principal independiente.
-     * No reutilizamos el NIM como teléfono del cliente.
-     */
-    telefono: null,
+    // PORTA y Línea Nueva conservan el NIM y lo usan también como Teléfono 1.
+    telefono: telefonoHistorico(nimOriginal),
     telefono_alternativo:
       telefonoHistorico(row.getCell(12).value),
 
@@ -1933,6 +1932,7 @@ function construirRegistroMovil(
     },
   }
 
+  aplicarReglas(payload, row, catalogos)
   return payload
 }
 
@@ -1983,17 +1983,16 @@ function construirVendedoresLtHistoricos(baf, movil) {
     }
   }
 
-  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
+  for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
-    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
-    if (!tieneContenidoBaf(row)) continue
+    if (claseFila(false,row) !== 'FINAL') continue
 
     registrarLtHistorico(row.getCell(3).value)
   }
 
   for (let f = 2; f <= movil.rowCount; f++) {
     const row = movil.getRow(f)
-    if (!tieneContenidoMovil(row)) continue
+    if (claseFila(true,row) !== 'FINAL') continue
 
     registrarLtHistorico(row.getCell(4).value)
   }
@@ -2001,6 +2000,12 @@ function construirVendedoresLtHistoricos(baf, movil) {
   return vendedoresLtHistoricos
 }
 
+
+function huellaFuentes() {
+  const hash = createHash('sha256')
+  for (const fuente of fuentesHistoricas.values()) hash.update(fuente.sha256)
+  return 'V91:' + hash.digest('hex')
+}
 
 async function ejecutarReanudacionLote(
   loteId,
@@ -2023,6 +2028,15 @@ async function ejecutarReanudacionLote(
     )
   }
 
+  if (!lote.observaciones?.startsWith(huellaFuentes()) ||
+      lote.total_baf + lote.total_movil !== registrosValidos.length)
+    throw new Error('El lote no corresponde a estos archivos. Reanudación cancelada.')
+  if (yaImportadas.size) {
+    const {count,error} = await supabase.from('migracion_historica_registros')
+      .select('*',{count:'exact',head:true}).eq('lote_id',loteId)
+    if (error || count !== yaImportadas.size)
+      throw new Error('Se detectaron filas de otro lote. Reanudación cancelada.')
+  }
   const pendientes = registrosValidos.filter(
     r => !yaImportadas.has(`${r.origen}:${r.fila}`)
   )
@@ -2138,7 +2152,7 @@ async function ejecutarReanudacionLote(
       total_error: erroresNuevos,
       finalizado_at: new Date().toISOString(),
       observaciones:
-        `Migración histórica reanudada. ` +
+        huellaFuentes() + ` Migración histórica reanudada. ` +
         `Nuevos=${importadosNuevos}; ` +
         `omitidos=${omitidosNuevos}; ` +
         `errores=${erroresNuevos}; ` +
@@ -2250,7 +2264,7 @@ async function ejecutarImportacionMasiva(registrosValidos) {
       total_omitido: 0,
       total_error: 0,
       observaciones:
-        'Migración histórica masiva controlada desde importar.mjs',
+        huellaFuentes(),
     })
     .select()
     .single()
@@ -2391,12 +2405,11 @@ async function ejecutarPruebaImportacion(
   // ----------------------------------------------------------
   // Buscar BAF y FWA en el archivo BAF.
   // ----------------------------------------------------------
-  for (let fila = 2; fila <= Math.min(baf.rowCount, 8597); fila++) {
+  for (let fila = 2; fila <= baf.rowCount; fila++) {
     if (candidatos.BAF && candidatos.FWA) break
 
     const row = baf.getRow(fila)
-    if (EXCLUSIONES_BAF_ACTIVO.has(fila)) continue
-    if (!tieneContenidoBaf(row)) continue
+    if (claseFila(false,row) !== 'FINAL') continue
 
     try {
       const payload = construirRegistroBaf(
@@ -2424,7 +2437,7 @@ async function ejecutarPruebaImportacion(
         }
 
         if (
-          payload.tipo_producto === 'FWA' &&
+          payload.es_fwa &&
           !candidatos.FWA
         ) {
           candidatos.FWA = {
@@ -2446,7 +2459,7 @@ async function ejecutarPruebaImportacion(
     if (candidatos.PORTA && candidatos.LINEA_NUEVA) break
 
     const row = movil.getRow(fila)
-    if (!tieneContenidoMovil(row)) continue
+    if (claseFila(true,row) !== 'FINAL') continue
 
     try {
       const payload = construirRegistroMovil(
@@ -2601,66 +2614,25 @@ async function ejecutarPruebaImportacion(
   console.log('')
 }
 
-// Approved exclusions apply only to the active BAF source.
-const EXCLUSIONES_BAF_ACTIVO = new Map([
-  [2370, '11051772'], [4075, '40245470'],
-  [7442, '47249901'], [4474, '21393045'],
-])
-
-const CORRECCIONES_BAF_ACTIVO = [
-  [539, '31520270', '02403838FAE', '52630714'],
-  [1305, '36146169', '02421855FAE', '53597975'],
-  [2133, '43996641', '02437806FAE', '54416749'],
-  [3034, '27324065496', '02462239FAE', '55998347'],
-  [3310, '38987322', '02469392FAE', '56390889'],
-  [3533, '24368872', '02475514FAE', '56524861'],
-  [5056, '33699352', '02522315FAE', '58571516'],
-  [5057, '36146001', '02522356FAE', '58572551'],
-]
-
-const correccionesAplicadas = new Map()
-
-function aplicarCorreccionesBaf(baf) {
-  const cambios = []
-  for (const [fila, documento, sds, ot] of CORRECCIONES_BAF_ACTIVO) {
-    const row = baf.getRow(fila)
-    if (documentoHistorico(row.getCell(4).value) !== documento) {
-      throw new Error('DOCUMENTO NO COINCIDE EN CORRECCION BAF: ' + fila)
-    }
-    for (const [columna, campo, nuevo] of [[24, 'SDS', sds], [25, 'OT', ot]]) {
-      const anterior = String(texto(row.getCell(columna).value)).trim()
-      if (anterior && anterior !== nuevo) {
-        throw new Error('CONFLICTO CORRECCION BAF: ' + fila + ' ' + campo)
-      }
-      if (!anterior) cambios.push({ fila, columna, campo, anterior, nuevo })
-    }
-  }
-  for (const cambio of cambios) {
-    baf.getRow(cambio.fila).getCell(cambio.columna).value = cambio.nuevo
-    if (!correccionesAplicadas.has(cambio.fila)) correccionesAplicadas.set(cambio.fila, [])
-    correccionesAplicadas.get(cambio.fila).push(cambio)
-  }
-  console.table(cambios)
-}
-
-function validarExclusionesBaf(baf) {
-  for (const [fila, documento] of EXCLUSIONES_BAF_ACTIVO) {
-    const row = baf.getRow(fila)
-    if (documentoHistorico(row.getCell(4).value) !== documento ||
-        String(texto(row.getCell(24).value)).trim() ||
-        (fila !== 4474 && String(texto(row.getCell(25).value)).trim())) {
-      throw new Error('EXCLUSION NO VERIFICADA: BAF fila ' + fila)
-    }
-  }
-}
-
+// Validaciones adicionales antes de cualquier escritura remota.
 function erroresComercialesHistoricos(p) {
   const estado = normalizar(p.estado_original)
   const errores = []
   const exigir = (campo) => {
     if (!p[campo]) errores.push('CAMPO_FINAL_FALTANTE:' + campo)
   }
-  if (p.tipo_producto === 'BAF' && estado === 'CARGADO') {
+  exigir('dni')
+  exigir('nombre')
+  if (!p.estado_baf_id && !p.estado_bboo_id) errores.push('ESTADO_NO_RESUELTO')
+  if (!String(p.datos_origen?.['5'] ?? '').trim()) errores.push('CLIENTE_VACIO')
+  if (!/^\+?\d+$/.test(p.telefono || '')) errores.push('TELEFONO_INVALIDO')
+  if (['PORTA','LINEA_NUEVA'].includes(p.tipo_producto)) {
+    if (!p.es_fwa) exigir('nim')
+    if (p.sds) exigir('estado_porta_id')
+  }
+  if (p.tipo_producto === 'BAF' && !/^\d{8}$/.test(p.orden_trabajo || '')) errores.push('OT_INVALIDA')
+  if (p.tipo_producto === 'BAF' && ['CARGADO','MASTV CARGADO'].includes(estado)) {
+    if (p.datos_origen?.['27'] && !p.fecha_instalacion) errores.push('INSTALACION_INVALIDA')
     exigir('sds'); exigir('orden_trabajo'); exigir('fecha_gestion')
     // fechaIso genera UTC canónico. El viaje de ida y vuelta detecta días imposibles.
     if (p.fecha_gestion) {
@@ -2670,7 +2642,7 @@ function erroresComercialesHistoricos(p) {
       }
     }
   }
-  if (p.tipo_producto === 'FWA' && ['CARGADO', 'FWA CARGADO'].includes(estado)) {
+  if (p.es_fwa && ['CARGADO', 'FWA CARGADO'].includes(estado)) {
     exigir('sds'); exigir('fecha_carga_stl'); exigir('estado_bboo_id')
   }
   if (p.tipo_producto === 'PORTA' && estado === 'ACTIVA NRO PORTADO') {
@@ -2687,6 +2659,8 @@ async function main() {
   const esImportacion = process.argv.includes('--importar')
   const esReanudacion = process.argv.includes('--reanudar-lote')
 
+  if ([esPrueba,esImportacion,esReanudacion].filter(Boolean).length > 1)
+    throw new Error('Elegir un único modo de escritura')
   if (process.argv.includes('--auditoria-definitiva') && (esPrueba || esImportacion || esReanudacion)) {
     throw new Error('--auditoria-definitiva es exclusivamente de lectura')
   }
@@ -2709,18 +2683,30 @@ async function main() {
   const [baf, movil, catalogos] = await Promise.all([
     cargarExcel(ARCHIVO_BAF),
     cargarExcel(ARCHIVO_MOVIL),
-    cargarCatalogos(),
+    auditoriaLocal
+      ? readFile(path.join(argumento('--base-local'), 'base.json'), 'utf8')
+        .then(s => ({...JSON.parse(s).catalogos, migracion_historica_registros: []}))
+      : cargarCatalogos(),
   ])
 
   await identificarFuentesActivas(baf, movil)
   console.table([...fuentesHistoricas.values()])
-  validarExclusionesBaf(baf)
-  aplicarCorreccionesBaf(baf)
-  console.table([...EXCLUSIONES_BAF_ACTIVO].map(([fila, documento]) => ({fila, documento, motivo: 'EXCLUSION_APROBADA'})))
-
   const vendedoresLtHistoricos =
     construirVendedoresLtHistoricos(baf, movil)
 
+  if (esPrueba || esImportacion || esReanudacion) {
+    const {data,error} = await supabase.rpc('importar_operacion_historica',{
+      p_lote_id:null,p_origen:'VERIFICAR_VERSION',p_fila_origen:null,p_datos:{}
+    })
+    if (error || data?.version !== '20270102090000')
+      throw new Error('Migrador SQL incompatible. No se creó ningún lote.')
+  }
+  if (esPrueba || esImportacion) {
+    for (const tabla of ['operaciones','clientes','migracion_historica_registros','migracion_historica_lotes']) {
+      const {count,error} = await supabase.from(tabla).select('*',{head:true,count:'exact'})
+      if (error || count !== 0) throw new Error('Destino sin limpiar o inaccesible: ' + tabla)
+    }
+  }
   if (process.argv.includes('--prueba-importacion')) {
     await ejecutarPruebaImportacion(
       catalogos,
@@ -2794,26 +2780,12 @@ async function main() {
     }
   }
 
-  function esVentaConcretadaBaf(row) {
-    return normalizar(row.getCell(30).value) === 'CARGADO'
-  }
+  const esVentaConcretadaBaf = row => claseFila(false,row) === 'FINAL'
+  const esVentaConcretadaMovil = row => claseFila(true,row) === 'FINAL'
 
-  function esVentaConcretadaMovil(row) {
-    const estado = normalizar(row.getCell(29).value)
-
-    return [
-      'ACTIVA NRO PORTADO',
-      'LINEA NUEVA ACTIVA',
-      'LINEA NUEVA ACTIVA S/LEGAJO',
-      'LINEA NUEVA ACTIVA S LEGAJO',
-      'LINEA NUEVA ACTIVA S/LEGAGO',
-    ].includes(estado)
-  }
-
-  for (let fila = 2; fila <= Math.min(baf.rowCount, 8597); fila++) {
+  for (let fila = 2; fila <= baf.rowCount; fila++) {
     const row = baf.getRow(fila)
-    if (EXCLUSIONES_BAF_ACTIVO.has(fila)) continue
-    if (!tieneContenidoBaf(row)) continue
+    if (claseFila(false,row) !== 'FINAL') continue
 
     resumen.baf.leidas++
 
@@ -2905,7 +2877,7 @@ async function main() {
 
   for (let fila = 2; fila <= movil.rowCount; fila++) {
     const row = movil.getRow(fila)
-    if (!tieneContenidoMovil(row)) continue
+    if (claseFila(true,row) !== 'FINAL') continue
 
     resumen.movil.leidas++
 
@@ -3298,10 +3270,9 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
+  for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
-    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
-    if (!tieneContenidoBaf(row)) continue
+    if (claseFila(false,row) !== 'FINAL') continue
 
     registrarVendedor(row.getCell(3).value)
     registrarResponsable(row.getCell(1).value)
@@ -3310,7 +3281,7 @@ async function main() {
 
   for (let f = 2; f <= movil.rowCount; f++) {
     const row = movil.getRow(f)
-    if (!tieneContenidoMovil(row)) continue
+    if (claseFila(true,row) !== 'FINAL') continue
 
     registrarVendedor(row.getCell(4).value)
     registrarResponsable(row.getCell(1).value)
@@ -3394,16 +3365,15 @@ async function main() {
     sumarMapa(origenesVacios, clave)
   }
 
-  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
+  for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
-    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
-    if (!tieneContenidoBaf(row)) continue
+    if (claseFila(false,row) !== 'FINAL') continue
     registrarOrigenVacio('BAF', row)
   }
 
   for (let f = 2; f <= movil.rowCount; f++) {
     const row = movil.getRow(f)
-    if (!tieneContenidoMovil(row)) continue
+    if (claseFila(true,row) !== 'FINAL') continue
     registrarOrigenVacio('MOVIL', row)
   }
 
@@ -3433,16 +3403,15 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
+  for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
-    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
-    if (!tieneContenidoBaf(row)) continue
+    if (claseFila(false,row) !== 'FINAL') continue
     validarOrigenPgl('BAF', row)
   }
 
   for (let f = 2; f <= movil.rowCount; f++) {
     const row = movil.getRow(f)
-    if (!tieneContenidoMovil(row)) continue
+    if (claseFila(true,row) !== 'FINAL') continue
     validarOrigenPgl('MOVIL', row)
   }
 
@@ -3509,12 +3478,13 @@ async function main() {
     registrosValidos: [],
   }
 
+  const codigosBaf = {sds: new Set(), orden_trabajo: new Set()}
   function auditarPayload(origenArchivo, fila, payload) {
     auditoriaPayload.total++
 
     if (payload.tipo_producto === 'BAF') {
       auditoriaPayload.baf++
-    } else if (payload.tipo_producto === 'FWA') {
+    } else if (payload.es_fwa) {
       auditoriaPayload.fwa++
     } else if (payload.tipo_producto === 'PORTA') {
       auditoriaPayload.porta++
@@ -3523,6 +3493,13 @@ async function main() {
     }
 
     const errores = erroresComercialesHistoricos(payload)
+    if (payload.tipo_producto === 'BAF') {
+      for (const [campo, vistos] of Object.entries(codigosBaf)) {
+        const valor = normalizar(payload[campo])
+        if (valor && vistos.has(valor)) errores.push('DUPLICADO_BAF:' + campo)
+        vistos.add(valor)
+      }
+    }
 
     if (!payload.producto_id) {
       errores.push('PRODUCTO_ID_VACIO')
@@ -3588,10 +3565,9 @@ async function main() {
     }
   }
 
-  for (let f = 2; f <= Math.min(baf.rowCount, 8597); f++) {
+  for (let f = 2; f <= baf.rowCount; f++) {
     const row = baf.getRow(f)
-    if (EXCLUSIONES_BAF_ACTIVO.has(f)) continue
-    if (!tieneContenidoBaf(row)) continue
+    if (claseFila(false,row) !== 'FINAL') continue
 
     try {
       const payload = construirRegistroBaf(
@@ -3627,7 +3603,7 @@ async function main() {
 
   for (let f = 2; f <= movil.rowCount; f++) {
     const row = movil.getRow(f)
-    if (!tieneContenidoMovil(row)) continue
+    if (claseFila(true,row) !== 'FINAL') continue
 
     try {
       const payload = construirRegistroMovil(
@@ -3768,7 +3744,61 @@ async function main() {
   console.log('')
 }
 
-main().catch(error => {
+function aplicarReglas(p,row,catalogos) {
+  const movil = p._diagnostico.origen === 'MOVIL'
+  const doc = documento(p.documento_original)
+  p.tipo_documento = doc?.tipo ?? null
+  p.dni = doc?.numero ?? null
+  p.nombre = titulares.get(p.dni) || null
+  ajustarVendedor(p)
+  if (p.tipo_producto === 'FWA') {
+    p.es_fwa = true
+    p.tipo_producto = 'LINEA_NUEVA'
+    p.plan_snapshot = p.plan_cargado = 'FWA 5G 400G'
+    p.estado_bboo_id = resolverEstadoBboo(catalogos,'LINEA NUEVA ACTIVA')
+  }
+  const marca = row.getCell(movil ? 3 : 2).value
+  if (!texto(row.getCell(16).value)) {
+    if (p.tipo_producto === 'BAF') p.fecha_gestion = fechaIso(marca)
+    else p.fecha_carga_stl = fechaIso(marca)
+  }
+  if (!movil) {
+    if (normalizar(p.estado_original)==='MASTV CARGADO') {
+      p.estado_baf_id = resolverEstadoBaf(catalogos,'CARGADO')
+      p.advertencias = p.advertencias.filter(a=>!a.startsWith('ESTADO_BAF_SOLO_HISTORICO:'))
+    }
+    if (!p.telefono) p.telefono = p.telefono_alternativo
+    if (p.fecha_instalacion) p.fecha_instalacion = instalacion(p.fecha_instalacion,fechaReal(marca))
+
+  } else {
+    const [empresa, modalidad] = compania(p.compania_actual)
+    p.compania_actual = empresa
+    p.modalidad_actual = modalidad
+  }
+  if ((movil || p.es_fwa) && p.sds) {
+      p.estado_porta_id = buscarCatalogoPorNombre(catalogos.estados_porta,'VENTA VALIDADA')?.id ?? null
+  }
+  // El cliente se comparte. Conservar además el contacto de cada venta.
+  Object.assign(p.datos_origen._migracion, {
+    telefono_1: p.telefono, telefono_2: p.telefono_alternativo,
+    es_fwa: Boolean(p.es_fwa), nombre_homologado: p.nombre,
+    responsable_historico: !p.responsable_id ? p.responsable_original : null,
+    vendedor_historico: p.advertencias.includes('VENDEDOR_SIN_PERFIL') ? p.vendedor_original : null
+  })
+}
+
+async function ensayo() {
+  const { ejecutar } = await import('./ensayo-local.mjs')
+  const baf = await cargarExcel(ARCHIVO_BAF)
+  const movil = await cargarExcel(ARCHIVO_MOVIL)
+  await identificarFuentesActivas(baf, movil)
+  return ejecutar([
+    ['BAF',baf,construirRegistroBaf,tieneContenidoBaf],
+    ['MOVIL',movil,construirRegistroMovil,tieneContenidoMovil]
+  ], claseFila, argumento('--base-local'), construirVendedoresLtHistoricos(baf,movil), erroresComercialesHistoricos)
+}
+
+;(ensayoLocal && !auditoriaLocal ? ensayo() : main()).catch(error => {
   console.error('')
   console.error('ERROR EN MIGRACION HISTORICA:')
   console.error(error)
